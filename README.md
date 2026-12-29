@@ -79,6 +79,33 @@ stammen — teils aus dem **eigenen** Gerät, teils von archive.org bzw. B&Ws Re
 [`blobs/README.md`](blobs/README.md) und [`denon/blobs/README.md`](denon/blobs/README.md); erst mit ihnen baut
 das vollständige Image. (Die Realtek-Bluetooth-Firmware unter `blobs/realtek/` ist frei verteilbar und liegt bei.)
 
+## Aufs Gerät bringen (flashen)
+
+Das Grundsystem wird **einmalig** in die App-Partition des Moduls geflasht — über die **serielle Konsole** des Moduls
+und das **TFTP-Menü von BL2** (nicht über den Web-Updater, der nimmt unsere `.bcd` nicht an). Danach laufen Benutzung
+und spätere System-Updates **über das Netz**, ganz ohne Konsole.
+
+> **Der einmalige Erstflash braucht Zugang zur UART-Modul-Konsole** (3,3 V TTL, 115200) — dafür muss das Gerät geöffnet
+> werden. Das „ohne Öffnen, ohne Löten" weiter oben gilt für die **Benutzung** und die **Netz-Updates danach**.
+
+**Du brauchst:**
+- einen **UART-Adapter (3,3 V TTL)** an der Modul-Konsole, Terminal 115200 8N1; das Gerät am **LAN**;
+- das gebaute **`denon_os.bcd`** ([`denon/BUILD.md`](denon/BUILD.md)) — **nur diese Datei** flashen (nicht `os.bcd` /
+  `os-debug.bcd` / `os-zd1l.bcd`, die tragen die Zeppelin-Konfiguration);
+- einen gesicherten **Rückweg**: deine Original-`.bcd` und ein NAND-Backup. **Ohne Rückweg nicht flashen.**
+
+**Kurzablauf** — alle Prüfungen, Gefahren-Tasten und der Weg zurück stehen ausführlich in
+**[`docs/recovery/dsd501-flashen.md`](docs/recovery/dsd501-flashen.md)**:
+1. Neu starten, im Boot-Fenster wiederholt `0x02` senden → **BL1-Menü** → `4` (Start BL2) → **BL2-Menü**; die IP steht
+   auf der Konsole.
+2. In BL2 `e` (Download Image Only, TFTP), auf `eErrorCode 0` warten, dann vom Rechner:
+   `python3 denon/tools/tftp_put.py <IP> denon_os.bcd`.
+3. Auf **„download with TFTP was successful"** warten → `5` (nur bei „Application: CRC ok") → `4` (starten).
+
+⚠️ **Nie** BL1-Menü `6` oder BL2-Menü `6/7/8/9/a/f` wählen, und **den Strom während des Flashens nicht trennen.** Geht
+etwas schief, bringt dich das BL1-Menü (`0x02` → `4`) zurück ins BL2-Menü — zum erneuten Einspielen oder um deine
+Original-`.bcd` zurückzuschreiben.
+
 ## Die eigene PIC-Firmware (`mcu-pic/`) — derzeit nicht benötigt
 
 Unter [`mcu-pic/`](mcu-pic/) liegt ein **Nachbau der PIC24-Firmware** aus der Reverse-Engineering-Arbeit. Er wird
