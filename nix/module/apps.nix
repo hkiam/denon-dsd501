@@ -1,0 +1,83 @@
+# The module's Rust programs (os.toml [apps]) as the multicall, bin/zd1: the system's, or debug = true: its debug build
+# (the debug tools too, os.toml [image.debug]). `cargo module -p zd1` (.cargo/config.toml) on the
+# workspace; crane builds the dependencies once (buildDepsOnly); the cross setup (target, linker, CC for the cc crate)
+# follows from the stdenv.
+{
+  lib,
+  stdenv,
+  buildPackages,
+  craneLib,
+  pkg-config,
+  perl,
+  alsa-lib,
+  warp0-fw,
+  workspace,
+  os,
+  debug ? false,
+  denon ? false, # Denon DSD-501: ship denon-linkd (stock PIC dialect) and have init start it (zd1's `denon` feature)
+}:
+let
+  common = {
+    pname = "zd1-apps";
+    version = "0";
+    inherit (workspace) src cargoVendorDir;
+    strictDeps = true;
+    doCheck = false;
+    cargoBuildCommand = "cargo module";
+    cargoCheckCommand = "true"; # the dependency build compiles them for the module; nothing to check here
+    cargoExtraArgs = "--locked -p ${os.apps.multicall}";
+
+    # build scripts run on the build machine; Rust's std on macOS links libiconv
+    depsBuildBuild = lib.optional stdenv.buildPlatform.isDarwin buildPackages.libiconv;
+    nativeBuildInputs = [
+      pkg-config
+      perl # ring's assembly (nix/default.nix, the vendored ring)
+    ];
+    buildInputs = [ alsa-lib ];
+    PKG_CONFIG_ALL_STATIC = "1";
+    # the cc wrapper gives clang its link flags (-rtlib=compiler-rt) on every compile too: unused there, a warning that
+    # ring's build from git makes an error
+    "CFLAGS_${lib.replaceStrings [ "-" ] [ "_" ] stdenv.hostPlatform.rust.rustcTarget}" =
+      "-Wno-unused-command-line-argument";
+    W0_FW_DIR = warp0-fw; # the Warp0 images zd1-warp0 (module/warp0/rust) embeds
+    # the static set's -static (its stdenv appends it to NIX_CFLAGS_LINK) reaches the macOS cc too: the build scripts
+    # don't link ("library not found for -lcrt0.o"). rustc links the module's binaries statically by itself (musl,
+    # crt-static), so it goes.
+    preBuild = "unset NIX_CFLAGS_LINK";
+  }
+  # build scripts link with nixpkgs' linker, as on the other build machines: on x86_64-linux rustc's default is its own
+  # rust-lld, which stops at the module's compiler-rt on the search path where GNU ld skips the ARM archive. With
+  # --target, cargo gives build scripts no [target.<host>] rustflags, only its [host] table (nightly's host-config),
+  # which then needs the host's linker too.
+  // lib.optionalAttrs (stdenv.buildPlatform.system == "x86_64-linux") {
+    CARGO_UNSTABLE_HOST_CONFIG = "true";
+    CARGO_UNSTABLE_TARGET_APPLIES_TO_HOST = "true";
+    CARGO_TARGET_APPLIES_TO_HOST = "false";
+    CARGO_HOST_LINKER = "${buildPackages.stdenv.cc}/bin/cc";
+    CARGO_HOST_RUSTFLAGS = "-Clinker-features=-lld";
+  };
+  deps = craneLib.buildDepsOnly common;
+in
+craneLib.buildPackage (
+  common
+  // {
+    pname = (if debug then "zd1-apps-debug" else "zd1-apps") + lib.optionalString denon "-denon";
+    cargoArtifacts = deps;
+    cargoExtraArgs =
+      common.cargoExtraArgs
+      + lib.optionalString debug " --features debug"
+      + lib.optionalString denon " --features denon";
+    # clippy on the same build (nix flake check), with every feature: `cargo module` as clippy
+    passthru.clippy = craneLib.cargoClippy (
+      common
+      // {
+        cargoArtifacts = deps;
+        CARGO_PROFILE = "module";
+        cargoExtraArgs =
+          common.cargoExtraArgs
+          + " --features debug --target armv5te-unknown-linux-musleabi -Zbuild-std=std,panic_abort -Zbuild-std-features=";
+        cargoClippyExtraArgs = "--keep-going -- --deny warnings";
+      }
+    );
+  }
+)

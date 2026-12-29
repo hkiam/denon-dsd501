@@ -1,0 +1,28 @@
+[package]
+name = "denon-web"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "Denon DSD-501: the speaker's own page on port 80: operating it, its settings, their password"
+
+[lib]
+path = "src/lib.rs"
+
+# The server, its rules and the page: host-testable; `cargo run -p denon-web --example demo` serves the page with a
+# speaker that isn't there.
+[dependencies]
+serde_json = "1"
+sha2 = { version = "0.11", default-features = false }
+zd1-text.workspace = true
+
+# the demo's radio is the real one, without a sound
+[dev-dependencies]
+denon-radio.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+zd1-hostlink.workspace = true
+zd1-settings.workspace = true
+zd1-slot = { workspace = true, features = ["denon"] }
+zd1-svc.workspace = true
+zd1-sys.workspace = true

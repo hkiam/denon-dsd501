@@ -1,0 +1,52 @@
+# --- Geräte-Geheimnisse / gerätespezifische Daten: NIE committen ---
+# NAND-Dumps, Backups, EEPROM, WLAN-Einstellungen, MAC, Zertifikate, pro-Gerät-Verzeichnisse
+/units
+/backup
+/data
+*.bcd
+*.tar
+*.tar.gz
+# lokale Agent-/Werkzeug-Instruktionen
+/CLAUDE.md
+/AGENTS.local.md
+
+# --- Nicht weitergebbare Hersteller-Blobs (selbst beschaffen, siehe blobs/README.md) ---
+# Ganzer blobs/-Baum ignoriert, AUSSER der frei verteilbaren Realtek-Firmware und den READMEs.
+/blobs/*
+!/blobs/README.md
+!/blobs/realtek/
+/denon/blobs/*
+!/denon/blobs/README.md
+
+# --- Downloads (nicht vertrauenswürdig): nur der Manifest-Index ist getrackt ---
+/downloads/*
+!/downloads/manifest.json
+
+# --- Emulator: Images, Läufe, Spuren (können Geräte-/WLAN-Daten enthalten) ---
+/emu/img
+/emu/run
+/emu/traces
+/emu/renode/dist
+
+# --- Eigene PIC-Firmware: Original (Denons Eigentum) und Bau-Ausgabe nicht committen ---
+/mcu-pic/original/*.bin
+/mcu-pic/original/*.ihex
+/mcu-pic/original/*.prog3.bin
+/mcu-pic/original/*.prog4.bin
+/mcu-pic/build/
+# Disassembler-Projekte (groß, regenerierbar)
+*.gpr
+*.rep
+*.gzf
+ghidra_proj/
+
+# --- Build-Ausgabe / Caches ---
+result
+result-*
+target/
+*.o
+*.elf
+*.map
+__pycache__/
+.venv/
+.DS_Store

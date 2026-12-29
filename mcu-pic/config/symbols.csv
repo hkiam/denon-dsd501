@@ -1,0 +1,347 @@
+addr,name,sig,module,kind,desc
+005100,fn_005100,v:,,f,
+005122,fn_005122,v:,,f,
+005132,fn_005132,v:,,f,
+00516c,fn_00516c,v:,,f,
+0051a0,sprintf_ram,w:wV,,f,C-Runtime: sprintf(ziel
+0051c2,strcmp_,w:pp,,f,C-Runtime
+0051e6,strcpy_,w:pp,,f,C-Runtime
+0051f6,strlen_,w:p,,f,C-Runtime
+005204,memset_,v:wbw,,f,
+005212,memcpy_,v:www,,f,
+005220,strcat_,v:ww,,f,C-Runtime
+00523e,strncpy_,v:www,,f,C-Runtime
+005260,strncmp_,w:ppw,,f,C-Runtime
+005284,strncat_,v:www,,f,C-Runtime
+0052a4,fn_0052a4,w:wwww,,f,
+005416,fn_005416,v:ww,,f,
+005420,fn_005420,w:,,f,
+005432,fn_005432,w:wwbw,,f,
+0056b8,fn_0056b8,w:ww,,f,
+00584c,fn_00584c,v:,,f,
+005b5e,fn_005b5e,w:wbw,,f,
+005b72,fn_005b72,v:wwww,,f,
+005b7e,divsi3_,l:wwww,,f,C-Runtime: 32-Bit-Division mit Vorzeichen
+005b9c,umodsi3_,l:wwww,,f,C-Runtime
+005ba2,udivsi3_,l:wwww,,f,C-Runtime
+005bc2,fn_005bc2,v:w---wwww,,f,
+005be8,fn_005be8,l:,,f,
+005cb6,fn_005cb6,l:,,f,
+005cc4,fn_005cc4,v:,,f,
+005ccc,fn_005ccc,v:wwww,,f,
+005d3e,fn_005d3e,v:,,f,
+005d44,fn_005d44,v:wwwwwwww,,f,
+005d4e,fn_005d4e,v:----wwww,,f,
+005d5a,fn_005d5a,v:-w,,f,
+005d66,fn_005d66,v:www,,f,
+005d76,fn_005d76,v:www,,f,
+005d8e,fn_005d8e,v:----w,,f,
+005d9a,fn_005d9a,v:,,f,
+005da6,fn_005da6,v:,,f,
+005db0,fn_005db0,v:wwww,,f,
+005dbe,fn_005dbe,l:----ww,,f,
+005dd2,fn_005dd2,v:,,f,
+005dd8,fn_005dd8,v:wwwwwwww,,f,
+005e26,fn_005e26,v:----wwww,,f,
+005e34,fn_005e34,l:wwwwwwww,,f,
+005e78,uart1_puts,v:p,periph,f,String auf der Debug-Konsole UART1 ausgeben
+005eac,timer1_stop,v:,periph,f,
+005eb4,timer2_stop,v:,periph,f,
+005ebc,timer3_stop,v:,periph,f,
+005ec4,timer4_stop,v:,periph,f,
+005ecc,timer5_stop,v:,periph,f,
+005ed4,uart1_close,v:,periph,f,
+005ee0,uart2_close,v:,periph,f,
+005eec,timer4_open,v:ww,periph,f,
+005ef6,timer4_int_config,v:w,periph,f,
+005f20,timer2_open,v:ww,periph,f,
+005f2a,timer2_int_config,v:w,periph,f,
+005f54,timer3_open,v:ww,periph,f,
+005f5c,timer3_int_config,v:w,periph,f,
+005f82,uart1_int_config,v:w,periph,f,
+005fd8,uart1_open,v:www,periph,f,
+005fec,uart1_getc,w:,periph,f,
+005ffe,uart1_putc_raw,v:w,periph,f,
+00600e,uart2_int_config,v:w,periph,f,
+006060,uart2_open,v:www,periph,f,
+006074,i2c1_open,v:ww,periph,f,
+00607a,i2c1_idle,v:,periph,f,
+0060a0,i2c1_start,v:,periph,f,
+0060a4,i2c1_putc,v:b,periph,f,
+0060b8,i2c1_stop,v:,periph,f,
+0060bc,i2c1_gets,w:www,periph,f,
+006108,cn_int_config,v:w,periph,f,
+006132,i2c2_open,v:ww,periph,f,
+006138,i2c2_idle,v:,periph,f,
+00615e,i2c2_putc,v:b,periph,f,
+006172,i2c2_start,v:,periph,f,
+006176,i2c2_stop,v:,periph,f,
+00617a,i2c1_restart,w:,periph,f,
+00778c,update_url_build,v:b,netupdate,f,Update-URL mit Zugangsdaten zusammensetzen
+007802,update_xml_parse,v:ww,netupdate,f,Antwort des Update-Servers auswerten
+007b22,update_send_credentials,v:,netupdate,f,Zugangsdaten und Update-Adresse an das Modul senden
+007bea,update_cmd,v:bb,netupdate,f,Update-Kommando (Register 0xB3)
+007c02,update_query_mcu,v:,netupdate,f,"Versionsabfrage PIC-Firmware (Kommando 0x01, GetMCU)"
+007c32,update_query_dsp,v:,netupdate,f,Versionsabfrage starten (Kommando 0x11)
+007c62,update_query_module,v:,netupdate,f,"Versionsabfrage Modul (Kommando 0x03, GetBCO)"
+007c92,update_report_url,v:p,netupdate,f,
+007cde,update_download_start,v:ww,board,f,Empfang der Update-Daten ueber UART2 vorbereiten
+007efe,pps_init,v:,board,f,Peripheral Pin Select
+007f64,board_init,v:,board,f,Takt und Portrichtungen und Rails
+007fdc,pps_lock,v:,board,f,
+007fee,pps_unlock,v:,board,f,
+00fdbc,flash_read_word,l:ww|arg0=8000-efff|arg1=0-0,bootflag,f,Programmwort per Table-Read lesen
+00fde8,bootflag_read,w:,bootflag,f,Boot-Merker an 0x50FA lesen
+00fe0a,bootflag_write,v:b,bootflag,f,Boot-Merker 0x50FA/0x50FE ins Flash schreiben
+00fe9a,link_pins_init,v:,link_ctrl,f,Pins und Status des Modul-Links
+00feca,link_wait_req_low_high,v:,link_ctrl,f,auf SPI_REQ (RD5) warten
+00ff00,link_wait_module_boot,v:,link_ctrl,f,Boot-Handshake des Moduls ueber SPI_REQ
+01003e,server_connect,v:,link_ctrl,f,Netzwerkquelle beim Modul anwaehlen
+01015a,playback_state,w:,link_ctrl,f,Wiedergabezustand der aktuellen Quelle
+010222,playback_control,v:w,link_ctrl,f,0 = Start / 1 = Pause / 2 = umschalten
+010584,sys_command_ack,v:b,link_ctrl,f,Meldung 0x51 an Register 0xF0
+0105ac,ui_refresh,v:bb|only=1:0:60,ui_update,f,Anzeigebereich w0 aktualisieren; w1 wirkt nur bei 0x60
+01133c,handle_remote_command,v:|194e=2/5/30,ui_update,f,Befehle aus Register 0x40 ausfuehren
+0137d4,draw_wifi_strength,v:,ui_update,f,WLAN-Symbol nach Signalstaerke
+01382c,set_play_mode_flags,v:b,ui_update,f,Wiederhol- und Zufallsanzeige
+0138d4,link_dispatch,v:,ui_update,f,Empfangenen Frame auswerten (Registerverteiler)
+01601a,link_req_poll,v:,link,f,
+0160c2,reg_write,v:bbb,link,f,Frame FF 00 reg v1 v2
+0161f0,reg_read_req,v:w,link,f,Frame FF 01 reg 00 00
+016278,reg_read16,v:w,link,f,Register lesen und auf Antwort warten
+016392,reg_write_block,v:wwp|arg1=0-1f,link,f,Frame FF 02 reg len 00 daten
+0164d6,cne_write,v:w,link,f,
+01681c,cne_write_ssid,v:w,link,f,
+016922,link_send_long,v:bwp|arg1=0-30,link,f,
+016aaa,block_read_req,v:w,link,f,Frame FF 03 reg 00 00
+016b32,module_power_cycle,v:,link,f,Modul ueber RF0 neu starten und langsames SPI
+016bb8,link_receive,v:,link,f,Frame vom Modul empfangen (Typ 1 und 3)
+016eac,link_request_and_dispatch,v:bw,link,f,Register anfordern und Antwort verteilen
+016ece,cne_command,v:pwp,link,f,CnE-Konfiguration R/W (Register 0x45)
+017124,parse_now_playing,v:pw|preset=view|ub=1|frame=14,nowplaying,f,XML-Statusseite des Moduls auswerten
+0179c6,str_clear,v:p,nowplaying,f,
+0179f4,parse_wifi_list,v:pw|0954=0/3/8|0955=0|0956=0/8|0957=0|0958=0/3/8|0959=0|095a=0/8|095b=0|094c=0/3|094d=0|094e=0/8|094f=0,nowplaying,f,WLAN-Liste des Moduls auswerten
+017c00,usb_autoplay_start,v:,nowplaying,f,
+017cf2,system_boot,v:,system,f,Vollstaendige Hardware-Initialisierung
+018058,system_power_off,v:bb,system,f,Abschalten inkl. Rail-Sequenz
+018680,standby_control,v:b,system,f,Standby betreten oder verlassen
+0188ec,radio_autoplay,v:,system,f,
+018988,external_control_poll,v:,system,f,
+018c7c,stock_main,v:,system,f,Hauptprogramm
+01a1c4,system_poll,v:,system,f,Hintergrundaufgaben der Menues und Schutzueberwachung
+01a964,menu_main,v:,menu,f,
+01abbc,menu_network,v:,menu,f,
+01ae96,menu_max_volume,v:,menu,f,
+01aefc,menu_auto_standby,v:,menu,f,
+01afc4,menu_network_control,v:,menu,f,
+01b142,menu_wps,v:,menu,f,
+01b5e8,menu_audyssey_test,v:,menu,f,
+01b686,menu_show_navigation_hint,v:,menu,f,
+01b77c,menu_scroll_message_once,v:,menu,f,
+01b814,menu_scroll_text,v:w,menu,f,Text einmal durchlaufen lassen
+01b87a,menu_netlink,v:,menu,f,
+01bdde,menu_wps_button,v:,menu,f,
+01c13a,menu_factory_reset,v:,menu,f,
+01c1ee,menu_language,v:,menu,f,
+01c2ea,menu_fw_update,v:,menu_update,f,
+01c3b0,fw_update_start,v:w,menu_update,f,
+01cc06,menu_info,v:,menu_update,f,
+01d646,update_check_task,v:,menu_update,f,Schrittkette der Versionspruefung
+01d992,menu_version,v:,menu_update,f,
+01dcba,menu_protection,v:,menu_update,f,
+01dfc6,menu_factory_reset_confirm,v:,menu_update,f,
+01e08e,menu_dpms_mode,v:,menu_update,f,
+01e0e8,menu_develop_mode,v:,menu_update,f,
+01e14a,menu_message_ok,v:,menu_update,f,
+01e23a,menu_wait_progress,v:,menu_update,f,
+01e34c,menu_network_standby,v:,menu_update,f,
+01e578,poll_inputs,v:,menu_update,f,Tasten und Fernbedienung bedienen
+01e614,menu_wifi_sharing,v:,menu_update,f,
+01e7d6,oled_i2c_init,v:,oled,f,I2C2 fuer SSD1305
+01e7f0,oled_cmd_byte,v:b,oled,f,
+01e80a,oled_data_byte,v:b,oled,f,
+01e824,oled_clear,v:,oled,f,
+01e884,oled_fill,v:,oled,f,
+01e8e4,oled_fill_page,v:,oled,f,
+01e944,oled_init,v:,oled,f,SSD1305 starten (RG8 Reset RG9 Versorgung)
+01e9d4,oled_off,v:,oled,f,
+01e9ee,oled_on,v:,oled,f,
+01ea08,oled_test_pattern,v:,oled,f,unbenutzt
+01ea68,oled_test_pattern_i2c1,v:,oled,f,unbenutzt
+01ead0,oled_draw_char,v:bbbbb,oled,f,
+01ebe2,oled_draw_bitmap16_invert,v:pbbbb,oled,f,Zwei Zeilen zu 8 Punkten
+01ecea,oled_draw_bitmap8,v:pbbb,oled,f,Eine Zeile zu 8 Punkten
+01ed88,oled_draw_bitmap16,v:pbbbb,oled,f,Zwei Zeilen zu 8 Punkten
+01eea2,oled_contrast,v:b,oled,f,
+01eec6,oled_draw_ascii,v:wwbbbb,oled,f,
+01f056,oled_draw_text_ram,v:wpbbwb|arg0=0-0a,oled,f,
+01f248,draw_source_name,v:,ui_views,f,
+01f31e,oled_show_volume,v:,ui_views,f,
+01f34c,draw_main_menu_item,v:,ui_views,f,
+01f6c4,draw_network_menu_text,v:w,ui_views,f,
+01f6fc,draw_auto_standby_menu_item,v:,ui_views,f,
+01f786,draw_network_control_menu_item,v:,ui_views,f,
+01f848,draw_max_volume_item,v:b,ui_views,f,
+01f92a,draw_test_mode_item,v:b,ui_views,f,
+01f95a,draw_clock_menu_item,v:w,ui_views,f,
+01fdb8,draw_clock_submenu_text,v:w,ui_views,f,
+01fe0a,draw_time_zone_item,w:w,ui_views,f,
+020040,draw_summer_time_item,w:w,ui_views,f,
+020114,draw_clock_sync_result,v:,ui_views,f,
+0201e4,draw_time_setting,v:,ui_views,f,
+020672,oled_show_clock,v:b,ui_views,f,
+02079a,draw_factory_reset_item,v:w,ui_views,f,
+0208c0,draw_language_item,v:w,ui_views,f,
+020960,draw_fw_update_item,v:,ui_views,f,
+0209fc,draw_update_run_item,v:,ui_views,f,
+020aa8,draw_update_info_item,v:,ui_views,f,
+020b14,oled_text_width_ram,w:p,ui_views,f,
+020bd6,oled_text_width,w:w,ui_views,f,
+020d28,draw_icon16,v:wwbbb|arg0=0-4e,ui_views,f,Symbol mit 16 Zeilen aus dem Flash zeichnen
+020d8a,draw_icon16_invert,v:wwbbb|arg0=0-4e,ui_views,f,
+020dec,draw_progress_dots,v:b,ui_views,f,
+020e26,draw_icon8,v:wwbb|arg0=0-96,ui_views,f,Symbol mit 8 Zeilen aus dem Flash zeichnen
+020e70,draw_text_pair_scroll,v:wwwwbbw,ui_views,f,Zwei Texte hintereinander als Lauftext
+021304,draw_hint_scroll,v:wwwwbbw,ui_views,f,
+0217a8,utf8_to_utf16,v:www,ui_views,f,
+02189a,wstrlen,w:w,ui_views,f,
+0218be,oled_draw_text,v:pwbbww,ui_views,f,
+021bd8,draw_message_ok,v:w,buttons,f,
+021c28,oled_draw_centered,v:p,buttons,f,
+021c56,touch_pin_init,v:,buttons,f,
+021c5e,touch_poll,v:,buttons,f,Touch-Controller 0x56 auslesen (INT1)
+021e2a,menu_key_hold,v:b,buttons,f,
+021e98,source_next,v:,buttons,f,
+021f54,key_up,v:,buttons,f,Taste hoch bzw. lauter
+02241e,key_down,v:,buttons,f,Taste runter bzw. leiser
+0228ba,key_enter,v:,buttons,f,Auswahltaste
+02328e,button_push,w:,buttons,f,
+0238fe,button_hold,w:,buttons,f,
+023c14,button_ext_hold,v:,buttons,f,
+023c46,i2c1_init,v:,amp,f,
+023c60,amp_init,v:,amp,f,AD83586 Reset und Register und EQ
+023cd2,volume_set,v:b,amp,f,Lautstaerke fuer Verstaerker und DSP
+023ee8,amp_mode_set,v:bwww,amp,f,
+023f9e,amp_eq_write,v:bwwwwwwwSSSS,amp,f,Ein Biquad-Satz an Verstaerker
+0242b4,amp_eq_init,v:,amp,f,
+0243fe,i2c1_write,v:bwwbp|arg2=0-20,amp,f,
+02452a,i2c1_write_ack,v:bwwbp|arg2=0-20,amp,f,
+024656,i2c1_read,v:bww,amp,f,
+0246e2,amp_write,v:bwb,amp,f,
+024704,amp_write_ack,v:bwb,amp,f,
+024726,amp_write_block,v:bwww,amp,f,
+024746,i2c1_read_reg,v:bww,amp,f,
+024766,touch_read,v:bw,amp,f,
+024784,touch_write,v:bwb,amp,f,
+0247ac,rtc_write,v:wb,amp,f,RTC an I2C 0xA2
+0247d2,rtc_read,v:ww,amp,f,
+0247fc,volume_up,v:,amp,f,
+024942,volume_down,v:,amp,f,
+024a94,amp_mute,v:,amp,f,
+024ac8,amp_unmute,v:,amp,f,
+024b0c,amp_filter_off,v:,amp,f,
+024b32,amp_filter_on,v:,amp,f,
+024b60,fn_024b60,v:,amp,f,
+024b66,fn_024b66,v:,amp,f,
+024b6c,amp_zero_detect_off,v:,amp,f,
+024b9c,amp_zero_detect_on,v:,amp,f,
+024bcc,uart1_putc,v:b,console,f,
+024be0,uart1_init,v:,console,f,
+024c0c,dsp_update,v:|preset=dsp_packet,console,f,DSP-Firmware ueber UART/Netz nachladen
+025336,isr_uart1_rx,v:,console,f,
+025434,console_command,v:,console,f,Befehle der Debug-Konsole
+0257b8,isr_uart2_rx,v:,dsp,f,
+025858,uart2_putc,v:b,dsp,f,
+02586c,uart2_init,v:,dsp,f,
+0258ac,dsp_pins_init,v:,dsp,f,
+0258c0,dsp_command,l:bww,dsp,f,Kommando an ADSP-21489 ueber SPI1 mit CS RF3
+025cf6,dsp_init,v:,dsp,f,ADSP-21489 Reset (RD9) und Start
+025d58,dsp_source,v:b,dsp,f,
+025dda,dsp_testmode,v:bb,dsp,f,
+025f92,dsp_init_flash,v:,dsp,f,
+026010,dsp_flash_erase_all,v:,dsp,f,unbenutzt
+026078,dsp_flash_erase_all_wait,v:,dsp,f,unbenutzt
+0260f6,dsp_boot_start,v:,dsp,f,
+026162,dsp_boot_check,v:,dsp,f,
+026286,dsp_flash_erase,v:,dsp,f,
+0262fa,dsp_flash_write,l:wwww,dsp,f,
+026468,ir_touch_int_init,v:,ir,f,CN fuer IR (RF6) und INT1 fuer Touch
+02649a,isr_int1_touch,v:,ir,f,
+0264b4,isr_cn_ir,v:,ir,f,IR-Dekoder
+0266f4,ir_poll,w:,ir,f,
+0267ae,ir_command,w:|3ce6=54/54/54/0|3ce7=32/32/32/1|3ce8=50/50/50/2|3ce9=39/49/59/69/a9/c9/d9/9/19/8|3cea=40/40/40/43/44/41,ir,f,IR-Codes 0x403..0x441 ausfuehren
+026dde,ir_volume_repeat,w:|3ce0=54/54/54/0|3ce1=32/32/32/1|3ce2=50/50/50/2|3ce3=39/49/59/69/a9/c9/d9/9/19/8|3ce4=40/40/40/43/44/41,source,f,
+026fe0,fn_026fe0,v:,source,f,
+026fec,fn_026fec,v:,source,f,
+026ff8,get_text_buffer_a,w:,source,f,
+027000,get_text_buffer_b,w:,source,f,
+027008,fn_027008,v:w,source,f,
+027012,fn_027012,v:w,source,f,
+02701a,fn_02701a,v:w,source,f,
+027022,set_sound_volume,v:w,source,f,
+02704e,source_select_by_priority,v:bw,source,f,
+027102,enter_sleep_mode,v:,source,f,
+02716e,enter_standby_mode,v:,source,f,
+027196,set_device_on,v:,source,f,
+02722c,fn_02722c,v:,source,f,
+027232,fn_027232,v:,source,f,
+027238,fn_027238,v:,source,f,
+02723e,led_set_noop,v:wwwwwwww,source,f,im Original leer
+027254,set_status_led,v:w,source,f,
+027374,ui_set_page,v:b,source,f,
+027388,source_changed,v:,source,f,
+0277b6,module_command,v:bb,source,f,
+027832,fn_027832,v:,source,f,
+027838,source_changed_noop,v:,source,f,im Original leer
+02783e,cne_read_url,v:,source,f,
+02784e,cne_write_url,v:,source,f,
+02785e,module_wifi_reset,v:,source,f,
+027878,led_reset,v:,source,f,
+027898,fn_027898,v:,source,f,
+0278a0,set_device_name,v:p,source,f,
+0278b8,uart1_put_hex,v:ww,source,f,Text und Hexwert ausgeben
+027926,menu_clock,v:,rtc_menu,f,
+0279fc,menu_clock_summer_time_mode,v:,rtc_menu,f,
+027ae8,menu_clock_time_zone,v:,rtc_menu,f,
+027b86,menu_clock_format,v:,rtc_menu,f,
+027c24,menu_clock_sync,v:,rtc_menu,f,
+027e74,rtc_get_time,v:,rtc_menu,f,
+027f6c,time_zone_to_offset,w:b,rtc_menu,f,
+02805e,time_zone_to_code,w:b,rtc_menu,f,
+028152,rtc_read_clock,w:,rtc_menu,f,
+0281ca,extflash_pins_init,v:,extflash,f,
+0281da,extflash_xfer,w:b,extflash,f,
+0281f0,extflash_read_id,v:b,extflash,f,Kommando 0x90
+028214,extflash_read_jedec_id,v:,extflash,f,Kommando 0x9F
+028264,extflash_read_to,v:wwww,extflash,f,Kommando 0x03
+02832c,extflash_read,v:wwww|arg2=0-30|arg3=0-0,extflash,f,liest nach 0x38BE
+0283f8,extflash_program_page,v:wwp,extflash,f,Kommando 0x02 (256 Bytes)
+0284b0,extflash_write_enable,v:,extflash,f,
+0284be,extflash_write_disable,v:,extflash,f,
+0284cc,extflash_write_status,v:b,extflash,f,
+0284e0,extflash_read_status,w:,extflash,f,
+0284fa,extflash_erase_sector,v:ww,extflash,f,
+028586,extflash_is_busy,w:,extflash,f,
+0285a4,extflash_program,v:wwpw|arg3=0-30,extflash,f,
+02865e,extflash_write,l:wwww,extflash,f,
+0286e6,extflash_write_block,v:wwww,extflash,f,
+0287ae,extflash_verify,l:wwpw|arg3=0-30,extflash,f,
+028940,settings_write,v:www,extflash,f,
+02895c,settings_read,v:ww,extflash,f,
+02896c,settings_append,v:wwww,timers,f,Umlaufender Einstellungsspeicher
+0289ea,settings_load_last,v:ww,timers,f,
+028a6a,timers_init,v:,timers,f,
+028abe,isr_timer4,v:,timers,f,
+028b8c,isr_timer2,v:,timers,f,
+028c18,isr_timer3,v:,timers,f,
+028e44,module_reset,v:,timers,f,Modul ueber RF0 aus dem Reset
+028e6e,delay,v:w,timers,f,
+028e8c,delay_poll,v:w,timers,f,delay mit Bedienung des UART-Puffers
+028eba,buffer_service,v:,timers,f,
+028f44,spi1_init_fast,v:,timers,f,
+028f66,spi1_put,v:w,timers,f,
+028f7c,spi1_wait,v:,timers,f,
+028f8c,fn_028f8c,v:,timers,f,
+028f92,fn_028f92,v:,timers,f,
+028f98,fn_028f98,v:,timers,f,
+028f9e,isr_default,v:,,f,

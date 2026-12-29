@@ -1,0 +1,8 @@
+#!/bin/sh
+# zemu -> dockerized pinned Renode 1.17.0. The repo is mounted at its real path so Renode's @-paths resolve.
+# Use:  export ZEMU_RENODE="$PWD/denon/docker/renode-docker" ZEMU_MODELS_CS=1
+#       python3 emu/zemu run os --denon-pic ...
+# (ZEMU_MODELS_CS=1 compiles the .cs models per session instead of a DLL next to the executable.)
+set -e
+REPO="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+exec docker run --rm -i -v "$REPO:$REPO" -w "$REPO" -e DOTNET_TieredPGO=0 renode-denon:1.17.0 renode "$@"

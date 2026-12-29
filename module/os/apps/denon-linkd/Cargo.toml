@@ -1,0 +1,31 @@
+[package]
+name = "denon-linkd"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "Denon DSD-501: the MCU link under Linux, in the registers of the speaker's stock PIC24 firmware"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "denon-linkd"
+path = "src/main.rs"
+
+# The logic (stock, cne, core): host-testable.
+[dependencies]
+zd1-hostlink.workspace = true
+zd1-link.workspace = true
+zd1-text.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+dm870 = { workspace = true, features = ["linux"] }
+zd1-linkd.workspace = true
+zd1-net.workspace = true
+zd1-settings.workspace = true
+zd1-slot.workspace = true
+zd1-sys = { workspace = true, features = ["denon"] }
+
+[dev-dependencies]
+dm870.workspace = true

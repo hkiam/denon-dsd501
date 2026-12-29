@@ -1,0 +1,106 @@
+# Denon Cocoon DSD-501 — neue Firmware
+
+*New open firmware that revives the Denon Cocoon DSD-501 after its app and cloud services were shut down.
+AirPlay, internet radio, Bluetooth and a web UI, without opening or soldering the device. (Details in German below.)*
+
+<p align="center"><img src="images/webui-speaker.png" width="560"
+alt="Die Weboberfläche des Projekts: eine Zeichnung des Lautsprechers, die Quelle und Wiedergabe anzeigt"></p>
+
+<!-- Ideal wäre hier ein selbst aufgenommenes Foto des Geräts: images/denon-cocoon.jpg, siehe images/README.md.
+     Kein Produkt-/Pressefoto aus dem Netz verwenden (Urheberrecht). -->
+
+> **Status:** Kern läuft und ist am Gerät bestätigt (Start, AirPlay mit Ton, Lautstärke, Display). Einiges ist
+> bisher nur im Emulator geprüft. Einzelheiten unten und in [`denon/README.md`](denon/README.md).
+> **Noch nie vollständig eigenständig auf echter Hardware gelaufen** — bis das Flashen über die serielle
+> Konsole einmal gemacht ist, bleibt das die ehrliche Einordnung.
+
+## Worum es geht
+
+Der **Denon Cocoon DSD-501** (2013) war ein AirPlay-Lautsprecher, der ohne die Denon-App und deren
+Cloud-Dienste eingerichtet und bedient wurde. Diese Dienste sind abgeschaltet, die App aus den Stores
+verschwunden. Ohne sie fehlen dem Gerät zentrale Funktionen — einrichten, Quellen, Internetradio — und es
+wäre heute nicht viel mehr als ein teurer **Briefbeschwerer**.
+
+Dieses Projekt ersetzt die Firmware des Netzwerkmoduls durch eine eigene und **weckt das Gerät wieder auf**:
+AirPlay, Internetradio, Bluetooth (USB-Stick) und eine Weboberfläche zum Einrichten und Bedienen — alles ohne
+die verschwundene App, **ohne das Gerät zu öffnen und ohne zu löten**.
+
+## Was es kann (Stand heute)
+
+- **AirPlay** von iPhone, iPad und Mac: Wiedergabe, Lautstärke in beide Richtungen, Titel und Interpret im
+  Display (auch mit Umlauten). **Am Gerät mit Ton bestätigt.**
+- **Internetradio** (MP3, AAC, AAC+; HTTP/HTTPS): suchen, hören, als Preset auf die Quellentaste legen (Plätze
+  1–3). Suche über radio-browser.info. **Quellentaste, Ton und Display am Gerät bestätigt**; Dauerbetrieb offen.
+- **Bluetooth** über einen USB-Stick (vorbereitet für TP-Link UB500 / Realtek RTL8761BU): Koppeln, Abspielen,
+  Lautstärke, Titel. *Nur mit simuliertem Handy und Chip geprüft — echter Stick steht aus.*
+- **Weboberfläche** unter `http://GERÄT/` zum Einrichten (WLAN, Name, Passwort) und Bedienen; dazu **SSH** für
+  Wartung. Ohne Lautsprecher ansehen: `cargo run -p denon-web --example demo`.
+- **Updates über das Netz** mit automatischem Rückfall auf die vorige Version, falls eine neue nicht startet.
+  *Im Emulator mit absichtlich kaputten Versionen geprüft; am Gerät offen.*
+- **Datenpartition**: Einstellungen, WLAN, Kopplungen und SSH-Schlüssel überstehen Neustart und Flashen.
+
+Was noch offen ist oder fehlt (u. a. Spotify Connect, WLAN-Einrichtung ohne LAN-Kabel, einige Befehle nur im
+Emulator geprüft), steht ehrlich in [`denon/README.md`](denon/README.md).
+
+## Wie es funktioniert
+
+Der DSD-501 hat zwei Rechner: das **Netzwerkmodul** (BridgeCo/SMSC CX870-3B mit DM870-SoC, ARM926EJ-S — dieselbe
+Familie wie im B&W Zeppelin Air) und einen **PIC24-Mikrocontroller**, der DSP, Endstufe, Display und Tasten führt.
+
+Das Projekt ersetzt **nur die Firmware des Netzwerkmoduls** durch ein kleines Linux-Userspace in Rust. Der **PIC
+behält seine Original-Firmware** und läuft unverändert weiter — das neue Modul spricht dafür genau die Sprache,
+die der PIC-Code vorgibt. Das hält den Eingriff klein und reversibel: Die Original-Firmware lässt sich jederzeit
+wieder einspielen.
+
+Mehr dazu: [`DENON-PORT.md`](DENON-PORT.md) (Überblick der Änderungen), [`firmware/`](firmware/) (Vorgehen,
+Hardware-Bringup, Dialekt-Entwurf, Belege) und [`docs/`](docs/) (Technik des Moduls, Protokoll, Recovery).
+
+## Bauen und ausprobieren
+
+- **Emulator (ohne Gerät):** beide Boards laufen in Renode. Siehe [`denon/EMULATOR.md`](denon/EMULATOR.md).
+- **Image bauen:** [`denon/BUILD.md`](denon/BUILD.md) (nix in Docker).
+- **Entwickeln ohne Flashen:** `denon/tools/dev.py` tauscht einzelne Programme im laufenden RAM-System über SSH
+  aus; ein Neustart stellt den geflashten Stand wieder her. Siehe [`denon/README.md`](denon/README.md).
+- **Host-Tests:** `cargo test -p denon-linkd -p zd1-link -p zd1-spi`.
+
+### Hinweis zu den Hersteller-Blobs
+
+Dieses Repo ist **öffentlich und baubar — aber ohne die Hersteller-Binaries**. Preloader, Vendor-Kernel und
+Konfiguration von BridgeCo/Nokia/B&W sowie der gerätespezifische Denon-Stage-1 sind **nicht weitergebbar** und
+daher **nicht enthalten**. Woher sie kommen und wie man sie aus dem **eigenen** Gerät gewinnt, steht in
+[`blobs/README.md`](blobs/README.md) und [`denon/blobs/README.md`](denon/blobs/README.md). Erst mit diesen
+Dateien baut das vollständige Image. (Die Realtek-Bluetooth-Firmware unter `blobs/realtek/` darf mit und liegt
+bei.)
+
+## Die eigene PIC-Firmware (`mcu-pic/`) — derzeit nicht benötigt
+
+Unter [`mcu-pic/`](mcu-pic/) liegt ein **Nachbau der PIC24-Firmware** aus der Reverse-Engineering-Arbeit. Er wird
+**aktuell nicht verwendet und nicht gebraucht**: Das Projekt behält bewusst die Original-PIC-Firmware (siehe
+oben). Der Nachbau ist dokumentiert und aufgehoben, weil er **in Zukunft** eine Rolle spielen könnte (etwa
+Timeouts gegen Hänger oder zusätzliche Funktionen am PIC). Flashen des PIC braucht Hardware-Programmierung (ICSP)
+und vorher eine Sicherung des Bootloaders — Einzelheiten in `mcu-pic/`. Die Original-Denon-Firmware selbst ist
+nicht enthalten (Denons Eigentum).
+
+## Struktur
+
+| Verzeichnis | Inhalt |
+|---|---|
+| `module/` | Firmware des Netzwerkmoduls: Linux-Userspace (Rust, `module/os/apps/*`), Boot-Stub, Codecs, WLAN |
+| `denon/` | Denon-Spezifisches: Bau, Emulator, Werkzeuge, Stand (`denon/README.md`) |
+| `firmware/` | Vorgehen und Erkenntnisse: Machbarkeit, Hardware-Bringup, PIC-Dialekt, Weboberfläche, Radio |
+| `docs/` | Technik: Modul, Protokoll, Hardware, Recovery, Entscheidungen |
+| `mcu-pic/` | Eigener PIC24-Firmware-Nachbau (derzeit ungenutzt, siehe oben) |
+| `host/`, `protocol/`, `mcu/`, `emu/`, `nix/` | Gemeinsame Basis aus dem Ursprungsprojekt (s. u.): Host-Werkzeuge, Protokoll, AVR32-MCU (vom Build gebraucht), Emulator, Bau |
+| `blobs/` | Platz für Hersteller-Binaries (nicht enthalten, s. o.) + mitgelieferte Realtek-BT-Firmware |
+
+## Ursprung und Lizenz
+
+Dieses Projekt begann als Abwandlung von **[zd1](https://github.com/pawlowskialex/zd1)** von Alex Pawlowski — der
+neuen Firmware für den B&W Zeppelin Air, der dieselbe Modul-SoC-Familie nutzt. zd1 lieferte die Grundidee und die
+gemeinsame Basis (Modul-Userspace, Protokoll, Emulator). Der Denon-Teil ist von Grund auf an dieses Gerät und
+seinen PIC-Dialekt angepasst. **Dank an zd1 als Ursprung dieser Idee.**
+
+Der Code steht unter der **MIT-Lizenz** (siehe [`LICENSE`](LICENSE)). Fremdbestandteile und ihre Lizenzen sind in
+[`NOTICE.md`](NOTICE.md) aufgeführt; nicht enthaltene Hersteller-Binaries siehe oben.
+
+Nicht verbunden mit Denon, Bowers & Wilkins oder Apple.

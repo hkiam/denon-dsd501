@@ -1,0 +1,22 @@
+[package]
+name = "denon-radio"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "Denon DSD-501: internet radio: MP3 and AAC streams over HTTP(S), through outages, with the stations on the source key"
+
+# All but the sound output and the speaker's link is host-testable (src/tests.rs: a station that misbehaves).
+[dependencies]
+serde_json = "1"
+# as librespot has them in the image already
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+tracing = "0.1"
+url = "2"
+webpki-roots = "1"
+zd1-aac.workspace = true
+zd1-mp3.workspace = true
+zd1-sys.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zd1-audio.workspace = true
+zd1-compat.workspace = true

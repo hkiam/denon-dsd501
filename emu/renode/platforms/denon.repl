@@ -1,0 +1,11 @@
+// The Denon DSD-501 network module: SoC-identical to the BridgeCo CR870 (DM870), with the Denon stock-PIC
+// stand-in (Microchip PIC24) on the J2 SPI link instead of the AVR32 main board. Denon port, branch denon-dsd501.
+//   zemu run os --denon-pic        (boots our module OS with the denon boot-stub feature against the PIC stub)
+using "cr870.repl"
+
+// whether the board pulls the request line low is unknown: the worse case (denon/tools/emu_boot.py --pull-down)
+core:
+    RequestFloatsHigh: true
+
+denonpic: CR870.DenonPic @ spis
+    spis: spis

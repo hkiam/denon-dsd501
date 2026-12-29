@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,"><!-- no icon: the browser asks for /favicon.ico otherwise, a 404 -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>zd1 · Zeppelin Air</title>
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<nav class="nav">
+  <span class="wordmark">zd1</span>
+  <span class="nav-item">for the B&amp;W Zeppelin Air</span>
+  <span class="grow"></span>
+  <!-- the running speaker's panels, on this page (connection.js show) -->
+  <span id="nav-links" class="nav-links" hidden>
+    <a href="#network-panel">Network</a><a href="#receivers-panel">Receivers</a><a href="#behaviour-panel">Behaviour</a><a
+      href="#software">Software</a><a href="#diagnostics-panel">Diagnostics</a><a href="#advanced-panel">Advanced</a>
+  </span>
+  <button type="button" id="disconnect" class="quiet" hidden>Disconnect</button>
+</nav>
+
+<!-- the speaker, drawn by js/zd-speaker.js as it is; its name, what it does, and (running) what it plays -->
+<header class="hero">
+  <zd-speaker id="art" mode="welcome"></zd-speaker>
+  <h1 id="title">Zeppelin Air</h1>
+  <p class="status" role="status"><i class="lamp" id="status-lamp"></i><span id="pill">Not connected</span></p>
+  <div id="playing" class="playing" hidden>
+    <div id="sources" class="segmented"></div>
+    <div class="fader">
+      <label for="volume">Volume</label>
+      <input id="volume" type="range" min="0" max="71">
+      <output id="volume-out"></output>
+    </div>
+    <div class="fader">
+      <label for="bass">Bass</label>
+      <input id="bass" type="range" min="-3" max="1">
+      <output id="bass-out"></output>
+    </div>
+    <p id="now" class="small"></p>
+  </div>
+</header>
+
+<!-- the job strip: one, while anything runs; its outcome stays until closed -->
+<section id="job" class="job" hidden aria-live="polite">
+  <div class="row"><strong id="job-title"></strong><span id="job-phase" class="small"></span><span class="grow"></span>
+    <button type="button" id="job-cancel" class="quiet" hidden>Stop</button>
+    <button type="button" id="job-close" class="quiet" hidden>Close</button></div>
+  <progress id="job-bar" max="1" value="0"></progress>
+  <p id="job-now" class="small"></p>
+  <p id="job-outcome"></p>
+  <details><summary class="small">What it did</summary><pre id="job-log" class="log"></pre></details>
+</section>
+
+<main>
+  <div id="notices" aria-live="polite"></div>
+
+  <!-- not connected: a speaker of ours to connect to, a first install by model, help -->
+  <section id="welcome" class="panel">
+    <h2>Connect</h2>
+    <div class="panel-body">
+      <p class="lead">A Zeppelin Air with our software: plug it into this computer with a USB cable, or reach it on
+         your network. The page talks to the speaker itself: no account, no cloud.</p>
+      <p id="nousb" class="warn" hidden>This browser has no WebUSB: open the page in Chrome, Edge, Brave or Opera.</p>
+      <div class="row"><button type="button" id="connect" class="primary">Connect over USB…</button>
+        <span id="usb-hint" class="small">pick “Zeppelin Air” in the browser's list</span></div>
+      <div id="net-list" class="list"></div>
+      <form id="net-form" class="row">
+        <label for="net-addr">On the network</label>
+        <input id="net-addr" class="grow" autocomplete="off" spellcheck="false" placeholder="its address, or its name.local">
+        <button type="submit">Connect</button>
+      </form>
+      <details>
+        <summary class="small">How the network connection works</summary>
+        <p class="small"><span id="net-how">The Network panel shows the speaker's address once connected over USB.
+           The browser asks once to let this page reach devices on your network.</span> The speaker asks for ON/OFF
+           held 5 s the first time, and knows this browser from then on. Over the network the page does everything but the main board's firmware and the
+           module's boot image, which go over USB (the main board follows its system by itself).</p>
+      </details>
+    </div>
+  </section>
+
+  <section id="install" class="panel">
+    <h2>Install</h2>
+    <div class="panel-body">
+      <p class="lead">Still on B&amp;W's software? The install puts ours on both of the speaker's chips, from this
+         page.</p>
+      <p id="install-release" class="small"></p>
+      <div class="choices">
+        <article class="choice">
+          <h3>Zeppelin Air</h3>
+          <p class="small">the 30-pin dock</p>
+          <ol class="steps">
+            <li>Plug it into this computer with a USB cable.</li>
+            <li>Unplug its power, hold ON/OFF, and plug the power back in while holding it: it starts in its
+                bootloader.</li>
+            <li id="dfu-step">Connect, and pick its bootloader in the browser's list: the page installs from there, in
+                about 7 minutes.</li>
+          </ol>
+          <div class="row"><button type="button" id="connect-dfu">Connect to its bootloader…</button></div>
+        </article>
+        <article class="choice">
+          <h3>Zeppelin Air with Lightning</h3>
+          <p class="small">the Lightning dock</p>
+          <ol class="steps">
+            <li>Connect it to your router with an Ethernet cable.</li>
+            <li>Unplug its power, hold ON/OFF, and plug the power back in while holding it: its light goes white and
+                it takes an address from your router (the router's list of devices shows it).</li>
+            <li><span><span id="zd1l-step">That address here</span>, then Install: about 10 minutes, then the page
+                connects to it.</span></li>
+          </ol>
+          <form id="zd1l-form" class="stack">
+            <div class="row">
+              <input id="zd1l-addr" class="grow" autocomplete="off" spellcheck="false" placeholder="its address, 192.0.2.20" aria-label="Its address">
+              <button type="button" id="zd1l-find" hidden>Find it</button>
+            </div>
+            <p id="zd1l-seen" class="small" hidden></p>
+            <div class="row"><button type="submit" id="zd1l-install">Install…</button>
+              <label class="file button">B&amp;W's file (.fw)…<input id="zd1l-file" type="file" accept=".fw"></label></div>
+          </form>
+        </article>
+      </div>
+      <p class="small">Both keep a way back to B&amp;W's software (Help, below).</p>
+    </div>
+  </section>
+
+  <section id="help" class="panel">
+    <h2>Help</h2>
+    <div class="panel-body">
+      <details class="triage" id="help-usb">
+        <summary>It doesn't appear in the browser's list</summary>
+        <ul>
+          <li>B&amp;W's software never appears: start the speaker in its bootloader (Install, above).</li>
+          <li>Use a USB cable that carries data (some only charge), straight to the computer.</li>
+          <li>The browser: Chrome, Edge, Brave or Opera, on a desktop or on Android. Safari and Firefox have no WebUSB.</li>
+          <li>Windows: our firmware brings its own driver setting (WinUSB). B&amp;W's bootloader doesn't: for it (the
+              speaker in its bootloader, "AT32UC3A" in the Device Manager), install WinUSB once with
+              <a href="https://zadig.akeo.ie">Zadig</a> (Options, List All Devices). Our firmware of a release before
+              this one wants the same for its "Interface 3" only, never the whole speaker: sound and keys keep
+              Windows' own drivers.</li>
+          <li>Linux: give your user the device with this rule, then plug the speaker in again:
+            <pre class="copy">sudo tee /etc/udev/rules.d/70-zd1.rules &lt;&lt;'EOF'
+SUBSYSTEM=="usb", ATTR{idVendor}=="03eb", ATTR{idProduct}=="2fe0", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="03eb", ATTR{idProduct}=="2ff8", TAG+="uaccess"
+EOF
+sudo udevadm control --reload-rules</pre></li>
+        </ul>
+      </details>
+      <details class="triage">
+        <summary>It stopped during an update, or it doesn't start</summary>
+        <p>It waits in its bootloader: connect and pick the bootloader. The page shows how far its firmware got and
+           offers a repair, or a backup this browser kept. If it isn't listed, hold ON/OFF while plugging its power in.</p>
+      </details>
+      <details class="triage">
+        <summary>What its light says</summary>
+        <dl class="facts">
+          <dt>Red, breathing</dt><dd>starting</dd>
+          <dt>Dim red</dt><dd>standby</dd>
+          <dt>White</dt><dd>playing from the network; on the Lightning model held at power-up, its updater waiting</dd>
+          <dt>Sky blue</dt><dd>playing from USB</dd>
+          <dt>Purple, flashing</dt><dd>a change waits for a press of ON/OFF</dd>
+          <dt>Amber, flashing</dt><dd>an update over the network waits for ON/OFF held 5 s</dd>
+        </dl>
+      </details>
+      <details class="triage">
+        <summary>Back to B&amp;W's software</summary>
+        <p>The Zeppelin Air: connect to its bootloader (Install, above) and choose “Back to B&amp;W's software” there,
+           with B&amp;W's update file and its main board's firmware, or a backup this page kept. The Lightning model:
+           B&amp;W's own file through its updater, the way the install went: “B&amp;W's file” on its card (Install,
+           above) with <span class="data">zd1lv20435.fw</span> (in the repository's
+           <span class="data">blobs/zd1l</span>).</p>
+      </details>
+    </div>
+  </section>
+
+  <!-- the bootloader: the installer -->
+  <section id="dfu" class="panel" hidden>
+    <h2>Firmware</h2>
+    <div class="panel-body">
+      <p id="dfu-lead" class="lead"></p>
+      <div id="dfu-primary"></div>
+      <dl class="facts">
+        <dt>Last boot</dt><dd id="dfu-boot"></dd>
+        <dt>Network module</dt><dd id="dfu-module"></dd>
+      </dl>
+      <p class="small">The main board waits here for firmware when asked to (an install), when ON/OFF is held while it
+         powers up, or when its firmware doesn't start.</p>
+      <div id="dfu-kept" hidden>
+        <h3>Backups this browser kept</h3>
+        <div id="dfu-backups" class="list"></div>
+      </div>
+      <details>
+        <summary>Back to B&amp;W's software</summary>
+        <p class="small">The module first (B&amp;W's update file, a .bcd: about 6.5 minutes), then the main board
+           (B&amp;W's firmware .hex, or a backup from before our firmware). The speaker comes up as from the factory;
+           this page sees nothing of it afterwards (B&amp;W's firmware has no link to it).</p>
+        <div class="row"><label class="file button">Module image (.bcd)…<input id="rb-bcd" type="file" accept=".bcd"></label>
+          <span id="rb-bcd-name" class="small data"></span></div>
+        <div class="row"><label class="file button">Main board (.hex, .bin, .tar)…<input id="rb-mcu" type="file" accept=".hex,.bin,.tar"></label>
+          <span id="rb-mcu-name" class="small data"></span></div>
+        <button type="button" id="rb-go" class="danger" disabled>Roll back to B&amp;W's software</button>
+      </details>
+      <details>
+        <summary>Advanced</summary>
+        <div class="row">
+          <button type="button" id="dfu-start">Start the firmware</button>
+          <label class="file button">Install MCU firmware from a file…<input id="dfu-file" type="file" accept=".hex,.bin,.tar"></label>
+        </div>
+        <p class="small">Intel HEX, the app region's .bin, or a backup this page saved (.tar).</p>
+      </details>
+    </div>
+  </section>
+
+  <!-- running: our firmware -->
+  <div id="app" hidden>
+    <!-- only when a release is newer than what runs (software.js drawReleases) -->
+    <section id="update" class="banner" hidden></section>
+
+    <section id="network-panel" class="panel">
+      <h2>Network</h2>
+      <div class="panel-body">
+        <dl class="facts">
+          <dt>Wi-Fi</dt><dd id="wifi-now"></dd>
+          <dt>Ethernet</dt><dd id="eth-now"></dd>
+        </dl>
+        <form id="name-form" class="row">
+          <label for="name">Name</label>
+          <input id="name" autocomplete="off" spellcheck="false" maxlength="63">
+          <button type="submit">Save</button>
+        </form>
+        <h3>Known networks</h3>
+        <p class="small">The speaker joins the first of these it sees. Their passphrases stay on the speaker.</p>
+        <div id="known" class="list"></div>
+        <div class="row">
+          <button type="button" id="scan">Add a network…</button>
+          <button type="button" id="hidden-net" class="quiet">A hidden network…</button>
+          <span class="grow"></span>
+          <button type="button" id="wifi-toggle" class="quiet"></button>
+        </div>
+        <div id="scan-list" class="list" hidden></div>
+        <form id="join-form" class="stack" hidden>
+          <div class="row"><label for="ssid">Network</label><input id="ssid" autocomplete="off" spellcheck="false" required maxlength="32"></div>
+          <div class="row" id="pass-row"><label for="pass">Passphrase</label>
+            <input id="pass" type="password" autocomplete="off" minlength="8" maxlength="63"></div>
+          <div class="row" id="open-row"><span class="cap"></span>
+            <label class="check"><input id="open" type="checkbox"> an open network (no passphrase)</label></div>
+          <div class="row"><span class="cap"></span><button type="submit" class="primary">Join</button>
+            <button id="join-cancel" type="button" class="quiet">Cancel</button></div>
+          <p class="small">The passphrase stays on this computer: the page derives the WPA2 key from it, and only the key
+             goes to the speaker.</p>
+        </form>
+        <p class="small">The speaker's radio is 802.11b/g: 2.4 GHz networks only. WPA2 and WPA2/WPA3 networks join;
+           WPA3-only networks can't (its driver has no WPA3).</p>
+        <details>
+          <summary>Addresses</summary>
+          <div id="addr"></div>
+        </details>
+      </div>
+    </section>
+
+    <section id="receivers-panel" class="panel">
+      <h2>Receivers</h2>
+      <div class="panel-body"><div id="receivers" class="stack"></div></div>
+    </section>
+
+    <section id="behaviour-panel" class="panel">
+      <h2>Behaviour</h2>
+      <div class="panel-body">
+        <div class="row"><span class="cap">USB</span>
+          <label class="check"><input id="auto-switch" type="checkbox"> a computer that starts playing over USB takes the speaker</label></div>
+        <div class="row usb-only"><label for="amp">Amplifier</label>
+          <select id="amp">
+            <option value="auto">comes on with sound</option>
+            <option value="deny">locked: stays off</option>
+          </select>
+          <span id="amp-now" class="small"></span></div>
+        <div class="row"><label for="vol-cap">Volume cap</label>
+          <select id="vol-cap"></select>
+          <span class="small">the loudest it plays, whatever sets the volume</span></div>
+        <div class="row"><label for="amp-idle">Off after</label>
+          <select id="amp-idle"></select>
+          <span class="small">of silence (it comes back with the sound, the first seconds lost)</span></div>
+      </div>
+    </section>
+
+    <section id="software" class="panel">
+      <h2>Software</h2>
+      <div class="panel-body">
+        <dl class="facts">
+          <dt>Model</dt><dd id="model"></dd>
+          <dt>Main board</dt><dd id="fw" class="data"></dd>
+          <dt>Network module</dt><dd id="os" class="data"></dd>
+          <dt>System slots</dt><dd id="slots" class="data"></dd>
+        </dl>
+        <div id="verdict" class="stack"></div>
+        <div id="builds" class="stack" hidden></div>
+        <div id="ways-back" class="row"></div>
+        <details>
+          <summary>Install from a file</summary>
+          <div class="row">
+            <label class="file button">A system image (.gz; over the network, .signed)…<input id="system-file" type="file" accept=".gz,.signed"></label>
+            <label class="file button usb-only">MCU firmware (.hex, .bin, .tar)…<input id="mcu-file" type="file" accept=".hex,.bin,.tar"></label>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section id="diagnostics-panel" class="panel">
+      <h2>Diagnostics</h2>
+      <div class="panel-body">
+        <details>
+          <summary>Show the internals and the log</summary>
+          <dl id="diag" class="facts data"></dl>
+          <div class="row"><span class="small">The MCU's log</span><span class="grow"></span>
+            <button type="button" id="report">Save a report</button>
+            <button type="button" id="log-clear" class="quiet">Clear</button></div>
+          <pre id="log" class="log"></pre>
+        </details>
+      </div>
+    </section>
+
+    <section id="advanced-panel" class="panel">
+      <h2>Advanced</h2>
+      <div class="panel-body">
+        <details>
+          <summary>Debug services, the gate, settings, defaults</summary>
+          <div class="row usb-only"><span class="cap">Debug</span><div id="debug" class="segmented"></div></div>
+          <p class="small usb-only">A root shell (telnet 2323) and raw memory (23) on the network for anyone on it: off
+             unless needed. Until the speaker powers off.</p>
+          <div class="row usb-only"><span class="cap">Changes</span><span id="gate-now"></span><span class="grow"></span>
+            <button type="button" id="gate-btn" class="quiet"></button></div>
+          <div class="row net-only"><span class="cap">Paired</span><div id="controllers" class="list grow"></div></div>
+          <div class="row"><span class="cap">Settings</span>
+            <button type="button" id="export">Export…</button>
+            <label class="file button">Import…<input id="import" type="file" accept=".txt,text/plain"></label></div>
+          <div class="row"><span class="cap">Defaults</span>
+            <button type="button" id="reset-settings" class="danger">Settings to their defaults</button>
+            <button type="button" id="reset-all" class="danger">Everything, as from the factory</button></div>
+        </details>
+        <details id="console-pane" class="usb-only">
+          <summary>The module's console</summary>
+          <p class="small">The network module's serial console (its boot, BL1's and BL2's menus, our system's shell): a
+             root shell on the module, open while this is unfolded.</p>
+          <pre id="console" class="log"></pre>
+          <div class="row"><input id="console-line" class="grow" autocomplete="off" spellcheck="false"
+              placeholder="A line for the console: Enter sends it">
+            <button type="button" id="console-ctrlc" class="quiet">Ctrl-C</button></div>
+          <div class="row"><span class="cap">Recovery</span>
+            <button type="button" id="console-esc">Into BL2…</button>
+            <button type="button" id="console-restart" class="quiet">Restart the module</button></div>
+        </details>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="footer">zd1 · host protocol <span id="proto" class="data"></span> · this browser talks to the speaker over
+  WebUSB or your network: no account, no cloud · <a href="design.html">design</a></footer>
+
+<dialog id="press">
+  <h2><i class="lamp on press-lamp"></i><span id="press-title">Press ON/OFF on the speaker</span></h2>
+  <p id="press-what">Its light flashes purple: a press there allows this change (and the next ones for 10 minutes). The
+     press does nothing else.</p>
+  <div class="row"><span class="grow"></span><button type="button" id="press-giveup" class="quiet">Give up</button></div>
+</dialog>
+
+<dialog id="grant">
+  <h2>One more device to allow</h2>
+  <p id="grant-what"></p>
+  <p>The browser asks once which device this page may use: pick it in the list.</p>
+  <div class="row"><span class="grow"></span><button type="button" id="grant-ok" class="primary">Allow…</button></div>
+</dialog>
+
+<dialog id="confirm">
+  <h2 id="confirm-title">Confirm</h2>
+  <p id="confirm-text"></p>
+  <div class="row"><span class="grow"></span>
+    <button type="button" id="confirm-no" class="quiet">Cancel</button>
+    <button type="button" id="confirm-yes" class="primary">Go ahead</button></div>
+</dialog>
+</body>
+</html>
