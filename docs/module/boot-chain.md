@@ -173,6 +173,10 @@ preloader `blobs/dm870/preloader.bin` behind a boot header written here, a custo
 containers, HWID and date; every header and checksum computed, sections padded to 4; rebuilds B&W's module
 images byte for byte from their own parts, `mkbcd --selftest`).
 
+The vendor web updater wraps a `.bcd` in a container (a 28-byte header + a `.bcd` section + an MCU/PIC section) and can
+flash the MCU from it; how that container, its section parser and the MCU update work (and why this port skips all of it
+for the bare-`.bcd` TFTP route) is in `docs/module/vendor-update-format.md`.
+
 ## PersParam (0x20000)
 0x10-byte block header, "PersParam", then records `{mark (08080808 live, 0 superseded), record length, data length, 0,
 key length 4, key (byte-reversed), data}`; updates are appended, the old record's mark cleared in place.

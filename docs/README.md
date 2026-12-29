@@ -33,6 +33,8 @@ What is true now, with the evidence. Start with `status.md`.
 - `module/settings.md`: the speaker's settings (name, Wi-Fi, receivers)
 - `module/updater.md`: updating both boards (over USB; over the network: `protocol/net.md`): the flows, the design,
   what was measured (start here)
+- `module/vendor-update-format.md`: the Denon web-updater container (`bCoD`/`host` sections) and the MCU/PIC firmware
+  update (`DM850IMG` vs `DM850BL` → bootloader preserved); why this port uses the bare-`.bcd` TFTP route instead
 - `module/warp.md`: the Warp MIPS coprocessors and the Sol DSP; our Warp0 runtime: `../module/warp0/README.md`
 
 **Streaming**

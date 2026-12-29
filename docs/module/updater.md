@@ -8,6 +8,10 @@ Tags: `docs/README.md`.
 The Denon DSD-501's own update path is `denon/tools/dev.py IP update` and the web UI (`denon/README.md`), which write
 the module storage model described below.
 
+The **vendor's** update format (the Denon web-updater container and its MCU/PIC firmware update) is a separate topic:
+`docs/module/vendor-update-format.md`. This port does not use it — it installs the module OS as a bare `.bcd` over BL2's
+TFTP menu and keeps the stock MCU.
+
 ## The flows
 
 | What | Route |

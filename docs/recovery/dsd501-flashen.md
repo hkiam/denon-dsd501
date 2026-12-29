@@ -95,7 +95,9 @@ bauen. Das hilft hier **nicht**:
   Eingriff und hier unnötig. Ein Wrapper-File zu bauen wäre viel Reverse-Engineering, das den PIC in **jedes** Update
   zöge — ohne Gewinn.
 
-Deshalb ist der **TFTP-Weg (`e`)** der richtige für die App-Partition.
+Deshalb ist der **TFTP-Weg (`e`)** der richtige für die App-Partition. Die technischen Einzelheiten zum Container, zum
+Section-Parser und zum PIC-Update (`DM850IMG` vs. `DM850BL` → Bootloader bleibt erhalten) stehen in
+`docs/module/vendor-update-format.md`.
 
 ## Danach: Updates ohne serielle Konsole
 Sobald ein Grundsystem mit Slot-Mechanismus läuft, kommen neue **System**-Versionen über das Netz, ganz ohne UART:
