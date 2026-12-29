@@ -14,10 +14,12 @@ The core formats (`bcd`, `nand`, `ecc`, `cne`, `cneu`, `ffsres`) are handled by 
 routes to them (`zeppelin <name>` still works directly). The three formats this tool implements itself are the ones
 with no other tool yet:
   - `update`    the network update package `dsd501-update.bin` (DSD501-SYSTEM header + system.cpio.gz). VERIFIED.
-  - `container` the Denon web-updater container (28-byte header + .bcd + host/PIC). RECONSTRUCTED from RE
-                (docs/module/vendor-update-format.md): the field *values* (bcd length, host length, CRC32 over both)
-                are confirmed, the byte *order* inside the 28-byte header is a best guess — no vendor sample exists.
-  - `host`      the MCU/PIC "host" image: the raw PIC24 app (V508/V510, VERIFIED) and the encrypted "host" wrapper
+  - `container` the BridgeCo/Denon web-update wrapper (.fw) — the file the web updater downloads (e.g.
+                501app_conv.bin): a 32-byte header + the .bcd module image + the MCU/host (PIC) part + a newline.
+                VERIFIED: the layout matches zd1 bwfw.py and rebuilds a real .fw byte-for-byte.
+  - `denon-fw`  the original Denon PIC24 app image, `501app_conv` (firmware2.denon.jp): info/check, extract to Intel
+                HEX for ICSP, and create from HEX (the same format mcu-pic/tools/mkconv.py builds). VERIFIED.
+  - `host`      the MCU/PIC "host" image: a raw PIC24 app without the conv invariant and the encrypted "host" wrapper
                 (Blowfish, key known; RECONSTRUCTED, no sample).
 Formats marked RECONSTRUCTED round-trip with this tool but are not guaranteed byte-identical to the vendor's.
 """
@@ -42,7 +44,12 @@ HOST_MAGIC = b"host"
 BOOT_MAGIC = b"\x55\x55\xaa\xaa"
 GZIP_MAGIC = b"\x1f\x8b"
 CNE_MAGIC = b"[START_OF_ATTR_NAME_SPACE]"
-CONTAINER_HDR = 28  # type, bcd-len, host-len, crc32(bcd+host), 12 reserved
+# The BridgeCo/Denon web-update wrapper (.fw, the file the web updater downloads, e.g. 501app_conv.bin). 32-byte
+# header = <8I>: version(=2), bcd_len, encryption(=0 off), mcu_len, crc32(bcd+mcu), release(decimal M*1e4+mm*1e2+pp),
+# 0, 0; then the .bcd, then the MCU/host part, then a trailing newline. VERIFIED byte-for-byte against a real .fw via
+# zd1-upstream tools/zeppelin/fw/bwfw.py (docs/module/vendor-update-format.md).
+CONTAINER_HDR = 32
+DMB_MAGIC = b"\x00\x01\x00\x80"  # the MCU part may itself be an AVR32 .dmb; for Denon it is the PIC/"host" image
 # PIC24 app ("unencrypted host"), from mcu-pic/CHANGELOG.md
 PIC_APP_LEN = 309248
 PIC_APPS = {
@@ -52,6 +59,11 @@ PIC_APPS = {
 # Blowfish for the encrypted "host" wrapper (firmware/approach.md, docs/findings.md); placeholder key, encryption off
 BLOWFISH_KEY = b"FEDCBA9876543210"
 BLOWFISH_IV = b"12345678"
+# The original Denon PIC24 app image, "501app_conv" (firmware2.denon.jp; mcu-pic/tools/mkconv.py is the project's
+# authoritative converter). Program memory PA 0x5000..0x2ABFE, one instruction word = 4 bytes LE, 4th byte 0
+# (phantom); file offset = (PA - 0x5000) * 2. The last words are the CONFIG registers (16-bit).
+PIC_BASE, PIC_END, PIC_CONFIG = 0x5000, 0x2AC00, 0x2ABF8
+PIC_STOCK_CONFIG = {0x2ABF8: 0xFFFF, 0x2ABFA: 0xFFFF, 0x2ABFC: 0x789F, 0x2ABFE: 0x3F7F}
 
 
 def crc32(b):
@@ -80,8 +92,9 @@ def detect(data):
         return "update"
     if data[:4] == BCD_MAGIC:
         return "bcd"
-    if len(data) >= CONTAINER_HDR + 4 and data[CONTAINER_HDR : CONTAINER_HDR + 4] == BCD_MAGIC:
-        return "container"
+    if (len(data) >= CONTAINER_HDR + 4 and data[CONTAINER_HDR : CONTAINER_HDR + 4] == BCD_MAGIC
+            and struct.unpack_from("<I", data, 0)[0] == 2):
+        return "container"  # BridgeCo/Denon web-update wrapper (.fw)
     if data[:4] == HOST_MAGIC:
         return "host"
     if data[:len(CNE_MAGIC)] == CNE_MAGIC:
@@ -92,8 +105,10 @@ def detect(data):
         return "partition"  # a bare app/BL2 boot header + image
     if data[:2] == GZIP_MAGIC:
         return "cpiogz"
+    if len(data) == PIC_APP_LEN and all(data[i] == 0 for i in range(3, len(data), 4)):
+        return "denon-fw"  # original Denon PIC24 app, 501app_conv format (phantom bytes zero)
     if len(data) == PIC_APP_LEN or (data[:1] == b":" and all(c in b"0123456789ABCDEFabcdef:\r\n" for c in data[:64])):
-        return "host"  # raw PIC24 app, or Intel HEX MCU image
+        return "host"  # a raw PIC24 app without the conv invariant, or an Intel HEX MCU image
     return None
 
 
@@ -215,44 +230,54 @@ def update_create(argv):
 
 
 # ---------------------------------------------------------------------------
-# container: Denon web-updater  (28-byte header + .bcd + host/PIC)  [RECONSTRUCTED]
-# Header layout (best reconstruction; values confirmed from RE, byte order a guess):
-#   +0x00 u32 type   +0x04 u32 bcd_len   +0x08 u32 host_len   +0x0C u32 crc32(bcd+host)   +0x10 12 bytes reserved
+# container: BridgeCo/Denon web-update wrapper (.fw)  [VERIFIED]
+# The file the web updater downloads (e.g. 501app_conv.bin). 32-byte header <8I> + .bcd + MCU/host part + newline.
+# Header: version(=2), bcd_len, encryption(=0 off), mcu_len, crc32(bcd+mcu), release(M*1e4+mm*1e2+pp), 0, 0.
+# Byte-for-byte reproducible; layout confirmed by zd1 bwfw.py and against a real .fw.
 # ---------------------------------------------------------------------------
+def _release_str(v):
+    return "%d.%02d.%02d" % (v // 10000, (v // 100) % 100, v % 100)
+
+
 def container_parse(data):
     if len(data) < CONTAINER_HDR:
-        raise ValueError("too short for a container header")
-    typ, bcd_len, host_len, crc = struct.unpack_from("<4I", data, 0)
+        raise ValueError("too short for a .fw wrapper header")
+    w = struct.unpack_from("<8I", data, 0)
+    bcd_len, enc, mcu_len = w[1], w[2], w[3]
     body = data[CONTAINER_HDR:]
-    bcd_part = body[:bcd_len]
-    host_part = body[bcd_len : bcd_len + host_len]
-    return dict(type=typ, bcd_len=bcd_len, host_len=host_len, crc=crc,
-                bcd=bcd_part, host=host_part, body=body)
+    return dict(version=w[0], bcd_len=bcd_len, enc=enc, mcu_len=mcu_len, crc=w[4], release=w[5],
+                bcd=body[:bcd_len], mcu=body[bcd_len : bcd_len + mcu_len],
+                trailer=body[bcd_len + mcu_len :], body=body)
 
 
 def container_info(data):
     c = container_parse(data)
-    print("format:   Denon web-updater container  [RECONSTRUCTED - byte order of the 28-byte header unverified]")
-    print("type:     %d" % c["type"])
+    print("format:   BridgeCo/Denon web-update wrapper (.fw)  [VERIFIED]")
+    print("version:  %d   encryption: %s" % (c["version"], "off" if c["enc"] == 0 else "ON (mode %d)" % c["enc"]))
+    print("release:  %d (%s)" % (c["release"], _release_str(c["release"])))
     print("bcd_len:  %d (%s)" % (c["bcd_len"], "bCoD" if c["bcd"][:4] == BCD_MAGIC else "NOT bCoD!"))
-    print("host_len: %d (%s)" % (c["host_len"], "host" if c["host"][:4] == HOST_MAGIC else
-                                 ("empty" if c["host_len"] == 0 else "raw/unencrypted")))
-    good = crc32(c["bcd"] + c["host"])
-    print("crc32:    header 0x%08x, computed 0x%08x over bcd+host -> %s" %
+    mkind = ("empty" if c["mcu_len"] == 0 else ".dmb (AVR32 MCU)" if c["mcu"][:4] == DMB_MAGIC else
+             "host (encrypted PIC)" if c["mcu"][:4] == HOST_MAGIC else "raw PIC/host")
+    print("mcu_len:  %d (%s)" % (c["mcu_len"], mkind))
+    good = crc32(c["bcd"] + c["mcu"])
+    print("crc32:    header 0x%08x, computed 0x%08x over bcd+mcu -> %s" %
           (c["crc"], good, "OK" if good == c["crc"] else "MISMATCH"))
-    if c["host_len"] == 0:
-        print("note:     host_len=0 -> the web updater hangs (docs/module/vendor-update-format.md); use TFTP for a bare .bcd")
+    print("trailer:  %d byte(s)%s" % (len(c["trailer"]), " (newline, as shipped)" if c["trailer"] == b"\n" else ""))
+    if c["mcu_len"] == 0:
+        print("note:     mcu_len=0 -> the web updater loops forever (docs/module/vendor-update-format.md); use TFTP for a bare .bcd")
 
 
 def container_check(data):
     c = container_parse(data)
     ok = True
+    if c["version"] != 2:
+        print("FAIL wrapper version %d != 2" % c["version"]); ok = False
     if c["bcd"][:4] != BCD_MAGIC:
         print("FAIL bcd section is not bCoD"); ok = False
-    if crc32(c["bcd"] + c["host"]) != c["crc"]:
-        print("FAIL crc32 over bcd+host"); ok = False
-    if len(c["body"]) < c["bcd_len"] + c["host_len"]:
-        print("FAIL body shorter than bcd_len+host_len"); ok = False
+    if crc32(c["bcd"] + c["mcu"]) != c["crc"]:
+        print("FAIL crc32 over bcd+mcu"); ok = False
+    if len(c["body"]) < c["bcd_len"] + c["mcu_len"]:
+        print("FAIL body shorter than bcd_len+mcu_len"); ok = False
     print("OK" if ok else "FAILED")
     return 0 if ok else 1
 
@@ -262,30 +287,37 @@ def container_extract(data, out):
     os.makedirs(out, exist_ok=True)
     open(os.path.join(out, "image.bcd"), "wb").write(c["bcd"])
     print("wrote %s (%d B)" % (os.path.join(out, "image.bcd"), len(c["bcd"])))
-    if c["host_len"]:
-        open(os.path.join(out, "host.bin"), "wb").write(c["host"])
-        print("wrote %s (%d B)" % (os.path.join(out, "host.bin"), len(c["host"])))
+    if c["mcu_len"]:
+        open(os.path.join(out, "mcu.bin"), "wb").write(c["mcu"])
+        print("wrote %s (%d B, the MCU/host part)" % (os.path.join(out, "mcu.bin"), len(c["mcu"])))
 
 
 def container_create(argv):
     ap = argparse.ArgumentParser(prog="image create container",
-                                 description="build a Denon web-updater container [RECONSTRUCTED layout]")
+                                 description="build a BridgeCo/Denon web-update wrapper (.fw) [VERIFIED layout]")
     ap.add_argument("--bcd", required=True, metavar="IMAGE.bcd")
-    ap.add_argument("--host", metavar="HOST.bin", help="the PIC/host part (omit = none; the web updater then hangs)")
-    ap.add_argument("--type", type=lambda v: int(v, 0), default=1)
+    ap.add_argument("--mcu", "--host", dest="mcu", metavar="MCU.bin",
+                    help="the MCU/PIC part (omit = none; the web updater then loops forever)")
+    ap.add_argument("--release", default="0.00.00", metavar="M.mm.pp", help="release version, e.g. 2.04.35")
+    ap.add_argument("--no-newline", action="store_true", help="omit the trailing newline shipped files carry")
     ap.add_argument("-o", "--out", required=True)
     a = ap.parse_args(argv)
     bcd_part = open(a.bcd, "rb").read()
     if bcd_part[:4] != BCD_MAGIC:
         die("--bcd is not a bCoD image")
-    host_part = open(a.host, "rb").read() if a.host else b""
-    crc = crc32(bcd_part + host_part)
-    hdr = struct.pack("<4I", a.type, len(bcd_part), len(host_part), crc) + b"\0" * 12
-    open(a.out, "wb").write(hdr + bcd_part + host_part)
-    print("wrote %s (%d B)  [RECONSTRUCTED - not guaranteed to match the vendor byte-for-byte]" %
-          (a.out, len(hdr) + len(bcd_part) + len(host_part)))
-    if not a.host:
-        print("WARN: no host part -> the real web updater would loop forever (use TFTP for a bare .bcd)")
+    mcu_part = open(a.mcu, "rb").read() if a.mcu else b""
+    try:
+        parts = [int(x) for x in a.release.split(".")]
+        assert len(parts) == 3 and all(0 <= x < 100 for x in parts)
+    except (ValueError, AssertionError):
+        die("--release must be M.mm.pp, e.g. 2.04.35")
+    rel = parts[0] * 10000 + parts[1] * 100 + parts[2]
+    hdr = struct.pack("<8I", 2, len(bcd_part), 0, len(mcu_part), crc32(bcd_part + mcu_part), rel, 0, 0)
+    out = hdr + bcd_part + mcu_part + (b"" if a.no_newline else b"\n")
+    open(a.out, "wb").write(out)
+    print("wrote %s (%d B, release %s)" % (a.out, len(out), _release_str(rel)))
+    if not a.mcu:
+        print("WARN: no MCU part -> the real web updater would loop forever (use TFTP for a bare .bcd)")
 
 
 # ---------------------------------------------------------------------------
@@ -352,6 +384,131 @@ def host_extract(data, out, decrypt=False):
 
 
 # ---------------------------------------------------------------------------
+# denon-fw: the original Denon PIC24 app image, "501app_conv"  (raw app VERIFIED; same format mkconv.py builds)
+# ---------------------------------------------------------------------------
+def pic_config(data):
+    """The CONFIG registers {PA: value16} read from a 501app_conv image."""
+    return {pa: int.from_bytes(data[(pa - PIC_BASE) * 2 : (pa - PIC_BASE) * 2 + 2], "little")
+            for pa in (0x2ABF8, 0x2ABFA, 0x2ABFC, 0x2ABFE)}
+
+
+def pic_word(data, pa):
+    """The 24-bit instruction word at program address pa."""
+    off = (pa - PIC_BASE) * 2
+    return int.from_bytes(data[off : off + 3], "little")
+
+
+def df_info(data):
+    name = PIC_APPS.get(hashlib.sha1(data).hexdigest())
+    cfg = pic_config(data)
+    stock = all(cfg[pa] == PIC_STOCK_CONFIG[pa] for pa in PIC_STOCK_CONFIG)
+    print("format:   original Denon PIC24 app, 501app_conv  [VERIFIED]")
+    print("size:     %d (%d instruction words, PA 0x%x..0x%x)" %
+          (len(data), len(data) // 4, PIC_BASE, PIC_END - 2))
+    print("sha1:     %s%s" % (hashlib.sha1(data).hexdigest(), " = " + name if name else " (unknown build)"))
+    print("reset:    first word 0x%06x at PA 0x%x" % (pic_word(data, PIC_BASE), PIC_BASE))
+    print("config:   CONFIG1 0x%04x  CONFIG2 0x%04x  CONFIG3 0x%04x  %s" %
+          (cfg[0x2ABFE], cfg[0x2ABFC], cfg[0x2ABF8], "(stock)" if stock else "(NON-stock)"))
+
+
+def df_check(data):
+    ok = True
+    if len(data) != PIC_APP_LEN:
+        print("FAIL size %d != %d" % (len(data), PIC_APP_LEN)); ok = False
+    if not all(data[i] == 0 for i in range(3, len(data), 4)):
+        print("FAIL phantom byte (every 4th) is not zero"); ok = False
+    name = PIC_APPS.get(hashlib.sha1(data).hexdigest())
+    print(("OK %s" % name) if (ok and name) else ("OK (unknown build)" if ok else "FAILED"))
+    return 0 if ok else 1
+
+
+def _ihex_read(path):
+    """Intel HEX -> {byte_address: value} (byte address = 2 * program address)."""
+    mem, ext = {}, 0
+    for n, line in enumerate(open(path), 1):
+        line = line.strip()
+        if not line:
+            continue
+        b = bytes.fromhex(line[1:])
+        if line[0] != ":" or sum(b) & 0xFF:
+            die("%s:%d: bad Intel-HEX record" % (path, n))
+        addr, typ, dat = (b[1] << 8) | b[2], b[3], b[4 : 4 + b[0]]
+        if typ == 0:
+            for i, v in enumerate(dat):
+                mem[ext + addr + i] = v
+        elif typ == 4:
+            ext = ((dat[0] << 8) | dat[1]) << 16
+        elif typ == 1:
+            break
+    return mem
+
+
+def _ihex_write(path, img):
+    """A 501app_conv image -> Intel HEX for ICSP (address = 2 * PA, CONFIG words included, erased rows skipped)."""
+    def rec(a, t, d):
+        b = bytes([len(d), (a >> 8) & 255, a & 255, t]) + bytes(d)
+        return ":" + (b + bytes([-sum(b) & 255])).hex().upper()
+    lines, hi = [], None
+    for i in range(0, len(img), 16):
+        a, d = PIC_BASE * 2 + i, img[i : i + 16]
+        if all(d[k : k + 3] == b"\xff\xff\xff" for k in range(0, len(d), 4)):
+            continue
+        if (a >> 16) != hi:
+            hi = a >> 16
+            lines.append(rec(0, 4, hi.to_bytes(2, "big")))
+        lines.append(rec(a & 0xFFFF, 0, d))
+    open(path, "w").write("\n".join(lines + [":00000001FF"]) + "\n")
+
+
+def df_extract(data, out):
+    os.makedirs(out, exist_ok=True)
+    hp = os.path.join(out, "pic-app.ihex")
+    _ihex_write(hp, data)
+    # round-trip check: the HEX must rebuild the image byte-for-byte
+    mem = _ihex_read(hp)
+    rebuilt = bytearray(b"\xff\xff\xff\0" * (len(data) // 4))
+    for a, v in mem.items():
+        rebuilt[a - PIC_BASE * 2] = v
+    ok = bytes(rebuilt) == data
+    print("wrote %s (Intel HEX for ICSP, PA 0x%x.., CONFIG included) round-trip=%s" % (hp, PIC_BASE, ok))
+    rp = os.path.join(out, "pic-app.bin")
+    open(rp, "wb").write(data)
+    print("wrote %s (the raw 501app_conv image, as given)" % rp)
+
+
+def df_create(argv):
+    ap = argparse.ArgumentParser(prog="image create denon-fw",
+                                 description="build a 501app_conv image from Intel HEX (as mkconv.py does)")
+    ap.add_argument("--hex", required=True, metavar="IN.hex", help="xc16-bin2hex output of the PIC24 app")
+    ap.add_argument("-o", "--out", required=True, metavar="501app_conv.bin")
+    ap.add_argument("--compare", metavar="ORIGINAL.bin", help="compare the result to an original and report mismatches")
+    a = ap.parse_args(argv)
+    mem = _ihex_read(a.hex)
+    out = bytearray()
+    for pa in range(PIC_BASE, PIC_END, 2):
+        out += PIC_STOCK_CONFIG.get(pa, 0xFFFFFF).to_bytes(4, "little")
+    for addr, v in mem.items():
+        pa = (addr >> 2) * 2
+        if not PIC_BASE <= pa < PIC_END:
+            die("data at PA 0x%x is outside the app (bootloader area?)" % pa)
+        if addr & 3 == 3:
+            if v:
+                die("phantom byte != 0 at PA 0x%x" % pa)
+            continue
+        if pa >= PIC_CONFIG and addr & 3 == 2:
+            v = 0  # CONFIG words are 16-bit
+        out[addr - PIC_BASE * 2] = v
+    open(a.out, "wb").write(out)
+    print("wrote %s (%d B, %d words from PA 0x%x)" % (a.out, len(out), len(out) // 4, PIC_BASE))
+    if a.compare:
+        ref = open(a.compare, "rb").read()
+        bad = [PIC_BASE + i // 2 for i in range(0, min(len(ref), len(out)), 4) if ref[i : i + 4] != out[i : i + 4]]
+        print("IDENTICAL with %s" % a.compare if (len(ref) == len(out) and not bad)
+              else "%d words differ (or size mismatch)" % len(bad))
+        return sys.exit(1 if (bad or len(ref) != len(out)) else 0)
+
+
+# ---------------------------------------------------------------------------
 # selftest: round-trip the formats this tool builds
 # ---------------------------------------------------------------------------
 def selftest():
@@ -387,13 +544,14 @@ IMPL = {  # formats this tool implements directly
     "update": dict(info=update_info, check=update_check, extract=update_extract, create=update_create),
     "container": dict(info=container_info, check=container_check, extract=container_extract, create=container_create),
     "host": dict(info=host_info, check=host_check, extract=host_extract),
+    "denon-fw": dict(info=df_info, check=df_check, extract=df_extract, create=df_create),
 }
-CREATE = {"update": update_create, "container": container_create,
-          "bcd": None, "cpiogz": None}  # bcd/cpiogz create = delegate (mkbcd / mkcpio)
+CREATE = {"update", "container", "denon-fw", "bcd", "cpiogz"}  # bcd/cpiogz create = delegate (mkbcd / mkcpio)
 
 FORMATS = """\
   update     dsd501-update.bin (network system update)      info check extract create   [VERIFIED]
-  container  Denon web-updater (28-byte hdr + .bcd + host)  info check extract create   [RECONSTRUCTED]
+  container  web-update wrapper .fw (hdr + .bcd + MCU)      info check extract create   [VERIFIED]
+  denon-fw   original Denon PIC24 app (501app_conv)         info check extract create    [VERIFIED]
   host       MCU/PIC image (raw PIC24 app; enc. wrapper)    info check extract          [raw VERIFIED, enc RECONSTRUCTED]
   bcd        .bcd module container                          info check extract create   (-> bcd / mkbcd)
   nand       raw NAND dump (MetaInfo partitions)            info check                   (-> nand)
@@ -433,13 +591,15 @@ def main(argv=None):
     if verb == "selftest":
         return sys.exit(selftest())
     if verb == "create":
-        if len(argv) < 2 or argv[1] not in ("update", "container", "bcd", "cpiogz"):
-            die("create FORMAT ...  (update | container | bcd | cpiogz); see list")
+        if len(argv) < 2 or argv[1] not in CREATE:
+            die("create FORMAT ...  (update | container | denon-fw | bcd | cpiogz); see list")
         fmt = argv[1]
         if fmt == "update":
             return update_create(argv[2:])
         if fmt == "container":
             return container_create(argv[2:])
+        if fmt == "denon-fw":
+            return df_create(argv[2:])
         if fmt == "bcd":
             print("create bcd -> mkbcd:"); return sys.exit(run_script("tools/zeppelin/fw/mkbcd.py", argv[2:]))
         if fmt == "cpiogz":

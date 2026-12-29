@@ -77,14 +77,22 @@ Hardware-Bringup, Dialekt-Entwurf, Belege) und [`docs/`](docs/) (Technik des Mod
 
 `tools/zeppelin image` ist **ein Einstiegspunkt für alle Image-Formate** des Moduls: es erkennt das Format am Magic und
 bietet `detect` / `info` / `check` / `extract` / `create`. Kernformate (`.bcd`, NAND, ECC, CnE, Resources) laufen über die
-vorhandenen Werkzeuge; selbst implementiert sind das Netz-Update-Paket `dsd501-update.bin`, der Denon-Web-Updater-Container
-und das `host`/PIC-Image. `image list` zeigt alle Formate und Verben.
+vorhandenen Werkzeuge; selbst implementiert sind das Netz-Update-Paket `dsd501-update.bin`, die **komplette
+Web-Update-Datei** (`.fw`-Container, das was der Web-Updater lädt), das `host`/PIC-Image und die Denon-PIC-App. `image
+list` zeigt alle Formate und Verben.
 
 ```sh
 python3 tools/zeppelin image detect  datei.bin                 # welches Format ist das?
 python3 tools/zeppelin image info    dsd501-update.bin         # Kopf/Felder (automatisch erkannt)
 python3 tools/zeppelin image check   denon-dsd501-stock.bcd    # Prüfsummen/Längen prüfen (Exit 0 = ok)
 python3 tools/zeppelin image extract  denon-dsd501-stock.bcd out/   # Sektionen entpacken
+python3 tools/zeppelin image info    501app_conv.bin           # Original-Denon-PIC-Firmware (V508/V510, CONFIG)
+
+# die komplette Web-Update-Datei (.fw) zerlegen und byte-identisch wieder bauen:
+python3 tools/zeppelin image info    firmware.fw               # Version, .bcd-/MCU-Länge, CRC
+python3 tools/zeppelin image extract firmware.fw out/          # -> out/image.bcd + out/mcu.bin
+python3 tools/zeppelin image create container \
+    --bcd out/image.bcd --mcu out/mcu.bin --release 2.04.35 -o neu.fw
 
 # ein Netz-Update-Paket bauen (baut byte-identisch zum Build-Ausgang):
 python3 tools/zeppelin image create update \
@@ -92,8 +100,12 @@ python3 tools/zeppelin image create update \
     --kernel blobs/nokia-hd1/kernel.bin -o dsd501-update.bin
 ```
 
-Formate ohne echtes Hersteller-Sample (Container, verschlüsseltes `host`-Image) sind aus dem Reverse-Engineering
-rekonstruiert und im Output als `[RECONSTRUCTED]` gekennzeichnet; Einzelheiten in
+Die **komplette Web-Update-Datei** ist ein 32-Byte-Kopf + `.bcd` (das Modul-Image) + MCU/PIC-Teil + Zeilenumbruch; das
+Layout ist an einer echten `.fw` byte-für-byte verifiziert (`extract`→`create` liefert dieselbe Datei). Auch die
+**originale Denon-PIC-Firmware** (`501app_conv` von firmware2.denon.jp) kennt das Tool: `info`/`check` (V508/V510,
+CONFIG-Register), `extract` nach Intel-HEX für ICSP und `create` aus Intel-HEX (byte-identisch nachgebaut, dasselbe
+Format wie `mcu-pic/tools/mkconv.py`). Nur das **verschlüsselte** `host`-Image ist mangels Sample aus dem
+Reverse-Engineering rekonstruiert (`[RECONSTRUCTED]`); Einzelheiten in
 [`docs/module/vendor-update-format.md`](docs/module/vendor-update-format.md).
 
 ### Hinweis zu den Hersteller-Blobs

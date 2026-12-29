@@ -15,7 +15,7 @@ as `boot-chain.md`); cross-checks from the app image are `docs/protocol/host.md`
 
 | | BL2 TFTP menu `e` (what we use) | Web updater / `FwUpdater` |
 |---|---|---|
-| Input | **bare `.bcd`** (starts with `bCoD`) | **vendor container** (28-byte header + sections) |
+| Input | **bare `.bcd`** (starts with `bCoD`) | **vendor container `.fw`** (32-byte header + sections) |
 | MCU part | none | expected (missing → hang, below) |
 | Trigger | serial console, menu `e` | `POST /goform/formPostHandler` (GoAhead) |
 | Validation | the `.bcd`'s own CRC/version | container CRC32 → then each section |
@@ -23,12 +23,23 @@ as `boot-chain.md`); cross-checks from the app image are `docs/protocol/host.md`
 
 Both routes end in the same section parser (`addData`, below); only the envelope in front differs.
 
-## The container (web updater only)
+## The container `.fw` (web updater only)
+
+The file the web updater downloads (for the DSD-501: `501app_conv.bin`) is the BridgeCo/B&W over-the-air `.fw`: a
+32-byte header, the `.bcd`, the MCU/host part, and a trailing newline. The header is eight little-endian `uint32`:
 
 ```
-+0x00  28-byte header   { type, bcd length, MCU-part length, CRC32 over (bcd + MCU) }
-+0x1C  section 1: the .bcd   (starts with "bCoD" — see boot-chain.md for its own format)
++0x00  u32  version        (= 2)
++0x04  u32  bcd length
++0x08  u32  encryption     (0 = off)
++0x0C  u32  MCU-part length
++0x10  u32  CRC32 over (bcd + MCU)
++0x14  u32  release         (decimal M*10000 + mm*100 + pp, e.g. 20435 = 2.04.35)
++0x18  u32  0
++0x1C  u32  0
++0x20  section 1: the .bcd   (starts with "bCoD" — see boot-chain.md for its own format)
 +...   section 2: the MCU image (starts with "host"; optional Blowfish)
++end   a single newline (0x0A) that shipped files carry
 ```
 
 **CRC gate** — `FUN_600cb174` `[RE]`:
@@ -39,14 +50,14 @@ if (crc == header.crc)  decrypt_image();   // no signature
 else                    error + delay;
 ```
 
-Update-context fields it reads: `+0x30` = bcd length, `+0x34` = MCU-part length, `+0x38` = the CRC32. This matches the
-28-byte header noted in the owner flash guide (`type, .bcd length, MCU-part length, CRC32`). There is **no signature**,
-consistent with BL2's `.bcd` check (`boot-chain.md`, `checkBCDAndFlashStatus`).
+The gate reads these into an update-context struct at `+0x30` (bcd length), `+0x34` (MCU-part length), `+0x38` (CRC32) —
+those are *struct* offsets, not file offsets. There is **no signature**, consistent with BL2's `.bcd` check
+(`boot-chain.md`, `checkBCDAndFlashStatus`).
 
-> **Open.** The exact byte order *within* the 28-byte header is not pinned: `FUN_600cb174` has no statically resolvable
-> callers (it is reached through a dispatch/vtable), and no real vendor container file exists to measure against (the
-> Denon update server is gone). Only the context offsets `+0x30/+0x34/+0x38` are proven. Our bare `.bcd` does not need
-> this header anyway.
+> **Verified.** The on-disk 32-byte layout above is confirmed against a **real** BridgeCo `.fw` (`image` rebuilds it
+> byte-for-byte from its extracted parts) and matches the independent packer in zeppelin `bwfw.py`. The DSD-501 uses the
+> same `FwUpdater`/BridgeCo stack, so its `501app_conv.bin` is expected to carry the same wrapper; a Denon sample was
+> never captured (the Denon update server is gone). Our bare-`.bcd`/TFTP route does not need this header anyway.
 
 ## The section parser — `addData` (`FUN_60043b4c`) `[RE]`
 
@@ -138,10 +149,12 @@ intact; this port deliberately keeps the stock MCU, so that is not done (`docs/d
 ## Tools
 
 `python3 tools/zeppelin image` is one entry point for every image format here: `detect FILE` names the format,
-`info`/`check`/`extract`/`create` act on it. It implements the three formats that had no tool — the network update
-package (`dsd501-update.bin`, verified byte-identical to the build's), this container, and the `host`/PIC image — and
-routes the rest (`.bcd`, NAND, ECC, CnE, resources) to the existing commands. The container and the encrypted `host`
-image are reconstructed from the RE above (no vendor sample), so `image` marks them `[RECONSTRUCTED]`.
+`info`/`check`/`extract`/`create` act on it. It implements the formats that had no tool — the network update package
+(`dsd501-update.bin`, verified byte-identical to the build's), this web-update container `.fw` (verified byte-for-byte
+against a real `.fw`: `extract` splits it into `image.bcd` + `mcu.bin`, `create container` repacks it), the `host`/PIC
+image, and the original Denon PIC24 app `501app_conv` (`denon-fw`: info/check, extract to Intel HEX, create from HEX) —
+and routes the rest (`.bcd`, NAND, ECC, CnE, resources) to the existing commands. Only the *encrypted* `host` wrapper is
+still `[RECONSTRUCTED]` (no sample with encryption on); the container, the raw PIC image and the `.bcd` are verified.
 
 ## See also
 - `docs/module/boot-chain.md` — the `.bcd` image, BL2's check, the NAND layout
