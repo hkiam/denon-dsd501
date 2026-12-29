@@ -135,6 +135,14 @@ intact; this port deliberately keeps the stock MCU, so that is not done (`docs/d
 | `FUN_600cb174` | CRC32 gate over bcd+MCU (fields +0x30/+0x34/+0x38) |
 | `checkBCDAndFlashStatus` (0x60040de4) | the `.bcd` check (`boot-chain.md`) |
 
+## Tools
+
+`python3 tools/zeppelin image` is one entry point for every image format here: `detect FILE` names the format,
+`info`/`check`/`extract`/`create` act on it. It implements the three formats that had no tool — the network update
+package (`dsd501-update.bin`, verified byte-identical to the build's), this container, and the `host`/PIC image — and
+routes the rest (`.bcd`, NAND, ECC, CnE, resources) to the existing commands. The container and the encrypted `host`
+image are reconstructed from the RE above (no vendor sample), so `image` marks them `[RECONSTRUCTED]`.
+
 ## See also
 - `docs/module/boot-chain.md` — the `.bcd` image, BL2's check, the NAND layout
 - `docs/module/updater.md` — our own (slot) updater

@@ -25,6 +25,7 @@ TOOLS = [  # (name, script relative to the repo, summary)
     ),
     ("warpblob", "tools/zeppelin/warp/warpblob.py", "Nokia's Warp1 program out of their app's ELF"),
     ("Images and formats", None, None),
+    ("image", "tools/zeppelin/fw/image.py", "one entry point for every format: detect/info/check/extract/create"),
     ("bcd", "tools/zeppelin/fw/bcd.py", "a .bcd module image: header and sections checked, extracted"),
     (
         "mkbcd",
