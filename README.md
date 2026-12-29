@@ -1,7 +1,8 @@
 # Denon Cocoon DSD-501 — neue Firmware
 
 *New open firmware that revives the Denon Cocoon DSD-501 after its app and cloud services were shut down.
-AirPlay, internet radio, Bluetooth and a web UI, without opening or soldering the device. (Details in German below.)*
+AirPlay, internet radio, Bluetooth and a web UI, without the vanished app. Everyday use needs no opening or soldering;
+only the one-time initial flash needs the module's serial console. (Details in German below.)*
 
 <p align="center">
   <img src="images/webui-desktop.png" width="520"
@@ -30,7 +31,8 @@ wäre heute nicht viel mehr als ein teurer **Briefbeschwerer**.
 
 Dieses Projekt ersetzt die Firmware des Netzwerkmoduls durch eine eigene und **weckt das Gerät wieder auf**:
 AirPlay, Internetradio, Bluetooth (USB-Stick) und eine Weboberfläche zum Einrichten und Bedienen — alles ohne
-die verschwundene App, **ohne das Gerät zu öffnen und ohne zu löten**.
+die verschwundene App. Im Alltag **ohne das Gerät zu öffnen und ohne zu löten**; nur der einmalige Erstflash braucht
+die serielle Modul-Konsole.
 
 ## Was es kann (Stand heute)
 
