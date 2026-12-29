@@ -22,7 +22,6 @@ members = [
   "module/codecs/flac/rust",
   "module/warp0/rust",
   "module/os/apps/*",
-  "tools/zeppelin/lab/ap2send",
 ]
 default-members = [
   "protocol/spi",
@@ -39,7 +38,6 @@ default-members = [
   "module/codecs/vorbis/rust",
   "module/codecs/flac/rust",
   "module/os/apps/denon-radio",
-  "tools/zeppelin/lab/ap2send",
 ]
 
 # MIT (LICENSE); a crate that builds third-party-derived code in says so in its own `license` (NOTICE.md)

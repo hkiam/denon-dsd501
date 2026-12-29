@@ -100,7 +100,6 @@ let
     "module/codecs"
     "module/warp0"
     "module/os/apps"
-    "tools/zeppelin/lab/ap2send"
   ];
   # crane on the workspace's toolchain, for everything built for or run on this machine
   hostCraneLib = (crane.mkLib pkgs).overrideToolchain (_: rust);
