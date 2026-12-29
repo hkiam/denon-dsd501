@@ -13,6 +13,10 @@ boot ROM ──► BL1 (NAND block 0, encrypted) ──► app (0x240000)   or  
 Not readable after boot: 0x0 is an alias of the 64 KB SRAM, and probes of the high regions crashed the module [HW].
 It decrypts BL1 from NAND block 0 (length-preserving; both copies use 0x869C bytes) into SRAM 0x400000 and starts
 it. Whether it has any other boot source (UART, USB) with a blank NAND is unknown.
+- **The boot ROM also configures the PLLs and the DDR controller** [RE, inferred]: neither BL1 nor the stage-1 preloader
+  does it (BL1's init is CPU/VIC/mailbox/flash/UART and it only *reads* the clock; the preloader's clock/DDR config blob
+  is dormant — see below and [`preloader.md`](preloader.md)), yet stage 1 writes stage 2 into SDRAM at 0x60008000, so
+  memory is already up. The ROM is on-chip mask ROM, absent from every dump, so this is by elimination, not disassembly.
 
 ## BL1 (block 0)
 - Encrypted in NAND (entropy 7.99, starts `FF FF FF E6`); identical between our unit and the archive.org unit.
@@ -30,13 +34,19 @@ it. Whether it has any other boot source (UART, USB) with a blank NAND is unknow
   (range not traced: avoid).
 - BL1 loads only this MetaInfo format; the Nokia HD-1's BL1 loads a different BL2 format (magic 0x21111978): the two
   chains don't mix. Linux on our module goes in as an ordinary app image (`linux.md`).
+- **BL1 does not set up clocks or DDR** [RE, `bl1.plain`]: its top-level init (0x4076DC) is I-cache enable (CP15),
+  VIC/interrupt vectors (0xFFFF00xx), the mailbox snapshot (0x40778C), the flash driver, and UART (baud divisor from
+  the system clock it only *reads*, 0x404A90); `main` is the partition scan, forced-BL2 check and image start. It never
+  references the 0x60000000 SDRAM window. So the DDR is already up when BL1 runs — see **Boot ROM** above.
 
 ## Stages 1 and 2
 A full disassembly of the DSD-501's stage-1 preloader (register map, the descriptor, the checksum, the fallback,
 and whether it can be reimplemented): [`preloader.md`](preloader.md).
 
-- **Stage 1** (8 KB preloader, part of every app/BL2 image) runs from SRAM 0x40DA00: SDRAM init, NAND read with
-  bad-block skipping and ECC, loads stage 2 to **0x60008000**, checks it (app: Fletcher-32 variant; 2010 BL2:
+- **Stage 1** (8 KB preloader, part of every app/BL2 image) runs from SRAM 0x40DA00: a clock/DDR config pass (dormant
+  in the shipped image — the config blob is mostly zero and `e2d8` returns early, so it trusts the boot ROM's setup;
+  [`preloader.md`](preloader.md)), NAND read with bad-block skipping and ECC, loads stage 2 to **0x60008000**, checks it
+  (app: Fletcher-32 variant; 2010 BL2:
   Adler-32), enters it with a plain call: MMU and caches off, flat memory, no arguments, the app sets SP = 0x40FA00.
 - If the app's stage-2 checksum fails, the preloader writes the BL2 mailbox and spins until the watchdog resets: **a
   corrupt app falls back to BL2 by itself** [RE]; a valid image that hangs does not.
