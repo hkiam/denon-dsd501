@@ -140,6 +140,7 @@ took 85 s).
 The stub's question and the MCU's answer, empty slots failing (`panic=10` restarts the module), the rescue, a slot
 installed and started on trial, confirmed by its ready; every update since into the slot that doesn't run (5 MB:
 82 s through the MCU). A trial that fails and falls back [HW 2026-11-20: a network update whose init exits, back on the good slot in 55 s].
+On the Denon the fallback is software (stock PIC, no MCU: `plan.rs`/`enter.rs`): a full network update with rollback ran on the unit [HW 2026-12-29] — a good image confirmed in slot A, then a poison image (its `/sbin/init` replaced by `exit 1`) in slot B panicked on its trial boot and fell back to A (`good=a`, `failed=b start`).
 
 ## Open
 - Bad blocks in the slots and `data`: JFFS2 skips the ones the kernel's scan finds; none have been seen on this chip

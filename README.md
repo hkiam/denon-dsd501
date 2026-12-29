@@ -18,8 +18,9 @@ only the one-time initial flash needs the module's serial console. (Details in G
 > **Status:** Läuft auf dem echten Gerät und ist dort bestätigt — Start, AirPlay mit Ton, Internetradio (rund
 > 7 h am Stück gehört), Lautstärke, Quellentaste, Display, SSH und Weboberfläche. Das OS ist seit dem 2026-12-29
 > **dauerhaft in den NAND geflasht** (App-Partition, eingespielt über die serielle Konsole via BL2-TFTP) und startet
-> von dort als Rescue-System, das im RAM läuft; einzelne
-> Funktionen (Bluetooth-Stick, Netz-Update-Rückfall) sind bisher nur im Emulator geprüft. Einzelheiten unten und
+> von dort als Rescue-System, das im RAM läuft. Auch **System-Updates über das Netz mit Rückfall** sind seither am
+> echten Gerät bestätigt (ein fehlerhaftes Update fällt automatisch auf die vorige Version zurück); nur der
+> Bluetooth-Stick ist bisher nur im Emulator geprüft. Einzelheiten unten und
 > in [`denon/README.md`](denon/README.md).
 
 ## Worum es geht

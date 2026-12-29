@@ -50,6 +50,12 @@ the module, or no ready in 90 s) gives the old one back (`storage.md`).
   itself at once), a slot started on trial and confirmed, each update since into the slot that doesn't run
   (`storage.md`) [HW 2026-10-26 on]. A trial that fails and falls back [HW 2026-11-20: a network update whose init
   exits, back on the good slot in 55 s].
+- **On the Denon** the slot choice is software, not the MCU (stock PIC, no MCU watchdog): the rescue always boots and
+  `init` picks the slot (`plan.rs`/`enter.rs`, switch_root), the `confirm` service makes it good, an unconfirmed trial
+  is marked failed on the next boot and the good slot runs again. A full network update with rollback was run on the
+  actual Denon over `dev.py IP update` [HW 2026-12-29]: a good image into slot A confirmed (`good=a`); then a poison
+  image (identical system, only `/sbin/init` replaced by `exit 1`) into slot B — its trial boot panicked
+  (`panic=10`), the device rebooted and fell back to A (`good=a`, `failed=b start`, all services up).
 - **The `.bcd`** is 6.6 MB (the stub, the kernel deflated, the system as the rescue; 2 MB with the barebones rescue
   of before 2026-11-19); the stub's inflate takes 2717 ms on the unit (D-cache off; 399 ms in the emulator).
 - **BL2's paths, for recovery**: the relay (9 MB in 382 s, 23.4 KB/s; the 6.6 MB `os.bcd` in ~5 min). BL2's serial
@@ -61,9 +67,6 @@ the module, or no ready in 90 s) gives the old one back (`storage.md`).
   stop one midway.
 - **The first boot after a `.bcd` install** fills the partitions (~46-61 s to `[os] up`). After a BL2 web burn BL2
   resets the module itself: don't power-cycle it.
-
-## Open
-- A trial that fails falls back to the good slot (`docs/backlog.md`, Updates and recovery).
 
 ## Where things are
 - Protocol: `protocol/host/src/lib.rs` (`Update`, `UpdateStatus`, `Boot`), regenerate with
