@@ -11,21 +11,18 @@
 #include <sys/resource.h>
 #include "mp3dec.h"
 
-static double cpu(void)
-{
+static double cpu(void) {
     struct rusage u;
     getrusage(RUSAGE_SELF, &u);
     return u.ru_utime.tv_sec + u.ru_stime.tv_sec + (u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1e6;
 }
-static uint32_t rnd(void)
-{
+static uint32_t rnd(void) {
     static uint32_t x = 1;
     x ^= x << 13, x ^= x >> 17, x ^= x << 5;
     return x;
 }
 
-int main(int c, char **v)
-{
+int main(int c, char **v) {
     FILE *f = c > 2 ? fopen(v[2], "rb") : NULL;
     if (!f)
         return fprintf(stderr, "mp3check dump|fuzz|bench FILE.mp3 ...\n"), 2;
@@ -82,7 +79,7 @@ int main(int c, char **v)
         }
     t = cpu() - t;
     double sec = i.rate ? (double)samples / i.rate : 0;
-    printf("%d frames, %d refused, %d Hz, %d ch, %.1f s: %.2f s CPU = %.1f %%\n", frames, bad, i.rate, i.channels, sec, t,
-           100 * t / sec);
+    printf("%d frames, %d refused, %d Hz, %d ch, %.1f s: %.2f s CPU = %.1f %%\n", frames, bad, i.rate, i.channels, sec,
+           t, 100 * t / sec);
     return 0;
 }

@@ -10,6 +10,7 @@ run makes the two speakers they begin with: `base`, the image flashed, /data our
 first update.
 What it can't show: how long the real flash takes, and the real PIC at a restart.
 """
+
 import argparse
 import gzip
 import hashlib
@@ -61,8 +62,11 @@ def package(images, version, change=None, kernel=None):
             raw = head + b"\0" * (-len(head) % 4) + new + b"\0" * (-len(new) % 4)
         out.append(raw)
     z = gzip.compress(b"".join(out), 6, mtime=0)
-    return b"DSD501-SYSTEM 1 %s %s %d %s\n" % (
-        version.encode(), kernel.encode(), len(z), hashlib.sha256(z).hexdigest().encode()) + z
+    return (
+        b"DSD501-SYSTEM 1 %s %s %d %s\n"
+        % (version.encode(), kernel.encode(), len(z), hashlib.sha256(z).hexdigest().encode())
+        + z
+    )
 
 
 # ---- the speaker ----
@@ -87,7 +91,10 @@ class Speaker:
         self.seen = os.path.getsize(self.console) if os.path.exists(self.console) else 0
         self.monitor = subprocess.Popen(
             ["renode", "--disable-xwt", "--console"],
-            stdin=subprocess.PIPE, stdout=open(os.path.join(run, "renode.log"), "a"), stderr=subprocess.STDOUT)
+            stdin=subprocess.PIPE,
+            stdout=open(os.path.join(run, "renode.log"), "a"),
+            stderr=subprocess.STDOUT,
+        )
         at = lambda f: "@" + os.path.join(run, f)  # noqa: E731
         self.part = os.path.join(run, "console.part")
         if os.path.exists(self.part):
@@ -368,8 +375,9 @@ class Test:
 
     def init_hangs(self):
         """Nothing restarts it: the plug."""
-        self._broken({"bin/init": b"#!/bin/sh\necho INIT HANGS\nwhile :; do sleep 9; done\n"}, True, "start",
-                     pull="INIT HANGS")
+        self._broken(
+            {"bin/init": b"#!/bin/sh\necho INIT HANGS\nwhile :; do sleep 9; done\n"}, True, "start", pull="INIT HANGS"
+        )
 
     def no_page(self):
         """It runs, but without its page nobody could update it again."""
@@ -407,15 +415,24 @@ class Test:
         self.good(s, "a")
 
 
-SCENARIOS = [n for n, f in vars(Test).items() if callable(f) and n[0] != "_" and n not in ("on", "again", "base", "with_good", "good", "first", "confirmed")]
+SCENARIOS = [
+    n
+    for n, f in vars(Test).items()
+    if callable(f) and n[0] != "_" and n not in ("on", "again", "base", "with_good", "good", "first", "confirmed")
+]
 
 
 def make_base(images, run):
     """The speaker after its first flash, /data made ours on the console as README.md says."""
     s = Speaker(run, os.path.join(images, "nand_os.bin"), os.path.join(images, "payload.bin"))
     s.wait(r"\[os\] up", 300)
-    print(s.sh("umount /data; zd1-slot erase data; mount -t jffs2 /dev/mtdblock3 /data && touch /data/.zd1-data && "
-               "mkdir -p /data/zd1 && echo protect=off >/data/zd1/web; umount /data; sync"), flush=True)
+    print(
+        s.sh(
+            "umount /data; zd1-slot erase data; mount -t jffs2 /dev/mtdblock3 /data && touch /data/.zd1-data && "
+            "mkdir -p /data/zd1 && echo protect=off >/data/zd1/web; umount /data; sync"
+        ),
+        flush=True,
+    )
     keep(s.off("base.tmp"), "base.bin")
 
 
@@ -445,11 +462,33 @@ def scenario(images, name):
     start = time.time()
     with open(os.path.join(run, "test.log"), "w") as log:
         r = subprocess.run(
-            ["docker", "run", "--rm", "-v", "%s:%s" % (ROOT, ROOT), "-w", ROOT, "-e", "DOTNET_TieredPGO=0",
-             "-e", "ZEMU_MODELS_CS=1", "renode-denon:1.17.0", "python3", os.path.abspath(__file__), images, name, "--inside"],
-            stdout=log, stderr=subprocess.STDOUT)
-    print("%-16s %s  %d s" % (name, "PASS" if r.returncode == 0 else "FAIL, see " + os.path.join(run, "test.log"),
-                              time.time() - start), flush=True)
+            [
+                "docker",
+                "run",
+                "--rm",
+                "-v",
+                "%s:%s" % (ROOT, ROOT),
+                "-w",
+                ROOT,
+                "-e",
+                "DOTNET_TieredPGO=0",
+                "-e",
+                "ZEMU_MODELS_CS=1",
+                "renode-denon:1.17.0",
+                "python3",
+                os.path.abspath(__file__),
+                images,
+                name,
+                "--inside",
+            ],
+            stdout=log,
+            stderr=subprocess.STDOUT,
+        )
+    print(
+        "%-16s %s  %d s"
+        % (name, "PASS" if r.returncode == 0 else "FAIL, see " + os.path.join(run, "test.log"), time.time() - start),
+        flush=True,
+    )
     return r.returncode == 0
 
 

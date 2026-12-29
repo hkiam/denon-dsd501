@@ -2,6 +2,7 @@
 """A file to BL2's TFTP server (its menu's "(TFTP)" items): tftp_put.py HOST[:PORT] FILE [REMOTE-NAME]. Octet mode, one
 block at a time, resent if no answer comes. Exit status 0: every block was acknowledged (what BL2 made of the file is
 on its console)."""
+
 import os
 import socket
 import struct
@@ -13,7 +14,7 @@ def put(host, port, data, name, say=print):
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     s.settimeout(2)
     peer = (host, port)
-    pkt, want, sent, t0 = b"\0\2" + name.encode() + b"\0octet\0", 0, 0, time.time()
+    pkt, want, t0 = b"\0\2" + name.encode() + b"\0octet\0", 0, time.time()
     last = len(data) // 512 + 1
     if last > 0xFFFF:
         sys.exit("too big for TFTP's block numbers")
@@ -31,7 +32,7 @@ def put(host, port, data, name, say=print):
                     if op == 4 and n == want:
                         break
                 break
-            except socket.timeout:
+            except TimeoutError:
                 say("block %d: no answer, again" % want)
         else:
             sys.exit("block %d: no answer" % want)

@@ -3,9 +3,9 @@
 #define ZD1_MP3DEC_H
 #include <stdint.h>
 
-#define MP3_MAX_SAMPLES 1152     /* a frame's, per channel */
-#define MP3_FRAME_MAX 2880       /* bytes: 320 kbit/s layer 2 at 32 kHz */
-#define MP3_PADDING 64           /* bytes that may be read (never used) behind a frame */
+#define MP3_MAX_SAMPLES 1152 /* a frame's, per channel */
+#define MP3_FRAME_MAX   2880 /* bytes: 320 kbit/s layer 2 at 32 kHz */
+#define MP3_PADDING     64   /* bytes that may be read (never used) behind a frame */
 
 struct mp3_info {
     int32_t rate, channels, samples, kbps, frame_size;

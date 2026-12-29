@@ -22,6 +22,7 @@ own, independent builder made (backup/tools/mkdenonbcd.py).
 WARNING: the output is flashable. Keep BL2 reachable (serial menu "Mark Image as invalid", rescue strap)
 and a NAND backup before flashing. Never erase BL1 (block 0) or BL2 (0xA0000).
 """
+
 import argparse
 import os
 import struct
@@ -33,11 +34,11 @@ sys.path.insert(0, os.path.join(REPO, "tools"))
 from zeppelin.fw import mkbcd  # noqa: E402  (zd1's builder: build(), boot_header(), fletcher_dm870, crc32)
 
 # Denon DSD-501, from the device dump (re/org-firmware-dump-befunde.md):
-HWID = 0xBD                     # PersParam HWID; the stock app's build
-SWVER = 0x2449                 # 9289 (B&W's is 0x2398 = 9112); not enforced by BL2
-MODEL = 0x58                   # the partitions' MetaInfo (B&W's is 0x69)
-WORD_24 = 0                    # B&W's 0x0007F510 isn't the Denon's
-DATE = "20130627072016"        # the partitions' MetaInfo, 14 digits
+HWID = 0xBD  # PersParam HWID; the stock app's build
+SWVER = 0x2449  # 9289 (B&W's is 0x2398 = 9112); not enforced by BL2
+MODEL = 0x58  # the partitions' MetaInfo (B&W's is 0x69)
+WORD_24 = 0  # B&W's 0x0007F510 isn't the Denon's
+DATE = "20130627072016"  # the partitions' MetaInfo, 14 digits
 DUMP = os.path.join(REPO, "..", "backup", "firmware")  # the user's dump (gitignored)
 APP_DUMP = os.path.join(DUMP, "fw-app-0x240000.bin")
 CNE_DUMP = os.path.join(DUMP, "fw-cne-0x040000.bin")
@@ -50,9 +51,9 @@ PRELOADER = os.path.join(HERE, "..", "blobs", "denon_preloader.bin")  # committe
 def denon_app_parts(path):
     """The Denon app partition's (boot-header-first) stage1 preloader and stage2, as mkbcd.build() wants them."""
     d = open(path, "rb").read()
-    stage1_words = struct.unpack_from("<I", d, 0x10)[0]          # boot header +0x10
-    s2load, s2nand, s2len = struct.unpack_from("<3I", d, 0x20)   # +0x20 load, +0x24 nand, +0x28 len
-    stage1 = d[0x40 : 0x18 + stage1_words * 8]                   # like mkbcd.template()
+    stage1_words = struct.unpack_from("<I", d, 0x10)[0]  # boot header +0x10
+    s2load, s2nand, s2len = struct.unpack_from("<3I", d, 0x20)  # +0x20 load, +0x24 nand, +0x28 len
+    stage1 = d[0x40 : 0x18 + stage1_words * 8]  # like mkbcd.template()
     stage2 = d[mkbcd.STAGE2_OFF : mkbcd.STAGE2_OFF + s2len]
     orig_s1_crc = struct.unpack_from("<I", d, 0x14)[0]
     orig_s2_chk = struct.unpack_from("<I", d, 0x2C)[0]
@@ -74,9 +75,7 @@ def dump_parts():
 def build_denon(payload, cne=b"", resources=(), stage1=None):
     if stage1 is None:
         stage1 = open(PRELOADER, "rb").read()
-    return mkbcd.build(
-        stage1, payload, cne, list(resources), HWID, DATE, model=MODEL, swver=SWVER, word_24=WORD_24
-    )
+    return mkbcd.build(stage1, payload, cne, list(resources), HWID, DATE, model=MODEL, swver=SWVER, word_24=WORD_24)
 
 
 def selftest():
@@ -107,7 +106,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("payload", nargs="?", metavar="PAYLOAD.bin")
     ap.add_argument("out", nargs="?", metavar="OUT.bcd")
-    ap.add_argument("--without-dump", action="store_true", help="empty CnE and resources: for the emulator, not to flash")
+    ap.add_argument(
+        "--without-dump", action="store_true", help="empty CnE and resources: for the emulator, not to flash"
+    )
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
     if a.selftest:

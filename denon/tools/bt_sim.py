@@ -34,8 +34,10 @@ from bumble.avdtp import (
     AVDTP_AUDIO_MEDIA_TYPE,
     MediaCodecCapabilities,
     MediaPacketPump,
-    Protocol as Avdtp,
     find_avdtp_service_with_connection,
+)
+from bumble.avdtp import (
+    Protocol as Avdtp,
 )
 from bumble.controller import Controller
 from bumble.core import AdvertisingData, PhysicalTransport
@@ -45,16 +47,14 @@ from bumble.link import LocalLink
 from bumble.pairing import PairingConfig
 from bumble.transport.common import PacketParser
 
-SPEAKER = "00:1A:7D:DA:71:13"
+SPEAKER = "02:00:00:00:00:13"
 Sbc = SbcMediaCodecInformation
 
 
 class Radio(Controller):
     """Bumble's controller, taught what the classic side of one needs beyond what it does by itself."""
 
-    lmp_features = hci.LmpFeatureMask(
-        int.from_bytes(bytes.fromhex("ffff8ffedbff5b87" "0100000000000000"), "little")
-    )
+    lmp_features = hci.LmpFeatureMask(int.from_bytes(bytes.fromhex("ffff8ffedbff5b870100000000000000"), "little"))
     lmp_features_max_page_number = 1
     acl_data_packet_length = 1021
     total_num_acl_data_packets = 6
@@ -287,7 +287,7 @@ class Btd:
 
         try:
             return await asyncio.wait_for(find(), timeout)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             raise AssertionError(f"btd never said {start!r}, only {self.lines}") from None
 
     async def quit(self):
@@ -333,7 +333,11 @@ class Phone:
         self.name = name
         self.radio = Radio(name, link=link, public_address=address)
         config = DeviceConfiguration(
-            name=name, class_of_device=0x5A020C, classic_enabled=True, le_enabled=False, classic_sc_enabled=False,
+            name=name,
+            class_of_device=0x5A020C,
+            classic_enabled=True,
+            le_enabled=False,
+            classic_sc_enabled=False,
             classic_smp_enabled=False,
         )
         self.device = Device.from_config_with_hci(config, self.radio, self.radio)
@@ -399,8 +403,13 @@ class Phone:
             AVDTP_AUDIO_MEDIA_TYPE,
             A2DP_SBC_CODEC_TYPE,
             Sbc(
-                Sbc.SamplingFrequency.SF_44100, Sbc.ChannelMode.STEREO, Sbc.BlockLength.BL_16, Sbc.Subbands.S_8,
-                Sbc.AllocationMethod.LOUDNESS, 2, 53,
+                Sbc.SamplingFrequency.SF_44100,
+                Sbc.ChannelMode.STEREO,
+                Sbc.BlockLength.BL_16,
+                Sbc.Subbands.S_8,
+                Sbc.AllocationMethod.LOUDNESS,
+                2,
+                53,
             ),
         )
         source = protocol.add_source(codec, pump, delay_reporting=True)
@@ -446,7 +455,7 @@ async def serve(a):
     print("waiting for the speaker", flush=True)
     while not adapter.writer:
         await asyncio.sleep(0.1)
-    phone = Phone(link, "Phone A", "F0:F1:F2:F3:F4:01")
+    phone = Phone(link, "Phone A", "02:00:00:00:00:01")
     await phone.device.power_on()
     await asyncio.sleep(4)
     print("found:", await phone.find(), flush=True)
@@ -492,7 +501,16 @@ async def main():
         radio.lmp_subversion = 0x8761  # what the chip says of itself while its firmware is missing
     adapter = Adapter(f"{folder}/hci", radio, chip)
     await adapter.listen()
-    arguments = ["--hci", f"unix:{folder}/hci", "--store", f"{folder}/store", "--name", "Küche", "--log", f"{folder}/log"]
+    arguments = [
+        "--hci",
+        f"unix:{folder}/hci",
+        "--store",
+        f"{folder}/store",
+        "--name",
+        "Küche",
+        "--log",
+        f"{folder}/log",
+    ]
     if chip:
         arguments += ["--usb", "2357:0604", "--firmware", a.firmware]
     print("log:", f"{folder}/log")
@@ -506,8 +524,8 @@ async def main():
     await btd.line("phones 0")
     check("nobody paired: pairing is on", await btd.line("pairing on"))
 
-    first = Phone(link, "Phone A", "F0:F1:F2:F3:F4:01")
-    second = Phone(link, "Phone B", "F0:F1:F2:F3:F4:02")
+    first = Phone(link, "Phone A", "02:00:00:00:00:01")
+    second = Phone(link, "Phone B", "02:00:00:00:00:02")
     await first.device.power_on()
     await second.device.power_on()
 
@@ -542,7 +560,10 @@ async def main():
     remote.notify_playback_status_changed(avrcp.PlayStatus.PLAYING)
     check("plays", await btd.line("status playing"))
     for line, key in (
-        ("pause", ids.PAUSE), ("play", ids.PLAY), ("next", ids.FORWARD), ("prev", ids.BACKWARD),
+        ("pause", ids.PAUSE),
+        ("play", ids.PLAY),
+        ("next", ids.FORWARD),
+        ("prev", ids.BACKWARD),
         ("playpause", ids.PAUSE),
     ):
         btd.send(line)

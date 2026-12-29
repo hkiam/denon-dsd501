@@ -64,9 +64,7 @@ craneLib.buildPackage (
     pname = (if debug then "zd1-apps-debug" else "zd1-apps") + lib.optionalString denon "-denon";
     cargoArtifacts = deps;
     cargoExtraArgs =
-      common.cargoExtraArgs
-      + lib.optionalString debug " --features debug"
-      + lib.optionalString denon " --features denon";
+      common.cargoExtraArgs + lib.optionalString debug " --features debug" + lib.optionalString denon " --features denon";
     # clippy on the same build (nix flake check), with every feature: `cargo module` as clippy
     passthru.clippy = craneLib.cargoClippy (
       common

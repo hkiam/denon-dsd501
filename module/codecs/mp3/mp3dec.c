@@ -7,8 +7,7 @@
 #include "mp3dec.h"
 
 /* mpegaudiodsp.c without the floating point's half: the windows of the inverse MDCT */
-av_cold void ff_mpadsp_init(MPADSPContext *s)
-{
+av_cold void ff_mpadsp_init(MPADSPContext *s) {
     static AVOnce once = AV_ONCE_INIT;
     s->apply_window_fixed = ff_mpadsp_apply_window_fixed;
     s->dct32_fixed = ff_dct32_fixed;
@@ -22,13 +21,19 @@ av_cold void ff_mpadsp_init(MPADSPContext *s)
                 continue;
             double d = sin(M_PI * (i + 0.5) / 36.0);
             if (j == 1) {
-                if (i >= 30) d = 0;
-                else if (i >= 24) d = sin(M_PI * (i - 18 + 0.5) / 12.0);
-                else if (i >= 18) d = 1;
+                if (i >= 30)
+                    d = 0;
+                else if (i >= 24)
+                    d = sin(M_PI * (i - 18 + 0.5) / 12.0);
+                else if (i >= 18)
+                    d = 1;
             } else if (j == 3) {
-                if (i < 6) d = 0;
-                else if (i < 12) d = sin(M_PI * (i - 6 + 0.5) / 12.0);
-                else if (i < 18) d = 1;
+                if (i < 6)
+                    d = 0;
+                else if (i < 12)
+                    d = sin(M_PI * (i - 6 + 0.5) / 12.0);
+                else if (i < 18)
+                    d = 1;
             }
             d *= 0.5 * IMDCT_SCALAR / cos(M_PI * (2 * i + 19) / 72);
             int at = j == 2 ? i / 3 : i < 18 ? i : i + (MDCT_BUF_SIZE / 2 - 18);
@@ -43,8 +48,7 @@ av_cold void ff_mpadsp_init(MPADSPContext *s)
     }
 }
 
-int mp3_header(const uint8_t *h, struct mp3_info *info)
-{
+int mp3_header(const uint8_t *h, struct mp3_info *info) {
     MPADecodeHeader2 m = {0};
     uint32_t v = AV_RB32(h);
     if (ff_mpa_check_header(v) < 0 || ff_mpegaudio_decode_header(&m, v) != 0)
@@ -64,8 +68,7 @@ struct state {
 
 uint32_t mp3_state_size(void) { return sizeof(struct state); }
 
-void mp3_init(void *d)
-{
+void mp3_init(void *d) {
     struct state *s = d;
     memset(s, 0, sizeof *s);
     s->avctx.priv_data = &s->mp3;
@@ -74,8 +77,7 @@ void mp3_init(void *d)
     decode_init(&s->avctx);
 }
 
-int mp3_decode(void *d, const uint8_t *frame, uint32_t len, int16_t *pcm, struct mp3_info *info)
-{
+int mp3_decode(void *d, const uint8_t *frame, uint32_t len, int16_t *pcm, struct mp3_info *info) {
     struct state *s = d;
     uint8_t *planes[2] = {(uint8_t *)pcm, NULL};
     AVFrame out = {0, planes};

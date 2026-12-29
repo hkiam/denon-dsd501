@@ -150,21 +150,30 @@ def push(host, names):
         service, link = SERVICES[n]
         if n == "web" and sh(host, "zd1-ctl status | grep -q '^web'")[1]:
             # an image from before it: init doesn't know it, and zd1-netd has the port
-            must(host, "zd1-ctl stop net; killall denon-web 2>/dev/null; sleep 1; "
-                 f"ln -sf {MULTICALL} {link}; setsid {link} >/var/log/web.log 2>&1 </dev/null &")
+            must(
+                host,
+                "zd1-ctl stop net; killall denon-web 2>/dev/null; sleep 1; "
+                f"ln -sf {MULTICALL} {link}; setsid {link} >/var/log/web.log 2>&1 </dev/null &",
+            )
             continue
         if n == "bluetooth":
             put(host, BTD, "/usr/sbin/btd")
             if sh(host, "zd1-ctl status | grep -q '^bluetooth'")[1]:
                 # as above; ARGS: denon-bt's, e.g. a simulated phone's `--hci tcp:MAC:PORT` (bt_sim.py --serve)
                 args = os.environ.get("ARGS", "")
-                must(host, f"killall denon-bt 2>/dev/null; ln -sf {MULTICALL} {link}; "
-                     f"setsid {link} {args} >/var/log/bluetooth.log 2>&1 </dev/null &")
+                must(
+                    host,
+                    f"killall denon-bt 2>/dev/null; ln -sf {MULTICALL} {link}; "
+                    f"setsid {link} {args} >/var/log/bluetooth.log 2>&1 </dev/null &",
+                )
                 continue
         if n == "radio" and sh(host, "zd1-ctl status | grep -q '^radio'")[1]:  # as above
             args = os.environ.get("ARGS", "")
-            must(host, f"killall denon-radio 2>/dev/null; sleep 1; ln -sf {MULTICALL} {link}; "
-                 f"setsid {link} {args} >/var/log/radio.log 2>&1 </dev/null &")
+            must(
+                host,
+                f"killall denon-radio 2>/dev/null; sleep 1; ln -sf {MULTICALL} {link}; "
+                f"setsid {link} {args} >/var/log/radio.log 2>&1 </dev/null &",
+            )
             continue
         if n != "linkd":
             # the first time, keep where the link pointed

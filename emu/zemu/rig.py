@@ -433,7 +433,11 @@ class Session:
         r.cur = "cr870"
         r.cmd(
             "machine LoadPlatformDescription @%s"
-            % os.path.join(RENODE_DIR, "platforms", "denon.repl" if self.denon_pic else ("cr870.repl" if self.mcu else "cr870-alone.repl"))
+            % os.path.join(
+                RENODE_DIR,
+                "platforms",
+                "denon.repl" if self.denon_pic else ("cr870.repl" if self.mcu else "cr870-alone.repl"),
+            )
         )
         open(self.path("module.log"), "a").close()
         r.cmd("core LogFile @%s" % self.path("module.log"))

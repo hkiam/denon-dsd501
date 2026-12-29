@@ -1055,7 +1055,7 @@ function addressForm(iface) {
   return [form(async () => {
     if (mode === "dhcp") return void (await address(iface, { mode }));
     const a = Object.fromEntries(Object.entries(f).map(([k, e]) => [k, e.input.value.trim()])), [ip, len] = a.address.split("/");
-    if (!ip4(ip) || !(+len >= 1 && +len <= 30)) throw new Error("Die Adresse braucht die Form 192.168.1.50/24.");
+    if (!ip4(ip) || !(+len >= 1 && +len <= 30)) throw new Error("Die Adresse braucht die Form 192.168.50.50/24.");
     if (![a.gateway, a.dns].every((x) => !x || ip4(x))) throw new Error("Router und Namensserver sind IPv4-Adressen.");
     await address(iface, { mode, ...a });
   }, "Übernehmen", h("div", { class: "field" }, seg), fixed), hint("Findet diese Seite den Lautsprecher unter der neuen Adresse nicht wieder, gilt nach zwei Minuten die alte.")];

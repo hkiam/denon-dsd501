@@ -12,10 +12,6 @@ members = [
   "protocol/release",
   "protocol/text",
   "protocol/noise",
-  "host/core",
-  "host/cli",
-  "host/web",
-  "host/app",
   "module/dm870",
   "module/link",
   "module/boot",
@@ -35,8 +31,6 @@ default-members = [
   "protocol/release",
   "protocol/text",
   "protocol/noise",
-  "host/core",
-  "host/cli",
   "module/dm870",
   "module/link",
   "module/codecs/aac/rust",
@@ -61,7 +55,6 @@ zd1-hostlink = { path = "protocol/host" }
 zd1-release = { path = "protocol/release" }
 zd1-text = { path = "protocol/text" }
 zd1-noise = { path = "protocol/noise" }
-zd1-host = { path = "host/core" }
 zd1-link = { path = "module/link" }
 zd1-aac = { path = "module/codecs/aac/rust" }
 zd1-dsp = { path = "module/codecs/dsp/rust" }

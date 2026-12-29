@@ -57,10 +57,7 @@ stdenv.mkDerivation {
     make -C linux "''${tc[@]}" modules_prepare
     w=$PWD/${dir}
     make -C linux "''${tc[@]}" M=$w ${
-      if wifi then
-        ''NOSTDINC_FLAGS="-I$w/include" EXTRA_CFLAGS="-include $w/config.h" ${toString options}''
-      else
-        ""
+      if wifi then ''NOSTDINC_FLAGS="-I$w/include" EXTRA_CFLAGS="-include $w/config.h" ${toString options}'' else ""
     } modules
     runHook postBuild
   '';

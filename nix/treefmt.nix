@@ -53,6 +53,9 @@ treefmt.withConfig {
       "downloads/**"
       "blobs/**"
       "*.lock"
+      # mcu-pic/ is the imported PIC reverse-engineering tooling and reconstructed firmware with its own style and its
+      # own build (Microchip xc16); it is not part of the module firmware build and is not formatted by this repo.
+      "mcu-pic/**"
     ];
 
     formatter = {
@@ -102,6 +105,9 @@ treefmt.withConfig {
           "--suppress=memleakOnRealloc:*/check/*"
           "--suppress=leakReturnValNotUsed:*/check/*"
           "--suppress=normalCheckLevelMaxBranches"
+          # vendored FFmpeg headers (module/codecs/mp3/ffmpeg, skip.generated): reached via #include from mp3dec.c,
+          # not ours to fix
+          "--suppress=*:*/mp3/ffmpeg/*"
           "-Imodule/codecs/dsp" # the decoders' shared helpers and macros (DSP_IMDCT_LONG_PAIRS)
         ];
         includes = [ "*.c" ];
@@ -153,10 +159,6 @@ treefmt.withConfig {
           "--no-errors-on-unmatched"
         ];
         includes = [
-          "host/web/**/*.js"
-          "host/web/**/*.mjs"
-          "host/web/**/*.css"
-          "host/web/**/*.html"
           "biome.json"
         ];
       };

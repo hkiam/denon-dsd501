@@ -101,7 +101,6 @@ let
     "module/warp0"
     "module/os/apps"
     "tools/zeppelin/lab/ap2send"
-    "host"
   ];
   # crane on the workspace's toolchain, for everything built for or run on this machine
   hostCraneLib = (crane.mkLib pkgs).overrideToolchain (_: rust);
@@ -223,37 +222,10 @@ let
     denon = true;
   };
 
-  # host tools: the AirPlay test sender; zd1 (the speaker over USB, host/cli) and the web page (host/web), host/core's
-  # two front-ends; the page in a window (host/app)
+  # host tools: the AirPlay test sender (a Mac dev/measurement tool). The zd1 CLI, the web page and the desktop app
+  # (host/*) were zd1's computer side for the B&W Zeppelin; removed in the Denon port (flashed over the serial console,
+  # updated over the network through denon-web).
   airplay2-rs = pkgs.callPackage ./airplay2-rs.nix { craneLib = hostCraneLib; };
-  zd1 = pkgs.callPackage ./zd1.nix {
-    craneLib = hostCraneLib;
-    inherit workspace;
-  };
-  web = pkgs.callPackage ./web.nix {
-    craneLib = hostCraneLib;
-    inherit workspace;
-  };
-  # the page in a window of its own (host/app), and what a release ships of it: zd1.app for any Mac (the slices of both
-  # CPUs: flake.nix), the Windows zip (built on Linux); the Flatpak is built by flatpak-builder (host/app/linux)
-  app-icons = pkgs.callPackage ./app-icons.nix { };
-  app = pkgs.callPackage ./app.nix {
-    craneLib = hostCraneLib;
-    inherit workspace;
-    icons = app-icons;
-    build = version;
-  };
-  appMacos =
-    slices:
-    pkgs.callPackage ./app-macos.nix {
-      inherit llvm slices version;
-      icons = app-icons;
-      build = version;
-    };
-  app-windows = pkgs.callPackage ./app-windows.nix {
-    inherit crane workspace version;
-    icons = app-icons;
-  };
 
   # `nix fmt`, and what `nix flake check` runs: every file formatted and linted (treefmt.nix), clippy on every crate as
   # each is built (warnings fail)
@@ -306,7 +278,6 @@ let
     '';
 in
 {
-  inherit appMacos;
   packages = {
     inherit
       llvm
@@ -318,10 +289,6 @@ in
       os-image-denon
       test-unit
       airplay2-rs
-      zd1
-      web
-      app
-      app-icons
       ;
     inherit (module)
       busybox
@@ -348,9 +315,7 @@ in
       inherit src os-image;
       mcu = stampMcu mcu.mcu-raw;
     };
-  }
-  # cross-compiled with MinGW, which nixpkgs' cache has for Linux
-  // lib.optionalAttrs pkgs.stdenv.isLinux { inherit app-windows; };
+  };
 
   formatter = treefmt;
   checks = {
@@ -408,7 +373,7 @@ in
       nativeBuildInputs = [ pkgs.perl ] ++ lib.optional pkgs.stdenv.isLinux pkgs.pkg-config; # perl: ring's assembly
       buildInputs = lib.optional pkgs.stdenv.isDarwin pkgs.libiconv ++ lib.optional pkgs.stdenv.isLinux pkgs.alsa-lib;
       buildPhaseCargoCommand = ''
-        cargo test --locked -p zd1-spi -p zd1-hostlink -p zd1-link -p zd1-host -p zd1-cli \
+        cargo test --locked -p zd1-spi -p zd1-hostlink -p zd1-link \
           -p dm870 -p zd1-flac -p zd1-mdns -p zd1-net -p zd1-persparam -p zd1-settings -p zd1-sys \
           -p zd1-warp0 --features zd1-warp0/airplay \
           ${lib.optionalString pkgs.stdenv.isLinux "-p zd1-audio -p zd1-airplay -p zd1-snapcast -p zd1-linkd -p zd1-slot -p denon-web -p denon-linkd -p denon-bt -p denon-radio"}
@@ -416,22 +381,6 @@ in
       '';
       installPhaseCommand = "mkdir -p $out";
       W0_FW_DIR = module.warp0-fw;
-    };
-    clippy-host = clippy {
-      pname = "zd1-host";
-      cargoClippyExtraArgs = "--all-targets";
-    };
-    clippy-web = clippy {
-      pname = "zd1-web";
-      cargoExtraArgs = "--locked --target wasm32-unknown-unknown -p zd1-web";
-    };
-    clippy-app = clippy {
-      pname = "zd1-app";
-      cargoExtraArgs = "--locked -p zd1-app";
-      cargoClippyExtraArgs = "--all-targets";
-      # the app's libraries (Linux: WebKitGTK), not its derivation's hooks
-      nativeBuildInputs = lib.optional pkgs.stdenv.isLinux pkgs.pkg-config;
-      inherit (app) buildInputs;
     };
     clippy-boot = clippy {
       pname = "zd1-boot";
@@ -453,8 +402,6 @@ in
             cryptography # and its encrypted packets
           ]
         ))
-        # zd1 (host/cli) from this checkout, built as needed: the speaker over USB
-        (writeShellScriptBin "zd1" ''exec cargo run -q --release --manifest-path "''${ZD1_REPO:?run in nix develop}/Cargo.toml" -p zd1-cli -- "$@"'')
         git
         ffmpeg
         llvm

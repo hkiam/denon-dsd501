@@ -9,6 +9,7 @@ hex (DenonPic's Observe); its last line is no verdict, the model's scenario is o
 AirPlay's session, its volumes and its end; no sound comes out of it here (why: unknown), so its 0x51 isn't seen.
 DIR holds the unit's own data (console.log, nand.bin: Wi-Fi, MAC): it stays in emu/run, out of git.
 """
+
 import argparse
 import math
 import os
@@ -24,7 +25,11 @@ from zemu import rig  # noqa: E402
 from zeppelin.fw import bcd  # noqa: E402
 
 DUMP = os.path.join(ROOT, "..", "backup", "firmware")
-RAW = {0x000000: "fw-bl1-encrypted-0x000000.bin", 0x020000: "persparam-raw-0x020000.bin", 0x0A0080: "fw-bl2-0x0a0000.bin"}
+RAW = {
+    0x000000: "fw-bl1-encrypted-0x000000.bin",
+    0x020000: "persparam-raw-0x020000.bin",
+    0x0A0080: "fw-bl2-0x0a0000.bin",
+}
 STOCK = "denon-dsd501-stock.bcd"  # the app and the resources, installed the way BL2 does
 CNE = "fw-cne-0x040000.bin"  # the factory's CnE: BL2 leaves it alone and erases the user's settings
 
@@ -36,6 +41,8 @@ def factory_cne():
     head = b"20130627072016  "
     head += struct.pack("<8I", 0x58, 0x2449, 4, 0x20000, 0x40080, len(d), zlib.crc32(d), 0x7F) + b"MetaInfo"
     return head.ljust(0x80, b"\xff") + d
+
+
 # The app's Wi-Fi start (there is no radio here: it would wait for one) returns 1; its busy-wait loop runs faster.
 PATCH = "0x6025e978=0xe3a00001,0x6025e97c=0xe12fff1e"
 DELAYS = "0x601891bc:4:0"
@@ -138,7 +145,8 @@ def main():
     subprocess.run(
         ["docker", "run", "--rm", "-v", "%s:%s" % (ROOT, ROOT), "-e", "DOTNET_TieredPGO=0", "--entrypoint", "bash"]
         + ["renode-denon:1.17.0", path("go.sh")],
-        stdin=subprocess.DEVNULL, check=False,
+        stdin=subprocess.DEVNULL,
+        check=False,
     )
     with open(path("pic.log")) as f:
         for line in f:

@@ -9,6 +9,7 @@ The model's log ends with PASS or FAIL. Then the audio port's registers as the t
 Denon's DSP takes (I2S, MCLK 256 fs: module/os/assemble.py, denon_av). Both make the exit status. Needs the Renode
 image (denon/docker/Dockerfile).
 """
+
 import argparse
 import os
 import shutil
@@ -18,7 +19,6 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "emu"))
 from zemu import rig  # noqa: E402
-
 
 # AV port 2 at 44.1 kHz: its format, and its bit clock's, word clock's and MCLK's dividers
 AV_PORT = {"e000a008": 0x00030019, "e0007544": 16, "e0007548": 64, "e000754c": 4}
@@ -48,8 +48,12 @@ def main():
     p.add_argument("payload", nargs="?", default="payload.bin")
     p.add_argument("--seconds", type=int, default=90)
     p.add_argument("--play-at", type=int, default=50)
-    p.add_argument("--byte-ns", type=int, default=12000,
-                   help="the PIC's time per SPI byte: 12000 from its code, 900000 after it power-cycled the module")
+    p.add_argument(
+        "--byte-ns",
+        type=int,
+        default=12000,
+        help="the PIC's time per SPI byte: 12000 from its code, 900000 after it power-cycled the module",
+    )
     p.add_argument("--pull-down", action="store_true", help="the request line has a pull-down, as on the Zeppelin")
     p.add_argument("--run", default=os.path.join(ROOT, "emu", "run", "denon"))
     a = p.parse_args()
@@ -91,7 +95,10 @@ def main():
     with open(os.path.join(run, "renode.log"), "w") as log:
         subprocess.run(
             [os.path.join(ROOT, "denon/docker/renode-docker"), "--disable-xwt", "--console", resc],
-            stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, check=False,
+            stdin=subprocess.DEVNULL,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            check=False,
         )
     try:
         with open(os.path.join(run, "pic.log")) as f:

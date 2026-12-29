@@ -50,3 +50,7 @@ target/
 __pycache__/
 .venv/
 .DS_Store
+
+# csharpier/treefmt Formatter-Cache (nie committen; enthält absolute Pfade)
+CSharpier/
+**/.formattingCache

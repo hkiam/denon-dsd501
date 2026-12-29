@@ -230,8 +230,8 @@ mod tests {
         assert_eq!(parse_mac("ec:66:d1:00:00:4"), None);
         let with = if cfg!(feature = "denon") { "Denon Cocoon" } else { "Zeppelin Air 000042" };
         assert_eq!((default_name(Some(m)).as_str(), default_name(None).as_str()), (with, MODEL));
-        let with = if cfg!(feature = "denon") { "denon-cocoon-ec66d101eade" } else { "zeppelin-air-ec66d101eade" };
-        assert_eq!(host_name(&[0xec, 0x66, 0xd1, 0x01, 0xea, 0xde]), with);
+        let with = if cfg!(feature = "denon") { "denon-cocoon-ec66d1000042" } else { "zeppelin-air-ec66d1000042" };
+        assert_eq!(host_name(&[0xec, 0x66, 0xd1, 0x00, 0x00, 0x42]), with);
     }
 
     #[test]

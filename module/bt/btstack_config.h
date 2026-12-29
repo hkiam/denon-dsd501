@@ -14,7 +14,7 @@
 #endif
 #define ENABLE_PRINTF_HEXDUMP
 
-#define HCI_ACL_PAYLOAD_SIZE (1691 + 4)
+#define HCI_ACL_PAYLOAD_SIZE         (1691 + 4)
 #define HCI_INCOMING_PRE_BUFFER_SIZE 14
 
 #define NVM_NUM_LINK_KEYS 8
