@@ -42,7 +42,8 @@ stellt den geflashten Stand wieder her. Bauen dauert rund 45 s, Laden wenige Sek
 überstehen soll, kommt als Update auf das Gerät (nächster Abschnitt), gesammelt, nicht für jeden Schritt.
 
 ## Updates über das Netz
-Das über die serielle Konsole geflashte System in der App-Partition ist das **Grundsystem**: Es bleibt unverändert und
+Das über die serielle Konsole geflashte System in der App-Partition ist das **Grundsystem**
+(einspielen: [`docs/recovery/dsd501-flashen.md`](../docs/recovery/dsd501-flashen.md)): Es bleibt unverändert und
 startet immer zuerst. Neue Versionen kommen in `mtd1` und `mtd2` (je 32 MB, „Slot a" und „b"); das Grundsystem wechselt
 beim Start hinein. Der PIC kennt keine Slots, deshalb entscheidet `init` (`module/os/apps/zd1-slot/src/plan.rs`).
 
