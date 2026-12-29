@@ -73,6 +73,29 @@ Hardware-Bringup, Dialekt-Entwurf, Belege) und [`docs/`](docs/) (Technik des Mod
   aus; ein Neustart stellt den geflashten Stand wieder her. Siehe [`denon/README.md`](denon/README.md).
 - **Host-Tests:** `cargo test -p denon-linkd -p zd1-link -p zd1-spi`.
 
+### Images untersuchen und bauen
+
+`tools/zeppelin image` ist **ein Einstiegspunkt für alle Image-Formate** des Moduls: es erkennt das Format am Magic und
+bietet `detect` / `info` / `check` / `extract` / `create`. Kernformate (`.bcd`, NAND, ECC, CnE, Resources) laufen über die
+vorhandenen Werkzeuge; selbst implementiert sind das Netz-Update-Paket `dsd501-update.bin`, der Denon-Web-Updater-Container
+und das `host`/PIC-Image. `image list` zeigt alle Formate und Verben.
+
+```sh
+python3 tools/zeppelin image detect  datei.bin                 # welches Format ist das?
+python3 tools/zeppelin image info    dsd501-update.bin         # Kopf/Felder (automatisch erkannt)
+python3 tools/zeppelin image check   denon-dsd501-stock.bcd    # Prüfsummen/Längen prüfen (Exit 0 = ok)
+python3 tools/zeppelin image extract  denon-dsd501-stock.bcd out/   # Sektionen entpacken
+
+# ein Netz-Update-Paket bauen (baut byte-identisch zum Build-Ausgang):
+python3 tools/zeppelin image create update \
+    --system system.cpio.gz --version "$(git rev-parse --short HEAD)" \
+    --kernel blobs/nokia-hd1/kernel.bin -o dsd501-update.bin
+```
+
+Formate ohne echtes Hersteller-Sample (Container, verschlüsseltes `host`-Image) sind aus dem Reverse-Engineering
+rekonstruiert und im Output als `[RECONSTRUCTED]` gekennzeichnet; Einzelheiten in
+[`docs/module/vendor-update-format.md`](docs/module/vendor-update-format.md).
+
 ### Hinweis zu den Hersteller-Blobs
 
 Dieses Repo ist **für die Veröffentlichung vorbereitet**. Der **Quellcode** baut; ein **vollständiges Image**
