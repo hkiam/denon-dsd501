@@ -52,8 +52,13 @@ What is true now, with the evidence. Start with `status.md`.
 **Recovery**
 - `recovery/factory-reset.md`: back to factory from any brick
 
-The emulator: `../emu/README.md`. Raw reverse-engineering material (decompiler exports, the Wi-Fi/DMA notes, the
-Nokia analysis, shell and register dumps): `../re/README.md`.
+The emulator: `../emu/README.md`.
+
+> **About `re/…` references.** Many docs below cite raw reverse-engineering material under `re/` (decompiler exports,
+> the Wi-Fi/DMA notes, the Nokia analysis, shell and register dumps, JTAG and probe traces). That tree is **not part
+> of this repository** — it is vendor-firmware-derived material and lives in the upstream **[zd1](https://github.com/pawlowskialex/zd1)**
+> project, where this port originated. Any `re/…` path in these docs refers there; it is a citation of evidence, not a
+> file in this repo.
 
 ## Evidence tags
 

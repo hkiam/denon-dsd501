@@ -121,8 +121,9 @@ and runs the privacy check above. A finding that is wrong for a line gets an inl
 - `units/`: per-unit data, and per unit what is installed on it (`status.md`) and the checks waiting for a person
   at it (`hw-checks.md`)
 - `CLAUDE.md`: the local agent instructions, `AGENTS.md` plus one unit's and its owner's rules
-- `re/gen/`: the Ghidra analyses of the vendor images and their text exports (`re/ghidra/setup.py`)
-- `re/netmodule/extracted/`: carved from the vendor images (`python3 tools/zeppelin bcd ...` regenerates)
+- `re/`: the reverse-engineering tree (decompiler exports, vendor-firmware-derived material, dumps and probe traces)
+  is **not part of this repository**. It lives in the upstream [zd1](https://github.com/pawlowskialex/zd1) project,
+  where this port originated; `re/…` paths in the docs are citations of that evidence, not files here.
 - `emu/img/` (nix links, caches; `emu/img/roots/`: what `tools/zeppelin/gcroots.sh` keeps through a `nix store gc`, the
   current images and the dev shells), `emu/run/` (emulator runs), `target/` (the workspace's builds)
 
