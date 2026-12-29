@@ -15,8 +15,9 @@ AirPlay, internet radio, Bluetooth and a web UI, without opening or soldering th
      Kein Produkt-/Pressefoto aus dem Netz verwenden (Urheberrecht). -->
 
 > **Status:** Läuft auf dem echten Gerät und ist dort bestätigt — Start, AirPlay mit Ton, Internetradio (rund
-> 7 h am Stück gehört), Lautstärke, Quellentaste, Display, SSH und Weboberfläche. Das OS wird dafür bisher **in den
-> RAM geladen** (über die serielle Konsole) und ist **noch nicht dauerhaft in den NAND geflasht**; einzelne
+> 7 h am Stück gehört), Lautstärke, Quellentaste, Display, SSH und Weboberfläche. Das OS ist seit dem 2026-12-29
+> **dauerhaft in den NAND geflasht** (App-Partition, eingespielt über die serielle Konsole via BL2-TFTP) und startet
+> von dort als Rescue-System, das im RAM läuft; einzelne
 > Funktionen (Bluetooth-Stick, Netz-Update-Rückfall) sind bisher nur im Emulator geprüft. Einzelheiten unten und
 > in [`denon/README.md`](denon/README.md).
 

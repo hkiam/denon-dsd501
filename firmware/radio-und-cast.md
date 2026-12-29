@@ -35,7 +35,7 @@ Nur gelesen (`mcu-pic/src`):
 
 ## Umsetzung des Radios (2026-12-29)
 Gebaut im Fork (`module/os/apps/denon-radio`, dort im README auch, was bei welchem Ausfall passiert) und aus dem RAM am
-Gerät geprüft. **Noch nicht geflasht.**
+Gerät geprüft; seit dem 2026-12-29 im geflashten Grundsystem (786e42e) enthalten.
 
 | | Inhalt | Stand |
 |---|---|---|
