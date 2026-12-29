@@ -9,53 +9,13 @@ A result counts once it was seen on the unit. An emulator run says the code does
 
 ## Works on the unit
 
-### Main board (our MCU firmware)
-| What | Seen | Detail |
-|---|---|---|
-| Cold boot, self-DFU (`Dfu`), `mcu/flash.sh` (backup, flash, verify, start); recovery by key-hold DFU and `dfu restore` | 2026-10-16 on, every flash since | `docs/mcu/bootloader-dfu.md` |
-| `zd1 install --no-bcd` as one flow: into DFU, the backup, the MCU firmware, the module's boot watched to ready, the system into the other slot and confirmed (the relay phase not in this run; with it: the update from v0.1.5, below) | 2026-10-31 | `docs/module/updater.md`, `host/core/src/install.rs` |
-| The hosted page's Install from a factory-state speaker (stock on both boards, our partitions erased): the key-hold, Connect, the relay, the MCU firmware with its backup; the module's first boot went on from the page's "Finish the install" (the install had stopped on a WebUSB open that came too soon, since fixed), the system into slot A | 2026-11-03, v0.1.0 | `docs/web.md`, `docs/module/updater.md` |
-| The page's Update with the module's boot image (the flow before one bootloader visit, 29d9220, and the MCU's own install, 75370da): the system into the other slot, the boot image through the relay (the State record's `boot` empty: one from before it had an identity), the MCU firmware; after it the module on its good slot with `boot` = the `.bcd`'s `zd1.boot=`, and the banner gone without a reload | 2026-11-03, 8d76437 (the local page) | `docs/web.md`, `docs/module/updater.md` |
-| The page's recovery of a module left in BL2 with no image (a boot image update that stopped): "The module's boot image is missing", the image through BL2's XModem from the page, the restart once BL2 is done, the module up on its good slot | 2026-11-03, deda4d6 + the quiet wait (the local page) | `docs/web.md`, Interlocks |
-| `zd1 rollback` as one flow from our firmware: into DFU by itself, the stock `.bcd` through the relay (286 s), a backup of the MCU, the stock MCU firmware written, verified and started (on USB as B&W's own 19B5:0005, 2.04); whether the stock module app comes up after it is to be seen on the speaker | 2026-11-03 | `docs/module/updater.md` |
-| The module states (ready / stock / mismatch / BL2) and the State record (`zd1 state`, `zd1 settings`: reg 0xD6, kept by the MCU, read by `ModRecord`; a setting written by its key, refused with the spec's reason) | 2026-10-31 | `docs/module/settings.md` |
-| A newer tool (host protocol 2) put the protocol 1 firmware into DFU and installed over it: the host link's base layer (HELLO, `Dfu`) | 2026-10-31 | `docs/protocol/host.md`, Compatibility |
-| V writes to our OS acknowledged by the module's echo, sent again without one; an `Update` started the moment the module is ready gets through (6 of 6 rounds with the slots' stamps recorded, at most one retry; an unacknowledged BEGIN fails at once and leaves the other slot as it was); no missed echo in 900 setting reads and 12 Spotify toggles once replies into an empty TX FIFO go behind an idle byte (1-2 % of echoes came back as `03 ..` before) | 2026-10-31, 2026-11-02, 2026-11-03 | `docs/protocol/sequences.md`, Our OS, point 6; `docs/module/storage.md` |
-| Audio bring-up (CS2000, DSP download, codec), the amp sequence, stock's protections armed; no trip in 15 min amp-on | 2026-10-18 | `docs/hardware/zd1-main-board.md` |
-| Sources USB, AUX analog, Wi-Fi (the module running our OS); ON/OFF stepping, standby, volume keys; settings kept across a power cycle | 2026-10-18, 2026-10-27 | `mcu/README.md`, Behaviour |
-| USB audio: UAC1 48 / 44.1 / 32 kHz, no under- or overruns; HID media keys | 2026-10-18 | `mcu/README.md`, Design notes |
-| The module's console over the host link (MCU d865f5e): `zd1 console run` (output and exit status; 109 KB identical in ~13 s, none lost), the terminal (Ctrl-C to the shell), `zd1 module esc` into BL2 (BL1's menu driven by the MCU; BL2's menu answering over the console) and `module restart` back, the page's console pane (Advanced); again on feffd90 without the CDC port | 2026-11-02 | `docs/protocol/host.md`, `mcu/README.md` |
-| USB audio's status interrupt on macOS (MCU feffd90, the CDC port gone: IF0-IF3): the Mac's volume for the speaker follows every change made on the speaker, `zd1 volume` and the volume keys (steps 10, 11, 12, 11, 20 -> -44, -42, -40, -42, -26 dB); the Mac's own changes come in as before | 2026-11-02 | `mcu/README.md`, Design notes |
-| The host link on macOS: `info`, `diag`, `log`, the gate (`Unlock` by a press, `gate open`), `Module` OFF / POWER / START / HOLD | 2026-10-26 | `docs/protocol/host.md` |
-| The gate locked (requests that change the speaker refused until a press) and the interface claim (a second program refused); the debug services switched by the MCU (`zd1 debug on\|off`) | 2026-11-02 | `docs/protocol/host.md`, The gate; `module/os/README.md` |
-| The bulk pipe (vendor interface, bulk OUT 0x05): 930 KB/s, CRC-32 right from 64 B to 16 MB; ~810 KB/s while USB audio streams and switches | 2026-10-26 | `docs/module/updater.md` |
-| Enumerates as "Zeppelin Air" by Bowers & Wilkins (stock's strings, serial "ZD1") | 2026-10-26 | `mcu/README.md`, Behaviour |
-| The behaviour on top of stock's, with the amp allowed: the amp asleep after a boot onto a silent source and woken by sound, off after 5 min of silence; picks answered at once (the speaker chosen on an iPhone for AirPlay, as the Mac's output, a cable into AUX: LED pulses, the amp up, nothing played until play); ON/OFF stepping between the connected sources (USB -> AirPlay, the song resuming); settling back to a playing AUX 30 s after a choice by hand | 2026-10-26/27 | `mcu/README.md`, Behaviour, Intents |
-| The DSP's input meter (param 0x031): floor -86 dBFS with the source paused, music -66..-28 dBFS, before the volume stage | 2026-10-27 | `docs/mcu/stock-firmware.md`, DSP |
-| The LED: the palette fitted to this LED as a camera measured it; its looks (a colour per source and receiver, breathing while silent, the crossfades) by eye | 2026-10-27, 2026-11-02 | `mcu/README.md`, The LED; `docs/hardware/zd1-main-board.md` |
-| The MCU after its cleanup (dead code, shared helpers, one soft start): a source switch, and a wake with the supply still held, unmute at once without a click; a held volume key repeats | 2026-11-02 | `mcu/README.md`, Behaviour |
-| `zd1 prefs`: the amp's idle time (off a minute after the sound with `--amp-idle 1`), the volume cap holding on every source (keys, the remote, AirPlay at 100 %, the computer); the computer's volume spanning the whole cap; no false pick when the Mac wakes with the speaker as its output | 2026-11-02 | `mcu/README.md`, Behaviour |
-| The heat soft limit on ADC4 and ADC5 (caps the volume), both logged every 10 min of amp-on; ADC4's trip after 9 samples like stock | in the firmware since 2026-10-27; the cap has not been reached | `docs/hardware/zd1-main-board.md`, Protections |
-| The new layout over DFU (`mcu/flash.sh` from the app at 0x80004000): our preloader at 0x80004000, its record of the app, the app at 0x80008000; the preloader starting the app straight away (no update asked, a record), the old system working with it as before | 2026-11-19, MCU 6512879 | `docs/mcu/bootloader-hbl.md`, Our ZD1 preloader |
-| The MCU's app from the module: our OS asked for its own build at the ready (the MCU follows its OS), our preloader powered the module, took the app over SPI (XModem from `zd1-linkd` playing BL2), checked and recorded it; back on USB with the system's version 45 s after it left, the LED blinking white meanwhile (slowly while the module starts, quickly through the transfer); the preloader starts the board and the module as the app does (its first build stayed dark, nothing written, DFU back) | 2026-11-19, 2026-11-20; preloader 249a535, 4b7baee; system 6512879 | `docs/mcu/bootloader-hbl.md`, Our ZD1 preloader |
-| The boot image with the system as the rescue (`os.bcd` 6512879 through `zd1 xmodem`: 6597 blocks, 0 retries, 6.9 KB/s); its stub starting both slots and the rescue; with both slots empty (before the MCU's image record, 75370da, and the self-install's start, 2ad5cf9): B and A failed, the rescue ready 60 s after the power-up, its self-install filling slot B 29 s into its start | 2026-11-19 | `docs/module/storage.md` |
-| **The update of a speaker from before the network link** (v0.1.5 on both boards; `zd1 install`, the page's Update and "Finish"): the boot image through the relay (the bootloader holding the module 30 s after its end) and the MCU firmware in one visit to the bootloader, our firmware started once, which sees a boot image it hasn't recorded, so the module's first boot is the rescue, which copies itself into the slot that isn't the good one and the MCU starts it (the host only waits); 7.2 min (the system 63 s of it), the old system kept in the other slot; the module restarted afterwards: slot A, nothing installed [a17a268; the host's `Boot INSTALL` before the first boot: 2ad5cf9; 7.6 min with the empty slots tried first and the rescue started twice, 8e7f2f6]. The boot image alone (`zd1 update os.bcd` of 6ff19c2: the same stub and kernel, another rescue): the MCU's record saw a new image, the rescue into the other slot, started and good, 7.2 min. From the state an install that stopped after the MCU firmware leaves (v0.1.5's barebones rescue running, both slots empty: issue #8; before 75370da): A and B failing at the first boot, the new rescue (named "rescue") filling slot A by itself, 8.2 min. The relay without the 30 s hold left BL2 with "Application: invalid image" twice | 2026-11-20, 2026-11-21; 8e7f2f6, 5b730be, a17a268, 6ff19c2 | `docs/protocol/net.md`, What each update takes; `docs/module/storage.md`, The boot |
-| Releases over the network, `zd1 --net update` of signed systems, each allowed by ON/OFF held 5 s (simulated: the key's pin driven low through GPIO pokes, no person at the unit): a system-only release, 68 s, nothing asked of the MCU; one whose MCU firmware differs: the trial's ready, the module's request, the MCU through the preloader under the same hold's allowance (boot log: one start without DFU, the preloader's record renewed); one whose `init` exits at once: back on the good slot after 55 s. Nobody holding: "DENIED: nobody held ON/OFF on the speaker for 5 s within 30 s", nothing written. The MCU's allowance: an app from the module refused without one, taken once with one, refused after; the preloader's report at the app's start ("the preloader's last run: 1 try: took the app") | 2026-11-20, systems 860f56a-5b730be, MCU 903ffadef07d | `docs/protocol/net.md`, System updates over the network |
-| The native link to our OS (`docs/protocol/sequences.md`, Our OS): the hello at boot and after `zd1-linkd` restarts, a sender's volume onto 0..the cap (40 % -> step 16, 100 % -> step 40), the knob to the sender's slider, the keys as presses, play/pause as the sender's toggle; senders start from the speaker's volume, also right after a boot. Our OS from before the native registers gets the stock dialect and works | 2026-10-28 | `docs/protocol/sequences.md` |
-| `Module POWER` from the main loop: the module's console comes through while it runs, the reply when it is ready (BL2 likewise: [EMU] only) | 2026-10-31, MCU 5f66c37 | `docs/protocol/host.md`, Module |
-| The stock module app with our firmware: AirPlay 1, `zd1 module bl2` (HCR 0x21), the shell on telnet (register writes) | 2026-10-16 on | `docs/module/knos.md` |
-| The stock MCU firmware with the telnet patch (`stock-patch/`), flashed and checked; not on the unit now | 2026-10-16 | `stock-patch/README.md` |
-
 ### Module: boot, recovery, updates
 | What | Seen | Detail |
 |---|---|---|
 | BL2's web updater installs stock and our images; BL1 captured decrypted from SRAM | 2026-10-19 on | `docs/module/boot-chain.md` |
-| Into BL2 whatever the image does: `Module ESC` (BL1's serial menu, the MCU driving it; 2026-11-02), HCR 0x21 (`zd1 module bl2`, against the stock app, the boot stub and `zd1-linkd`), JTAG (mailbox + reset pulse) | 2026-10-23, 2026-10-26 | `docs/module/boot-chain.md`, Getting into BL2 |
-| The MCU bootloader's relay (`zd1 dfu relay`): a 9 MB image in 382 s, `os.bcd` (2 MB) in 85 s; its handover to BL2 against our OS (2e20f8d) 33.8 s after coproc-init | 2026-10-26, 2026-10-27 | `docs/mcu/bootloader-dfu.md` |
-| Our MCU app as BL2's XModem sender (`zd1 xmodem`): 9.5 KB/s, 0 retries | 2026-10-26 | `docs/mcu/bootloader-dfu.md` |
-| The system slots: the stub asks our MCU (reg 0xC4) which slot to boot, an empty slot fails once (panic, `panic=10`), the rescue starts when no slot gets ready, a slot started on trial is confirmed by its ready | 2026-10-26 | `docs/module/storage.md` |
-| `zd1 update`: the system over the bulk pipe, the MCU and the module's UART into the slot that doesn't run, SHA-256 and stamp checked, started once and kept: 5 MB in 82 s framed at 1 Mbaud; an aborted or failed update leaves both boards running | 2026-10-26, every update since | `docs/module/updater.md` |
-| **The network link** (`zd1 --net` over Wi-Fi, `docs/protocol/net.md`): the pairing by a press (the LED flashing purple; MCU 6512879, before the 5 s hold of 6dbf94d), then Info, the volume, the settings and the slots through the tunnel and our OS, Peek refused; `eth.dns` changed and kept once the client came back (still kept after the 120 s window), cleared again; the signed system update over the network: one signed by an untrusted key refused at BEGIN, one signed by a key in `/data/zd1/keys` into slot B, started once, the good slot (95 s in all) | 2026-11-19, MCU and system 6512879 | `docs/protocol/net.md` |
+| Into BL2 whatever the image does: BL1's serial menu (2026-11-02), HCR 0x21 (against the stock app, the boot stub and `zd1-linkd`), JTAG (mailbox + reset pulse) | 2026-10-23, 2026-10-26 | `docs/module/boot-chain.md`, Getting into BL2 |
+| The system slots: the stub asks the MCU (reg 0xC4) which slot to boot, an empty slot fails once (panic, `panic=10`), the rescue starts when no slot gets ready, a slot started on trial is confirmed by its ready | 2026-10-26 | `docs/module/storage.md` |
+| **The network link** (over Wi-Fi, `docs/protocol/net.md`): the pairing by a press (the LED flashing purple; MCU 6512879, before the 5 s hold of 6dbf94d), then Info, the volume, the settings and the slots through the tunnel and our OS, Peek refused; `eth.dns` changed and kept once the client came back (still kept after the 120 s window), cleared again; the signed system update over the network: one signed by an untrusted key refused at BEGIN, one signed by a key in `/data/zd1/keys` into slot B, started once, the good slot (95 s in all) | 2026-11-19, MCU and system 6512879 | `docs/protocol/net.md` |
 | `reboot` under our OS (timer 0 reset) comes back through BL1 into our OS | 2026-10-23 | `docs/module/memory-map.md`, timers |
 | JTAG (J-Link on the carrier's pads): halt, registers, memory, the kernel log from RAM | 2026-10-23 | `docs/module/jtag.md` |
 
@@ -64,9 +24,8 @@ A result counts once it was seen on the unit. An emulator run says the code does
 |---|---|---|
 | Boots from NAND through BL1 and the stock preloader; `zd1-board up` sets what the Nokia kernel leaves unset (the pad matrix, the PHY's reset and clock, the clock gates); `zd1-linkd` brings the MCU to READY; `[os] up` ~16-22 s after power-on | 2026-10-23 on | `docs/module/linux.md` |
 | The system as a JFFS2 root in its slot: 4.1 MB used, 24.3 MB of RAM available with every service running; `/data` kept across installs | 2026-10-26 | `docs/module/storage.md` |
-| Settings from the Mac through the MCU (`zd1 settings`): Wi-Fi joined from them within ~3 s, a rename reaching the MCU and every receiver | 2026-10-26 | `docs/module/settings.md` |
-| The records (`zd1 servers`, `zd1 pairings` and forgetting them) and the receivers' options (`spotify.bitrate`, `snapcast.latency`: each receiver restarted once with them) | 2026-11-02 | `docs/module/settings.md` |
-| The web page against the unit (Brave on the Mac): every view, the State record's lines, the drawn speaker's glow following the LED (the views before the redesign of 87a3644: that one in headless Chromium against the emulated speaker's replies only); the page's update over the network with a signed system, allowed by the hold | 2026-11-02, 2026-11-21 | `docs/web.md` |
+| Settings reaching the module: Wi-Fi joined from them within ~3 s, a rename reaching every receiver | 2026-10-26 | `docs/module/settings.md` |
+| The records (servers, pairings and forgetting them) and the receivers' options (`spotify.bitrate`, `snapcast.latency`: each receiver restarted once with them) | 2026-11-02 | `docs/module/settings.md` |
 | Ethernet 100 Mb/s: 169.254.1.1 at once, DHCP in the background; eth0 = MAC0, wlan0 = MAC0 locally administered (from PersParam, read raw) | 2026-10-23 | `docs/module/linux.md`, The MAC |
 | Wi-Fi: WPA2-PSK through `wpa_supplicant` (`-Dwext`), a DHCP lease, on the radio's second antenna port (the AP hears the module at -56 dBm); ~0.7-1 % of downlink packets lost | 2026-10-24/25 | `docs/module/memory-map.md`, Wi-Fi |
 | Wi-Fi on our `cfg80211` and `mac80211` (`module/wifi`) with Nokia's `sulu_wlan`, from the system's slot: joined at boot (after the AP's disassociation of the stale association, on the second request), WPA2-PSK CCMP, DHCP; on a quiet channel the downlink loses 0.67-1.1 % (a 120 s AirPlay-like stream, as with Nokia's modules); `SIGNAL_POLL` gives the AP's level (-61 dBm; Nokia's said -80); regulatory domain `world` (19 dBm, 12-13 passive: a full scan 0.97 s); no scan after the join | 2026-11-21, system d8cc616 | `module/wifi/README.md` |
@@ -81,10 +40,10 @@ A result counts once it was seen on the unit. An emulator run says the code does
 | AirPlay 2 in step with a Mac's own speakers in a group, within 0.6 ms (wired and Wi-Fi), through pause, seek and track changes; seeks and track changes faded, no xruns; the Mac's system audio 42.5 ms after the latency macOS reports | 2026-10-28 | `docs/streaming.md`, Synchronised playback |
 | AirPlay 2 in a group with a MacBook and an Apple TV, in step by ear | before 2026-10-29 | `docs/streaming.md`, Synchronised playback |
 | AirPlay 2 from an Apple TV as the sender: YouTube (AAC at 48 and 44.1 kHz, one video after another), Apple Music radio, lossless ALAC/48000/S24 (Home Sharing) without a gap; the installed receiver offers AAC-LC/48000 (system a1b290d on) | 2026-10-30 | `docs/streaming.md`, Formats |
-| 24-bit AirPlay: an Apple TV's lossless ALAC/48000/S24 decoded on Warp0 and kept 24-bit to the DSP (two Apple Music lossless tracks; Apple's encoder's frames bit for bit from `ap2send`, the receiver ~15 % of the ARM) | 2026-10-30, system e674e93 | `docs/streaming.md`, Formats |
-| AirPlay's play times on CLOCK_MONOTONIC: a step of the wall clock by an hour each way under a stream drops nothing (the boot's NTP step made a stream already playing late); in step with `ap2send`'s timeline at 44.1 and 48 kHz (45.4 / 45.0 ms with the microphone path) | 2026-10-30, system 515c689 | `docs/streaming.md`, The local clock |
+| 24-bit AirPlay: an Apple TV's lossless ALAC/48000/S24 decoded on Warp0 and kept 24-bit to the DSP (two Apple Music lossless tracks; the receiver ~15 % of the ARM) | 2026-10-30, system e674e93 | `docs/streaming.md`, Formats |
+| AirPlay's play times on CLOCK_MONOTONIC: a step of the wall clock by an hour each way under a stream drops nothing (the boot's NTP step made a stream already playing late); in step with a test sender's timeline at 44.1 and 48 kHz (45.4 / 45.0 ms with the microphone path) | 2026-10-30, system 515c689 | `docs/streaming.md`, The local clock |
 | The Home app: the speaker added to a home without a code, allowed by ON/OFF held 5 s; the Apple TV as home hub managing it (pairings, `/configure`); "Only People Sharing This Home" (`acl=1`) with an iPhone of the home playing to it; removed from the home again | 2026-11-26, PR #26's test build (shairplay with the `pi` and `psi` changes) | `docs/streaming.md`, The Home app |
-| AirPlay 2 sessions back to back from a sender whose PTP master restarted under the same identity (its sequence numbers from 0: every `ap2send` run), at 44.1 and 48 kHz: nothing late (a Sync pairs only with a Follow_Up within a second; before, 151 frames late in a 30 s stream) | 2026-10-30, shairplay d855726 | `docs/streaming.md`, The clock |
+| AirPlay 2 sessions back to back from a sender whose PTP master restarted under the same identity (its sequence numbers from 0: every run), at 44.1 and 48 kHz: nothing late (a Sync pairs only with a Follow_Up within a second; before, 151 frames late in a 30 s stream) | 2026-10-30, shairplay d855726 | `docs/streaming.md`, The clock |
 | AirPlay 2: pairing's M3 0.52 s (was 1.0); next / previous by the sender's supported commands; a vanished sender's connections closed after 30 s | 2026-10-30 | `docs/streaming.md` |
 | The kernel's idle loop on WFI (the boot stub's patch): playback, Warp0's AAC, the network and the sync as before; `top` 77 % idle during an AAC stream | 2026-10-30, `os.bcd` 515c689 | `docs/backlog.md`, Idle power |
 | AirPlay 2 remote control and volume both ways (MediaRemote commands to a Mac's Music; senders told the speaker's level); a second sender takes over and the first is disconnected; the speaker presents itself as a Zeppelin Air by Bowers & Wilkins; the accessory identity kept in `/data` | 2026-10-28 | `docs/streaming.md` |
@@ -104,69 +63,16 @@ A result counts once it was seen on the unit. An emulator run says the code does
 | Sol's ISA decoded for everything the vendor programs use and nearly everything else; SuluDMA block moves started by either Warp | 2026-10-22/23 | `docs/module/warp.md` sections 5, 9 |
 | Our fixed-point decoders on the ARM926: AAC-LC 14.8 %, Vorbis 20.4 % (320 kb/s), FLAC (the Snapcast client 15.2 %) | 2026-10-24 on | `module/codecs/*/README.md` |
 
-## Works on owners' Lightning models (ZD1L)
-Not our unit: what owners reported in issue #1, with their logs where they sent them; more owners have installed it
-since.
-- **The install from B&W's software**: key-hold to its BL2 on Ethernet, `zd1l.fw` through its web updater with the
-  expert confirm, both chips written (about 66 s), the rescue into slot A and slot A up;
-  AirPlay 2 plays, the speaker names itself "Zeppelin Air with Lightning" [HW 2026-12-11, BeTiker: `zd1l-0.5.1.fw`
-  from stock 2.04.35 with `zd1 bl2web --yes`]. Earlier builds the same way since 2026-11-17 (jurajs5: AirPlay, USB
-  audio, source switching). B&W's `zd1lv20435.fw` back on the same way [HW 2026-11-17, jurajs5].
-- **The main board's firmware from the module** (our OS playing BL2 to B&W's bootloader: 7f925d7 to 0.5.0's
-  efb257dfb4d7, the system in its slot) and `Info`'s model (HWID 0xBE) [HW 2026-11-27, jurajs5, 0.5.0 from 0.3.1
-  through the page over USB].
-- **The page's Update to 0.5.1**: the system and the main board following it, then the boot image through
-  `Bl2Updater` (our OS into BL2's web updater, the page sending the release's `.fw`); 0.5.1 on the speaker after it
-  [HW 2026-11-27, jurajs5].
-
 ## Emulator only
 None of these has been seen on the unit. Treat them as "the code does something plausible".
 - **The pairing by ON/OFF held 5 s** (6dbf94d; the update's hold, the same key's pin, is on the unit, above).
 - **The debug services' default** in `os-debug.bcd` (on), and the MCU's choice kept across module reboots (the
   switch itself works on the unit).
-- `zd1 update` through the MCU from the rescue.
-- **Parts of the MCU's behaviour** (`mcu/README.md`, Behaviour): the standby supply hold, two receivers with
-  senders connected (`zd1 play spotify` pausing AirPlay).
-- **Not seen anywhere** (they need USB audio, which the emulator doesn't carry, or a hot unit): a USB stream taking
-  the speaker after 3 s of sound and waking it from standby, volume keys reaching the computer as HID keys while on
-  USB, the ramp at a stream's start, the heat cap acting.
 - **Snapcast**: the handover between Snapcast and AirPlay, the speaker's keys and knob reaching the server.
-- **The IR decoder** (`mcu/src/ir.c`; its table matches the remote's Pronto codes; the remote was never tried).
-- **Recovery tiers** not listed above (`docs/recovery/factory-reset.md`), whether the stock module app comes up after `zd1 rollback` (both directions otherwise on the unit, above).
-- B&W's recovery-utility MCU image (erases the user page, sends HCR 0x2421, holds PB01 high); BL2's handling of HCR
-  0x2421 and of the strap.
-- **A ZD1's boot image through its BL2's web updater** (`Hold` BL2WEB, `docs/module/updater.md`) [EMU 2026-11-27: `zd1
-  bl2-updater os-debug.bcd`: the hold, BL2 through our OS, host/core's client's upload and write (35 s), the module
-  started again by the MCU at its first word, the new boot image's rescue finding its system in slot A; and the page's
-  client through its WebAssembly installing `zd1l.fw` on a stock ZD1L held at power-up; `zd1 bl2web ADDR zd1l.fw
-  --yes` on the same stock ZD1L, both parts written (98 s); a module switched off after the hold (`zd1 module off`
-  with BL2 up) still off 21 minutes later].
-- **A speaker brought to a release by one run** (`zd1 upgrade`, the page's Update: `host/core/src/plan.rs` and
-  `upgrade.rs`, `docs/web.md`) [EMU 2026-11-27, a ZD1 on an older build of both boards, `zemu run OLD/nand_os.bin
-  --nand --mcu OLD_FLASH`: over USB with the boot image current, the main board over DFU (its backup kept) then the
-  system into slot B, "up to date" afterwards; over USB with the boot image behind, `install` in one visit to the
-  bootloader (the relay, the main board with its backup, the rescue into slot B), "up to date" afterwards; over the
-  network between two builds from commits (`--net`, `--key`,
-  a `--confirm` for each hold) with everything behind: the signed system into slot B with the first hold, the main
-  board taking the firmware it carries through the preloader (the run waiting for it: "the main board runs ..."),
-  the run ended by the second hold not given ("ON/OFF wasn't held"), the next run taking the boot image through
-  BL2's web updater (the hold, BL2, `os-debug.bcd` sent and written, the module back on its slot), and "up to date"
-  after it; between two builds marked `-dirty` the main board stays (zd1-linkd leaves development builds alone), and
-  the run says so and leaves it for USB; the page's WebAssembly in node, `host/web/test/net.mjs` with RELEASE:
-  `Speaker.plan`, then `Speaker.upgrade` bringing the signed system with the hold; a module on its rescue with its
-  slot erased (`zd1 slot try rescue --restart`, `zd1-slot erase system-a`): `rescue`, the rescue installing itself
-  into slot A, "up to date"]. [EMU 2026-11-27, a Lightning model (`zd1lunit.py`'s stock unit, an older build's `.fw`
-  installed through its key-hold updater), over USB, the holds given when `zd1` asks (`zemu --hold-when`):
-  `system-follow` (the system into slot B, the hold, the slot's start, the main board into B&W's bootloader at its
-  ready and back on the firmware the system carries: "the main board left for its bootloader at the slot's ready",
-  "the main board runs ..."); with the hold not given, the system alone and "The main board kept ...", then `follow`
-  on the next run (the hold, the module restarted, the main board back on the new firmware); `updater` to a `.fw`
-  with another boot image (the hold, B&W's bootloader, both parts written through BL2's web updater, the module back
-  on its slot, "up to date").] Not on a unit; the `relay` route alone didn't run (`install`, which has it, did).
-- **The network link's rest** (`docs/protocol/net.md`; `zd1 --net` is on the unit, above): the page's WebAssembly
-  over the network (Chrome's Local Network Access from the hosted page not tried anywhere); a provisional change that
-  cuts the link going back after 120 s; the ZD1L's first install from the page (whole in the emulator: the page's requests, both chips, the first start). `Dfu`
-  refused on a ZD1L (its bootloader has no USB).
+- **Recovery tiers** not listed above (`docs/recovery/factory-reset.md`).
+- BL2's handling of HCR 0x2421 and of the strap.
+- **A ZD1's boot image through its BL2's web updater** (`docs/module/updater.md`) [EMU].
+- **The network link's rest** (`docs/protocol/net.md`): a provisional change that cuts the link going back after 120 s.
 
 ## Not done
 - **Spotify Connect from a Spotify app**: Spotify refuses the test account the audio key of every track
@@ -174,7 +80,7 @@ None of these has been seen on the unit. Treat them as "the code does something 
   (librespot-org/librespot#1649); the other key path is Spotify's DRM. Not fixable in our code; needs an account
   that gets the keys. Spotify plays through AirPlay. Its credentials are not
   kept across boots.
-- AUX optical (needs a mini-TOSLINK cable); IR with the real remote; the iPod dock (not implemented).
+- AUX optical (needs a mini-TOSLINK cable).
 - Wi-Fi setup without a computer (the stock JBConnect flow).
 - Our OS with the stock MCU firmware: not supported (it answers none of the stock MCU's checks: "9112", the
   network-settings backup; `docs/protocol/spi-registers.md`, section 4.2).
@@ -183,19 +89,13 @@ None of these has been seen on the unit. Treat them as "the code does something 
 Work items: `backlog.md`. Checks that need a person at the unit: `units/<unit>/hw-checks.md` (not in git).
 
 ## Known problems on the unit
-- **Snapcast's `playing` didn't take the speaker from USB once** [2026-10-29, system 1d9e63d]: after `zd1 update`
-  restarted the module mid-stream (the speaker fell back to USB, asleep), zd1-snapcast reported `playing`, stopped,
-  `playing` again, and the speaker stayed on USB until the mode key. The likely cause, in the MCU (5dddc50): the
-  receivers' play state from before the restart is kept (`mcu/src/wifi.c`, `play`) and a receiver takes the speaker
-  only when it changes, so a reconnected Snapcast's first `playing` counts as no change. Reset when the module
-  greets again in MCU 515c689 (flashed 2026-10-30): not seen yet.
 - **Telnet from the Mac times out after a module reboot** until the module has sent the Mac a packet (a ping from the
   module console fixes it); not every time. Not understood; the MAC's address filter is right.
 - **The Wi-Fi doesn't get back on after the AP restarts** [2026-11-15, system 05cf98f]: the AP (a UniFi Dream Router 7)
   rebooted for an update and deauthenticated the module (reason 3). The module then sent authentication requests for
   ~8 min, all "timed out"; the AP's driver log shows none of them arriving, while other clients joined within seconds
   of the AP coming back. After that the kernel logged nothing more and `wpa_supplicant` sat in `SCANNING` for 2.3 days
-  with empty scan results (`zd1 wifi --scan`: "no network seen"; the `sulu-wlan` IRQ ~2/s). `zd1-ctl restart wifi`
+  with empty scan results (a scan showed no network; the `sulu-wlan` IRQ ~2/s). `zd1-ctl restart wifi`
   (wlan0 down/up) brought the scans back; the requests still went unheard for ~2.5 min, then one reached the AP and
   the module joined at once (2026-11-17). Not reproduced by a deauthentication from the AP, a restart of the service,
   or 4 min of the supplicant held off the AP (a BSSID nobody has): each rejoined within 1-15 s, its frames on the AP's

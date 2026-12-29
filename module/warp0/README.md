@@ -103,11 +103,11 @@ All [HW], our OS, Warp0 at 160 MHz.
   encoder (`vectors/afalac24.py`, afconvert: 352-sample ALAC/48000/S24, the low byte shifted off, escape frames, a
   partial last frame): `fw/alac_test.c` on the host and `emu.py alac` on the built image identical to the PCM;
   on the unit bit-identical to the PCM, 2.4 ms of Warp0 per stereo packet (33 % of its time at 48 kHz), 1.2 ms
-  mono; 16-bit unchanged (2.1 ms). Through `zd1-airplay` (`ap2send --alac48` sending the vector's frames, 20 s) the
+  mono; 16-bit unchanged (2.1 ms). Through `zd1-airplay` (the ALAC test vector's frames, 20 s) the
   stream hashed as its source PCM, the ARM's share ~15 % against ~37 % decoding there [2026-10-30].
 - **AAC**: bit-identical to the ARM build on 1,293 frames (the IMDCT alone and the spectra after each decoding stage
   too), 7.0 ms per stereo frame (30 % of Warp0); through `zd1-airplay`, the buffered
-  stream from `ap2send` hashes the same with Warp0 and without [2026-10-25].
+  stream hashes the same with Warp0 and without [2026-10-25].
 - **Vorbis**: bit-identical to the ARM build on every packet of 320 and 160 kb/s stereo and a mono stream (1,965 /
   1,839 / 515 packets), 36.9 / 32.5 / 14.8 % of Warp0's time at real time; setup (codebooks into the SDRAM arena)
   70-80 ms on Warp0. Through `zd1-spotify --play-file` the output is the host decoder's, sample for sample, with

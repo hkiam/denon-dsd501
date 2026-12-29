@@ -1,10 +1,8 @@
-"""zeppelin: tools for the B&W Zeppelin Air and the BridgeCo CR870 module. `zeppelin <tool> --help` for each.
+"""zeppelin: tools for the BridgeCo CR870 module (the Denon DSD-501's SoC) and its images. `zeppelin <tool> --help`
+for each.
 
 Each tool is also a plain script (python3 -I tools/zeppelin/<path>.py ...); this only dispatches by name.
 Tools marked [hw] talk to real hardware; everything else works on files.
-
-The speaker over USB (our MCU firmware's host link: state, controls, settings, updates of both boards, DFU) is `zd1`
-(host/cli, on the PATH in `nix develop`): `zd1 --help`. The same flows run in the browser: `zeppelin web`.
 """
 
 import os
@@ -15,14 +13,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
 
 TOOLS = [  # (name, script relative to the repo, summary)
-    ("The speaker on USB (beside `zd1`)", None, None),
-    (
-        "web",
-        "tools/zeppelin/web.py",
-        "the web page (updates and settings over WebUSB) on localhost, with this build's images",
-    ),
-    ("MCU (main board)", None, None),
-    ("stock-patch", "stock-patch/patch.py", "the stock MCU firmware patched to put the module's KnOS shell on telnet"),
     ("Network module (CR870 / KnOS)", None, None),
     ("knos", "tools/zeppelin/knos/knos.py", "[hw] commands on the KnOS shell over telnet (the client every tool uses)"),
     ("fburn", "tools/zeppelin/knos/fburn.py", "[hw] NAND over the shell: rd, wr (refuses BL1; BL2 needs a flag)"),

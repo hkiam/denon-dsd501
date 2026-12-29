@@ -97,7 +97,7 @@ against the PDF and the board before soldering.
   the same [HW].
 - **UART1** (pins 35/37) is the console of BL1, BL2, the stock app's shell and Linux; it is wired to the MCU's
   USART1 (PA06 → RXD1, TXD1 → PA05) [HW 2026-10-23]. No RTS/CTS on J2.
-- **UART speed** [HW 2026-10-26, our OS, `stty` on ttyS1, the MCU's USART1 set by `zd1 poke -w 0xFFFF1820`]:
+- **UART speed** [HW 2026-10-26, our OS, `stty` on ttyS1, the MCU's USART1 set at 0xFFFF1820]:
   the UART clock is ~80 MHz (divisor 0x56A at 115200; baud = 2·clk/(div + 2)), so 1 and 2 Mbaud are exact.
   1 Mbaud: module → Mac 512 KB md5-identical at 95 KB/s (the line's rate); Mac → module 99.92 % (421 bytes of 512 KB lost,
   all of it above the UART: the driver counted every byte, Linux's 4 KB tty buffer overflows with no flow control).

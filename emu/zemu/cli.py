@@ -3,11 +3,11 @@
   zemu setup                          Renode (pinned, into emu/renode/dist) and the test unit's factory images
   zemu run [IMAGE] [options] [steps]  boot IMAGE, do the steps in order, end (or --keep: stay up in real time)
 
-IMAGE: os (default), stock (KnOS), none (no module: the main board alone),
+IMAGE: os (default), stock (KnOS),
 or a file: a .bcd (installed into the factory NAND, booted through BL1), a NAND image, a stage 2 for 0x60008000.
 
-Steps (in order, all times virtual): --until RX, --wait STREAM RX, --sh CMD, --send TEXT, --sleep S, --press S,
---confirm S, --hold-when RX, --spi CMDS, --host CMD. They start once the image is up ([os] up, ...) unless the first one is a wait or --at-once
+Steps (in order, all times virtual): --until RX, --wait STREAM RX, --sh CMD, --send TEXT, --sleep S, --spi CMDS,
+--host CMD. They start once the image is up ([os] up, ...) unless the first one is a wait or --at-once
 is given. Output: emu/run/NAME/.
 Exit code 1 if a wait timed out, a --sh or --host command failed, or the guest panicked (unless --allow-panic). Nothing here touches hardware.
 """
@@ -73,41 +73,29 @@ class Step(argparse.Action):
 
 
 def session_config(a):
-    unit = images.factory_unit()
     cfg = {
         "keep": a.keep,
         "quiet": a.quiet,
         "quantum_us": a.quantum_us,
         "renode_cmds": a.renode or [],
         "module": None,
-        "mcu": None,
         "denon_pic": getattr(a, "denon_pic", False),
         "allow_panic": a.allow_panic,
     }
-    if getattr(a, "denon_pic", False) and a.mcu:
-        sys.exit("--denon-pic and --mcu both drive J2: pick one")
-    if a.image != "none":
-        m = images.module_image(a.image, a.nand)
-        if a.nand_image:
-            m["nand"] = os.path.abspath(a.nand_image)
-        m.update(
-            bl1_real=a.real_bl1,
-            trace=a.trace,
-            wav=a.wav,
-            patch=a.patch,
-            gdb=a.gdb,
-            fwd=[tuple(int(x) for x in f.split(":")) for f in a.fwd or []],
-        )
-        if a.real_bl1 and m["stage2"]:
-            sys.exit("--real-bl1 boots from NAND: add --nand")
-        cfg["module"] = m
-    if a.mcu or a.image == "none":
-        cfg["mcu"] = {
-            "flash": images.mcu_image(a.mcu or "ours"),
-            "gate_open": (a.mcu or "ours") == "ours",
-            "user_page": os.path.join(unit, "user_page.bin"),
-            "eeprom": os.path.join(unit, "eeprom.bin"),
-        }
+    m = images.module_image(a.image, a.nand)
+    if a.nand_image:
+        m["nand"] = os.path.abspath(a.nand_image)
+    m.update(
+        bl1_real=a.real_bl1,
+        trace=a.trace,
+        wav=a.wav,
+        patch=a.patch,
+        gdb=a.gdb,
+        fwd=[tuple(int(x) for x in f.split(":")) for f in a.fwd or []],
+    )
+    if a.real_bl1 and m["stage2"]:
+        sys.exit("--real-bl1 boots from NAND: add --nand")
+    cfg["module"] = m
     return cfg
 
 
@@ -128,7 +116,8 @@ def run(a):
     s = Session(cfg, rundir)
     ok = True
     print(
-        "== %s: %s%s -> %s" % (name, a.image, " + MCU" if cfg["mcu"] else "", os.path.relpath(rundir, REPO)), flush=True
+        "== %s: %s%s -> %s" % (name, a.image, " + PIC" if cfg["denon_pic"] else "", os.path.relpath(rundir, REPO)),
+        flush=True,
     )
     try:
         s.start()
@@ -142,13 +131,6 @@ def run(a):
                     s.sleep(float(v))
                 elif kind == "send":
                     s.send(v)
-                elif kind == "press":
-                    s.press(float(v))
-                elif kind == "confirm":
-                    at, _, hold = v.partition(":")
-                    s.confirm(float(at), int(float(hold) * 1000) if hold else 5500)
-                elif kind == "hold_when":
-                    s.hold_rx = v or None
                 elif kind == "sh":
                     rc, out = s.sh(v, a.timeout)
                     if a.quiet:
@@ -211,17 +193,10 @@ def main(argv=None):
     g.add_argument("--nand-image", metavar="FILE", help="this NAND instead of the image's (e.g. emu/run/X/nand.bin)")
     g.add_argument("--real-bl1", action="store_true", help="the decrypted vendor BL1 instead of the stand-in (slow)")
     g.add_argument(
-        "--mcu",
-        nargs="?",
-        const="ours",
-        metavar="FW",
-        help="the main board too, linked over J2: ours (default), stock, or a 256 KB flash image",
-    )
-    g.add_argument(
         "--denon-pic",
         action="store_true",
-        help="Denon DSD-501 port: the stock-PIC stand-in on J2 (platforms/denon.repl, DenonPic.cs) instead "
-        "of the AVR32 board; what 501app's code takes and sends. Its log ends in PASS or FAIL. Not with --mcu",
+        help="the Denon's stock-PIC stand-in on J2 (platforms/denon.repl, DenonPic.cs): what the stock PIC's code "
+        "takes and sends. Its log ends in PASS or FAIL",
     )
     g = p.add_argument_group("debugging")
     g.add_argument(
@@ -240,8 +215,7 @@ def main(argv=None):
         "--renode",
         action="append",
         metavar="MACHINE:CMD",
-        help='a Renode monitor command after setup, e.g. "cr870:cpu LogCpuInterrupts true", '
-        '"zd1:board IR \\"2000:0x0c\\""',
+        help='a Renode monitor command after setup, e.g. "cr870:cpu LogCpuInterrupts true"',
     )
     g.add_argument("--quantum-us", type=int)
     g = p.add_argument_group("steps (in order)")
@@ -251,45 +225,24 @@ def main(argv=None):
         action=Step,
         nargs=2,
         metavar=("STREAM", "RX"),
-        help="... in a stream: console, mcu, log, trace, mcu-trace, host, net, uart0",
+        help="... in a stream: console, log, trace, host, net, uart0",
     )
     g.add_argument("--sh", action=Step, metavar="CMD", help="a command in the module's shell, wait for it to end")
     g.add_argument("--send", action=Step, metavar="TEXT", help="type TEXT + CR on the module console (raw: \\xNN)")
     g.add_argument("--sleep", action=Step, metavar="SECS")
-    g.add_argument(
-        "--press",
-        action=Step,
-        metavar="SECS",
-        help="ON/OFF pressed SECS (virtual) from now, while the next steps run (a person at the speaker: the USB gate)",
-    )
-    g.add_argument(
-        "--confirm",
-        action=Step,
-        metavar="SECS[:HOLD]",
-        help="ON/OFF held 5 s, SECS (virtual) from now, while the next steps run (a person at the speaker: pairing, "
-        "an MCU update from the module); :HOLD holds it that many seconds (5.5 by default), as a person does",
-    )
-    g.add_argument(
-        "--hold-when",
-        action=Step,
-        metavar="RX",
-        help="ON/OFF held 5 s each time RX shows up in the output of the --host steps after this one (a person at "
-        "the speaker who holds when asked, whenever that is: 'hold ON/OFF' for zd1's prompts); '' ends it",
-    )
     g.add_argument("--spi", action=Step, metavar="CMDS", help='the SPI test host (module alone): "rd 0x11 rdv 0xc0"')
     g.add_argument(
         "--host",
         action=Step,
         metavar="CMD",
-        help="a host command while the boards run, e.g. "
-        '"zd1 module power" (our MCU firmware: the gate opened in the run\'s EEPROM)',
+        help="a host command while the module runs, against its forwarded ports",
     )
     g = p.add_argument_group("session")
     g.add_argument(
         "--keep",
         action="store_true",
         help="after the steps, stay up in real time: module console on "
-        "127.0.0.1:4555, MCU USB 4620, ports 8080->80, 2323->23, 2324->2323",
+        "127.0.0.1:4555, ports 8080->80, 2323->23, 2324->2323",
     )
     g.add_argument(
         "--at-once",

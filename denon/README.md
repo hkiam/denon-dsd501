@@ -76,7 +76,7 @@ Dropbear auf Port 22, nur für `root`, mit Schlüssel oder Passwort; Weiterleitu
 Das Bild `ui/cocoon.webp` stammt aus einem Produktfoto des DSD-501; Stoffstruktur, Schriftzug und leeres Display sind
 nachbearbeitet. Den Text im Display setzt die Seite selbst ein.
 
-**Nicht verwenden: die zd1-App und `host/web`** (auch `pawlowskialex.github.io/zd1`). Sie sind für den B&W Zeppelin Air,
+**Nicht verwenden: die zd1-App und die zd1-Weboberfläche** (`pawlowskialex.github.io/zd1`). Sie sind für den B&W Zeppelin Air,
 und ihre Installation spielt dessen Firmware ein.
 
 ## Bluetooth (USB-Stick)

@@ -668,16 +668,16 @@ Probing needs the unit owner's OK (`AGENTS.md`). It touches only RAM and registe
   abort there means the WILD block refused the read (its clock gate 19 or its reset, tgen +0x20 bit 1, are the
   suspects): if it recurs, read 0xE0007020 and 0xE0007028 before anything else.
 - **0xFFFF030C** latches the first non-zero write (from any master) until a module power cycle (section 3).
-- **Module power cycle** (the MCU's host link: `zd1 module off`, `zd1 module power`); our OS is back on
+- **Module power cycle** (over the MCU's host link); our OS is back on
   169.254.1.1 within the minute (ping it first); with the stock app, then its shell on telnet again (back in ~1.5 min; `docs/module/knos.md`) and
   off when done.
 - Leave both cores parked, and unload `wsl.ko` / `warp_debugger.ko` after a DMA probe.
 
 ## 8. Reverse-engineering tools and methods
-- **Access**: under stock KnOS our MCU firmware puts the KnOS shell on telnet (`zd1 reg write`, `docs/module/knos.md`); over the USB-Ethernet
+- **Access**: under stock KnOS our MCU firmware puts the KnOS shell on telnet (`docs/module/knos.md`); over the USB-Ethernet
   dongle the module is at its link-local 169.254.1.1 (KnOS and our OS alike). `wr`/`rd` access raw memory. Write what
   the Warp must see through the uncached alias 0x7xxxxxxx. **Under our OS** the debug system (`module/os`:
-  `system-debug.cpio.gz`, with its debug services on: `zd1 debug on`, or `os-debug.bcd`'s default) runs `zd1-memsh`
+  `system-debug.cpio.gz`, with its debug services on `os-debug.bcd`'s default) runs `zd1-memsh`
   on port 23 with the same `wr`/`rd` dialect on `/dev/mem` and a shell on telnet 2323 (module loading, load
   generators), so every tool below works unchanged; this is how the third pass ran (in the emulator, whose dev boot
   is the debug system: `zemu run --fwd 4557:23 --keep`, HOST 127.0.0.1:4557).

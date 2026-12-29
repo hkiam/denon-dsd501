@@ -4,35 +4,22 @@ Open work, grouped by area, roughly in priority order within each group. Each en
 and what is known. What already works: `status.md`; checks that need a person at the unit:
 `units/<unit>/hw-checks.md` (not in git). Remove an entry when it is done (the topic doc gets the result).
 
-## Updates and control over the network (`docs/protocol/net.md`, `docs/mcu/bootloader-hbl.md`)
+## Updates and control over the network (`docs/protocol/net.md`)
 - **On the unit, what is left of the network link**: the pairing by the 5 s hold (6dbf94d); a provisional change that
-  cuts the link going back by itself; the hosted page over the network (below).
-- **The hosted page over the network in Chrome**: Local Network Access's permission and `ws://` to a private address
-  from https://pawlowskialex.github.io (Chrome 154 on: WebSockets); what Chrome says when it is refused, and that the
-  page's text matches. Then Edge, Brave, Opera.
-- **The app (`host/app`), what is left**: on the unit, an MCU install through it (DFU's transfers through the
-  polyfill, the device leaving and coming back as the bootloader) and the network link (a pairing: the hold); Linux
-  (WebKitGTK) and Windows (WebView2, WinUSB) untried; releases don't build it (a signed macOS bundle, Windows, Linux);
-  it could browse mDNS for the page (Discovery, below).
-- **The ZD1L's first install from the page** (`zd1l.js`, no-cors to BL2; whole in the emulator): whether Chrome sends
-  BL2 the requests from the hosted page (Local Network Access, mixed content).
-- **A developer's key onto a speaker**: today `zd1 console run 'echo KEY > /data/zd1/keys/NAME.pub'` over USB; a
-  request of its own (gated, USB only) would make it a step of the page.
-- **Discovery**: browsers can't browse mDNS, so the page asks for an address (and lists the speakers it paired with);
-  zd1-app lists our speakers from their AirPlay records, so one with AirPlay off isn't found. A `_zd1._tcp` record
-  from zd1-netd would find each one by its link; `zd1 --net` could browse it too.
-- **The page's keys** are in its origin's storage, which every page under the same GitHub Pages host shares; a
-  non-extractable WebCrypto key (X25519) would keep the secret out of reach, with `zd1-noise` on a DH of its own.
+  cuts the link going back by itself.
+- **A developer's key onto a speaker**: today by writing `/data/zd1/keys/NAME.pub` over USB; a request of its own
+  (USB only) would make it a first-class step.
+- **Discovery**: a `_zd1._tcp` record from zd1-netd would let a paired client find each speaker by its link.
 
 ## Module OS
-- **The page and the protocol's last pieces, checked on the unit** (`docs/web.md`, Order of work): on the unit since
+- **The protocol's last pieces, checked on the unit**: on the unit since
   2026-11-01 (4f2215a), the Wi-Fi's status and the scan seen working; open on the unit: the Wi-Fi's failure cases (a wrong key, none in
   range, two networks).
 - **A small API on the module for home automation** (Home Assistant): the State record as JSON (the same schema,
   `docs/module/settings.md`), settings writes, play / pause / volume / source, with a credential of its own; the
   USB-only rule for settings relaxes then (`decisions.md`).
 - **Setting up Wi-Fi without a computer**: the stock app's setup flow (JBConnect: the MCU's key combination, a setup
-  network, the B&W app) is not supported by our OS; `zd1 wifi` over USB is the way. Smaller: a
+  network, the B&W app) is not supported by our OS; setting Wi-Fi over USB is the way. Smaller: a
   supplicant without the internal TLS library (PSK needs only SHA-1 / AES).
 - **Power and heat**: the kernel's board init switches most clock gates off and `zd1-board up` turns the stock set
   back on (`dm870::clocks::Gates::STOCK_APP`); gates nothing here needs (LCD 17, Warp0 2 while idle, USB host 8, the
@@ -90,96 +77,34 @@ and what is known. What already works: `status.md`; checks that need a person at
   with SuluDMA or Sol active, and on other addresses (not tried); ALAC faster (~300 k cycles a packet: 32-bit
   predictor sums, a word-wise bit reader); a Vorbis profile; ChaCha20 by hand.
 
-## MCU firmware
-- **Calibrate the heat limit.** The soft limit (ADC5 < 0x280 or ADC4 < 0x248 for 3 s, ~66 °C, caps the volume at
-  step 50) is a guess between the hottest seen (~51 °C on ADC5) and stock's trips (~81 °C;
-  `hardware/zd1-main-board.md`, B assumed). The firmware logs both every 10 min of amp-on: collect a few long
-  sessions, then set the limit (and decide whether a hard limit above stock's trip is worth having).
-- **Pausing the computer when another source takes over** (HID play/pause when AirPlay or AUX takes the speaker from
-  a playing USB stream): not done. On macOS a play/pause key with no app "now playing" starts Music.app, and the sound
-  may come from an app the key doesn't reach; today the USB stream keeps running unheard and the speaker goes back to
-  it once the other source is silent.
-- **Stable USB identity**: macOS asks "Allow accessory to connect?" when the descriptors change; keep them as they are
-  between builds (the serial number is the chip's, the same for a speaker whatever the build).
-- **The host link**: events as typed messages (source and module changes, keys) instead of only log text.
-- **Windows**: the WinUSB descriptors (bb0ea15) on a real Windows machine, and the page there.
-- **The transport keys after the CDC port went** (MCU feffd90; HID keeps play/pause, next, previous): not tried on
-  the unit (a key starts Music on whatever the Mac plays to): the speaker's play/pause and next reaching the Mac.
-- **iPod dock** (USB host + iAP, `docs/mcu/stock-firmware.md`): not implemented.
-
 ## Updates and recovery
-- **`zd1 upgrade` and the page's Update on a unit** (`host/core/src/plan.rs`, `upgrade.rs`; emulator only so far,
-  `status.md`): a run over USB and one over the network on a ZD1; the routes' times, which are the docs'
-  measurements where there are some and guesses elsewhere (`plan::ROUTES`: BL2's web updater on a ZD1, the
-  Lightning model's updater, the main board following its system); the Lightning model's routes (`system-follow`,
-  `follow`, `updater`) on a real one (in the emulator they ran; on a tester's ZD1L the first two and the boot image
-  through BL2's web updater ran through the page's code before the runner, 2026-11-27). In the emulator a main board never follows its system between two `-dirty` builds
-  (zd1-linkd leaves development builds alone), so those routes need two builds from commits there.
 - **1 Mbaud loses ~9 % of the update's frames** (871 of 9922 sent again; 460800: 7), a third of the line's speed
   (61 KB/s of ~95). Where the bytes go is unknown (the guess: the module's UART FIFO overruns while the NAND is
   written). Worth it only if updates must get faster: the driver's overrun bit, JTAG, or a larger frame window if the
   losses come in bursts (`module/updater.md`).
-- **The page's Roll back on the unit** (`zd1 rollback` has run there as one flow, 2026-11-03).
-- **Rewriting BL2** from a running image: the stock app's `fburn ebin 0 0xA0000 <partitionLength>` (0x160000 on our
-  ZD1, 0x1A0000 on the ZD1L) + XModem over the module console (`zd1 console`; its y/n confirm never sees an answer
-  over telnet). Untested.
+- **Rewriting BL2** from a running image: the stock app's `fburn ebin 0 0xA0000 0x160000` + XModem over the module
+  console (its y/n confirm never sees an answer over telnet). Untested.
 - **The MAC back without the stock app**: BL2's serial menu "8 program MAC0" on the module console. Untested.
 - **A NAND programmer image**: the spare-area layout and ECC are known (`module/boot-chain.md`); needs the chip's
   bad-block list and whatever the boot ROM expects of block 0.
-- **MCU JTAG pads** are not located (needed only for a total brick).
-- **The UART path at 2 Mbaud**: the MCU's USART1 by DMA (PDCA) both ways and the host's side in blocks, not bytes (at 2
-  Mbaud the module side is clean, ours drops: `docs/hardware/cr870-module.md`, UART speed).
-
-## Other models
-- **The Zeppelin Air with Lightning** (`docs/mcu/stock-firmware.md`): our MCU firmware ignores the board variant, and
-  BL2's SPI XModem (the relay, `zd1 xmodem`) takes our image whatever HWID the module has (`docs/module/boot-chain.md`)
-  [EMU]. Much is now answered on hardware (issue #1): its BL2 is in hand (`blobs/zd1l/module/bl2.bin`, 2012 MR5 build),
-  its web updater **takes the whole `.fw` and flashes both the module `.bcd` and the MCU `.dmb`** — the MCU part over
-  SPI XModem (`docs/protocol/sequences.md`, "MCU (host) firmware over SPI") — and a ZD1L owner drove it end-to-end to
-  install the telnet hook [HW 2026-11-16]. So **our firmware on a ZD1L can go in the same way**: `nix build .#zd1l-fw`
-  (`docs/mcu/stock-firmware.md`, "Our firmware as a `.dmb`") from key-hold through BL2's expert confirm
-  (`docs/module/boot-chain.md`, "The ZD1L BL2"), no USB DFU, no stock-MCU mode (`zd1 bl2web IP zd1l.fw --yes`). The way back is the stock `blobs/zd1l/zd1lv20435.fw` (HWID 0xBE). Its MCU bootloader is read (B&W's "Net HBL" 2.07, no USB:
-  `docs/mcu/bootloader-hbl.md`). Our firmware installs and plays on owners' ZD1Ls (`status.md`). Still open: what
-  of our MCU firmware works on its board (variant 2: the Lightning dock and the USB mux are the ZD1's code).
-- **The A7**: the module program is the Zeppelin's, its MCU app (`AZ1_v2-04-77.dmb`, booting on the ZD1 board model) is
-  another build of the same code; a port means its pins, DSP, amp and keys from that binary, and an A7 to try it on.
-  The telnet hook already ports to it: `stock-patch/patch.py --fw` handles A7 2.04.77 (`voTask`/`WRITEREG` unchanged,
-  the RAM data shifted −0x5c8 so `STATUS`/`ATTACH` are 0x3918/0x482c, the carve follows `memend` 0x7a08). In the
-  emulator the patched MCU reaches RUN and the hook *fires* (its STATE byte at 0x7a08 runs 0→4, writing reg
-  0x75/0x76), and telnet port 23 opens; a live interactive shell is unproven there (the emulator's usernet shell
-  path returns nothing even for the known-good ZD1L), so it awaits an A7 unit. The ~21 s `dmhBcoMgr_ercGetCneValue`
-  assert is pre-existing emulator factory-data noise (wrong PersParam + empty persistent CnE at NAND 0x60000), hit by
-  ZD1L too, and non-fatal — the hook fires through it.
-- **B&W's LAN update**: answered for the ZD1L — its 2012 BL2 takes the whole `.fw` and flashes both parts, the MCU
-  `.dmb` over SPI XModem (`docs/module/boot-chain.md`, "The ZD1L BL2"). Our 2010 BL2 can't (it rejects a whole `.fw`
-  and lacks the host-firmware services). The **A7's** BL2 and bootloader are still unseen — likely the same MR5-era
-  path, but unconfirmed.
 
 ## Emulator
 Places where the emulator is known to differ from the unit; fix the model when one gets in the way.
-- **A boot image written by BL2's XModem doesn't boot** (`zemu run --mcu --nand --allow-panic`, module in BL2, `zd1 update os.bcd`): all 2077 blocks and the EOT acknowledged, then the BL1 stand-in finds "no bootable type-2 partition"; on the unit the same write boots [HW 2026-11-03]. BL2's NAND writes or the stand-in's partition table read differ from the unit's.
+- **A boot image written by BL2's XModem doesn't boot** (module in BL2, a boot image written to it over XModem): all 2077 blocks and the EOT acknowledged, then the BL1 stand-in finds "no bootable type-2 partition"; on the unit the same write boots [HW 2026-11-03]. BL2's NAND writes or the stand-in's partition table read differ from the unit's.
 - **`sulu_eth` "tx DMA queue full" panic** under streaming load (about 1 run in 4 with several sessions in
   parallel), and reliably after a `MEMREADOOB` ioctl at boot (bisected: the ioctl alone; the NAND model has no IRQ).
   The panic is sulu_eth's count of pending block moves (priv +0x1478) reaching 7. Not understood. The unit did 65536
   OOB reads while streaming the NAND backup without it.
-- **IRQ timing with both boards linked**: KnOS's 8 kHz tick ISR (0x401280) advances its packet timestamp twice for
-  ~13 % of AirPlay packets (a 440 Hz tone played as ~514 Hz); ~40 % of the ticks arrive while the previous one is
-  pending or in service. Suspects: IRQs masked in a delay-loop halt, the 200 µs linked quantum.
 - **Sol model** (`CR870Sol.cs`) is KnOS's reference model, not the hardware (`module/warp.md` section 8). Fix before
   running a vendor Sol program in the emulator.
-- No WILD core (its SRAM is modelled); NAND without bad blocks or bit errors; USB carries EP0 only (no bulk pipe,
-  audio, HID or status interrupt).
+- No WILD core (its SRAM is modelled); NAND without bad blocks or bit errors.
 - AV port 2 ctrl `On` stays 0 in emulation (live: 1); nothing seems to need it.
-- The stock MCU in emulation gets the module's `play` status but doesn't switch to Wi-Fi (on the unit it does).
 - Bridged networking (or mDNS out of the emulator), so a real Mac / iPhone / snapserver can reach the emulated
   module; listening to the emulated DSP output live.
 
 ## Tooling and project
-- **`zd1 rollback` (and the page's Roll back) leaves our partitions behind**: the slots and `/data`, the Wi-Fi key
-  among it. Erase them first from the rescue, as the factory procedure does by hand
-  (`docs/recovery/factory-reset.md`, As from the factory); and a host link request that erases our EEPROM block.
 - **Stereo, level-calibrated probe**: `usprobe` uses the MacBook's single mic and can't run while other audio plays.
 - **`musictest.py sync`'s network-timeline figure** is off by the same ~0.5 s for both devices since senders may stream
   4 MB ahead (its reference assumes the first frame sent is the track's start).
-- Ideas: `zemu run`'s steps against the real speaker (host link + usprobe + module ping, with an amp-time budget); a
+- Ideas: `zemu run`'s steps against the real speaker (usprobe + module ping, with an amp-time budget); a
   "porting to your CR870 device" page.

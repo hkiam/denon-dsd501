@@ -2,8 +2,8 @@
 """The module OS images (our userspace on Nokia's 2.6.24 kernel) from module/os/os.toml and the compiled parts. Nothing
 here touches hardware.
 
-    nix build -o emu/img/os .#os-image          the images (nix/os-image.nix runs `assemble.py assemble` on
-                                                `nix build .#module-os-parts` and the Nokia kernel and modules in
+    nix build -o emu/img/os .#os-image-denon    the images (nix/os-image.nix runs `assemble.py assemble` on
+                                                the denon module-os-parts and the Nokia kernel and modules in
                                                 blobs/); `zemu run` builds them when it needs them
     python3 module/os/assemble.py mini TAG      the minimal test image printing TAG: emu/img/mini-TAG.bin
 
@@ -20,8 +20,6 @@ The images (emu/img/os/; docs/module/storage.md):
                             relay, BL2): the stub asks the MCU for a slot; with no slot that gets ready the system runs
                             from RAM, and with the slots empty (a first install) copies itself into one
                             (zd1-slot install-self)
-    os-zd1l.bcd             the same for the Zeppelin Air with Lightning (its HWID and CnE, no resources): the module
-                            part of its B&W .fw for BL2's web updater (`nix build .#zd1l-fw`)
     payload_debug.bin, os-debug.bcd   os.bcd with the debug services on by default (os.toml [image.debug])
     nand_os.bin             the emulator's test unit with os.bcd installed, slots empty (`zemu run os --nand --mcu`:
                             no boot image recorded in the run's EEPROM, so the rescue installs itself into slot A)
@@ -124,12 +122,11 @@ def link_programs(root, target, names):
         os.symlink(target, os.path.join(root, "bin", b))
 
 
-def make_system(cfg, parts, root, version, built, mcu_app, denon, debug=False):
+def make_system(cfg, parts, root, version, built, denon, debug=False):
     """A system slot's tree, the whole root the kernel mounts (read-only): busybox, the full zd1 (/usr/bin/zd1: the
     core programs and the rest, a link each; /sbin/init), /etc, the kernel modules (Nokia's, our cfg80211 and
-    mac80211) and Nokia's Wi-Fi firmware, wpa_supplicant, ALSA's configuration and tools, the MCU's app of the same
-    release (/usr/lib/zd1/mcu/zd1.dmb: the MCU follows its OS, docs/protocol/net.md); mount points for what init mounts
-    (/dev, /run, /tmp, /var: tmpfs; /data its partition). `debug`: zd1's debug build, with its programs' links.
+    mac80211) and Nokia's Wi-Fi firmware, wpa_supplicant, ALSA's configuration and tools; mount points for what init
+    mounts (/dev, /run, /tmp, /var: tmpfs; /data its partition). `debug`: zd1's debug build, with its programs' links.
     `denon`: the Denon DSD-501's audio port (denon_av)."""
     v, a = cfg["vendor"], cfg["apps"]
     vroot = os.path.join(REPO, v["root"])
@@ -205,9 +202,6 @@ def make_system(cfg, parts, root, version, built, mcu_app, denon, debug=False):
         for f in cfg["bluetooth"]["firmware"]:  # the names btd asks for have no .bin
             shutil.copyfile(os.path.join(REPO, f), os.path.join(rtl, os.path.basename(f).removesuffix(".bin")))
         os.symlink("/run/shadow", os.path.join(root, "etc/shadow"))  # init writes it: the speaker's password
-    if mcu_app:
-        os.makedirs(os.path.join(usr, "lib/zd1/mcu"), exist_ok=True)
-        shutil.copyfile(mcu_app, os.path.join(usr, "lib/zd1/mcu/zd1.dmb"))
     for f in ("os-release", "resolv.conf"):  # written at run time: / is read-only
         os.symlink("/run/" + f, os.path.join(root, "etc", f))
 
@@ -247,7 +241,7 @@ def payload(cfg, parts, initrd, out, cmdline_extra="", how="slots", system=None)
     isn't in it: it is the release's system (the rescue), new in every release, and a rescue older than the slots is
     still the way back (it runs, plays and takes updates); it is renewed whenever the stub or the kernel are.
     Then `zd1.image=ID`, the whole image's identity (the same with the initramfs): the stub tells it to our MCU, which
-    keeps the last one and starts a new image's rescue to install itself into a slot (mcu/src/modboot.c).
+    keeps the last one and starts a new image's rescue to install itself into a slot.
     Then `zd1.system=SHA:LENGTH`, the release's system.cpio.gz (SHA-256, 12 hex digits): the rescue stamps the slot
     it copies itself into as an update of that image would be ("VERSION SHA LENGTH", zd1-slot), so a slot holds
     this system only if it holds these bytes, whatever the version is called (two builds of a commit differ)."""
@@ -268,9 +262,9 @@ def payload(cfg, parts, initrd, out, cmdline_extra="", how="slots", system=None)
     sh(PY + [os.path.join(HERE, "mkpayload.py")] + files + [out] + args + ["--cmdline", cmdline])
 
 
-# The models' .bcd parts besides the payload (blobs/README.md): HWID and factory CnE. B&W's preloader is common; the
+# The model's .bcd parts besides the payload (blobs/README.md): HWID and factory CnE. B&W's preloader is common; the
 # resources (the stock app's web UI, which our OS doesn't read) are left empty: BL2 writes the partition empty.
-MODELS = {"zd1": 0xBD, "zd1l": 0xBE}
+MODELS = {"zd1": 0xBD}
 
 
 def bcd_image(payload_bin, out, model, built):
@@ -296,12 +290,12 @@ def install(base_nand, image, out):
     open(out, "wb").write(nand)
 
 
-def assemble(cfg, parts, out, version, built, base_nand, mcu_app, denon):
+def assemble(cfg, parts, out, version, built, base_nand, denon):
     """Every image of os.toml into `out` (the nix build runs this)."""
     os.makedirs(out, exist_ok=True)
     log("system")
     sysroot = os.path.join(out, ".system")
-    make_system(cfg, parts, sysroot, version, built, mcu_app, denon)
+    make_system(cfg, parts, sysroot, version, built, denon)
     cpio(sysroot, out, "system", slot=True)
     # the same system as the app partition's initramfs (gzip'd: it goes to the stub's default destination), its init
     # as /init: what runs when no slot does, on both models
@@ -320,10 +314,9 @@ def assemble(cfg, parts, out, version, built, base_nand, mcu_app, denon):
         initrd, system = os.path.join(out, "initramfs-full.cpio.gz"), os.path.join(out, "system.cpio.gz")
         payload(cfg, parts, initrd, p, cmdline, system=system)
         bcd_image(p, os.path.join(out, "os%s.bcd" % suffix), "zd1", built)
-    bcd_image(os.path.join(out, "payload.bin"), os.path.join(out, "os-zd1l.bcd"), "zd1l", built)
     install(base_nand, os.path.join(out, "os.bcd"), os.path.join(out, "nand_os.bin"))
     log("system-debug")
-    make_system(cfg, parts, sysroot, version, built, mcu_app, denon, debug=True)
+    make_system(cfg, parts, sysroot, version, built, denon, debug=True)
     cpio(sysroot, out, "system-debug", slot=True)
     # the emulator's dev boot: the debug system as one plain initramfs loaded straight into SDRAM, its init as /init
     log("initramfs-dev")
@@ -370,12 +363,11 @@ def main():
     ap.add_argument("--version", help="assemble: the version in /etc/os-release")
     ap.add_argument("--built", default="", help="assemble: the build date in /etc/os-release")
     ap.add_argument("--out", help="assemble: where the images go")
-    ap.add_argument("--mcu-app", help="assemble: the MCU's app of the same release (zd1.dmb), carried by the system")
     ap.add_argument("--denon", action="store_true", help="assemble: for the Denon DSD-501 (its audio port)")
     a = ap.parse_args()
     cfg = tomllib.load(open(os.path.join(HERE, "os.toml"), "rb"))
     if a.cmd[:1] == ["assemble"]:
-        assemble(cfg, a.parts, a.out, a.version, a.built, a.base_nand, a.mcu_app, a.denon)
+        assemble(cfg, a.parts, a.out, a.version, a.built, a.base_nand, a.denon)
     elif a.cmd[:1] == ["mini"] and len(a.cmd) == 2:
         log(os.path.relpath(mini(a.cmd[1]), REPO))
     else:

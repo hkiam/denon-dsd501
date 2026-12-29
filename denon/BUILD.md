@@ -20,7 +20,7 @@ python3 -I denon/tools/mkbcd_denon.py emu/img/denon-new/payload.bin emu/img/deno
 python3 tools/zeppelin bcd emu/img/denon-new/denon_os.bcd      # hcrc_ok und alle drei Sektionen ok
 ```
 
-> **Nur `denon_os.bcd` gehört auf den Denon.** `os.bcd`, `os-debug.bcd` und `os-zd1l.bcd` aus demselben Bau tragen den
+> **Nur `denon_os.bcd` gehört auf den Denon.** `os.bcd` und `os-debug.bcd` aus demselben Bau tragen den
 > Preloader und die Konfiguration von B&W.
 
 `mkbcd_denon.py` übernimmt CnE und Ressourcen unverändert aus dem NAND-Dump (`../backup/firmware`). Die Datei enthält

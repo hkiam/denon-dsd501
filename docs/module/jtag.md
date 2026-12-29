@@ -22,7 +22,7 @@ one.
   commands so an error still resumes: `-c 'halt 2000' -c 'catch { ... }' -c resume -c shutdown`.
 - **Don't halt during boot.** A halt in the boot ROM (OpenOCD reads its cpsr as 0) and a resume, or hardware
   breakpoints left armed across a chip reset (`reboot`), sent the core into BL1's undefined-instruction stub
-  (0x00403624, `b .`) [HW 2026-10-25]; only a module power cycle (`mod off`, `mod power`) got it out. What the chip
+  (0x00403624, `b .`) [HW 2026-10-25]; only a module power cycle got it out. What the chip
   holds there is its reset state: GPIO A 0x000FFFFF, B 0, the pad matrix 0 but for +0x20 = 0x900 and +0x28 = 1.
 - **The kernel log from RAM**: `python3 -I tools/zeppelin/jtag/kmsg.py [--openocd PATH] --pc` halts the core for a
   second, dumps the 64 KB ring buffer through the kernel's mapping and prints it (`--pc`: where the core was). The
@@ -30,12 +30,12 @@ one.
   0xc02e4134; the kernel's kallsyms have no static variables). Our init scripts and `zd1-linkd` mirror
   their messages into `/dev/kmsg`, so this is the whole boot story.
 - **BL2 without the MCU**: write the mailbox words `{0xDEADBEEF, 0, 0x21524110}` to 0xB1005000, then a reset pulse
-  on PA17 from the MCU [HW]. With `zd1 poke -w 0xFFFF1058 00020000`, then `poke -w 0xFFFF1054 00020000` (GPIO
-  port A's OVRC / OVRS) is the untried way; `mod hold` power-cycles, which clears the mailbox. Not a power cycle: that clears the mailbox.
+  on PA17 from the MCU [HW]. Pulsing PA17 by hand — GPIO port A's OVRC (0xFFFF1058) = 0x00020000, then OVRS
+  (0xFFFF1054) = 0x00020000 — is the untried way; a power cycle clears the mailbox, so reset without one.
 - A full RAM dump (`dump_image file 0xc0000000 0x1f00000`) runs at ~10-20 KB/s through this J-Link: 30-50 min.
 
-Power the module for a session with `zd1 module hold`: power, 1.2 s, reset release, and nothing else (no SPI, no
-time-out; `mod off` ends it). Our firmware's own bring-up (`mod start`, at every MCU boot) powers the module off after
+To power the module for a session, hold it powered: power, 1.2 s, reset release, and nothing else (no SPI, no
+time-out). Our firmware's own bring-up, at every MCU boot, powers the module off after
 180 s without READY, and power-cycles a system slot that isn't ready in 90 s: hold the module for anything longer.
 
 ## The register-diff method

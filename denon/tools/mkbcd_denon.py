@@ -45,7 +45,8 @@ CNE_DUMP = os.path.join(DUMP, "fw-cne-0x040000.bin")
 RES_DUMP = os.path.join(DUMP, "fw-resources-0xc40000.bin")
 STOCK_BCD = os.path.join(DUMP, "denon-dsd501-stock.bcd")
 RES_SIZES = (0xD528, 0x30D660, 0x3DE8)  # the resource partition's three containers (its entry table)
-PRELOADER = os.path.join(HERE, "..", "blobs", "denon_preloader.bin")  # committed board stage-1
+# board stage-1 from the device dump; not in the repo, fetch it yourself (denon/blobs/README.md)
+PRELOADER = os.path.join(HERE, "..", "blobs", "denon_preloader.bin")
 
 
 def denon_app_parts(path):
@@ -94,7 +95,7 @@ def selftest():
     orig = open(APP_DUMP, "rb").read()
     ident = app[: len(orig)] == orig[: len(app)]
     print("app section byte-identical to the dump:", ident)
-    # 4) the whole stock .bcd, with the committed preloader, against the independent builder's
+    # 4) the whole stock .bcd, with the device preloader, against the independent builder's
     whole = build_denon(stage2, *dump_parts()) == open(STOCK_BCD, "rb").read()
     print("stock .bcd byte-identical:", whole)
     ok = ok_chk and ok_crc and ident and whole

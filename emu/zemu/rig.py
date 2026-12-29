@@ -3,7 +3,7 @@
   * one Renode process per session, driven over its console (stdin/stdout); nothing shared between sessions;
   * every length and timeout (waits, sleeps) is VIRTUAL time: host load does not change what the guest sees, and
     idle time costs nothing;
-  * with the main board, both machines are one emulation on one clock (the J2 link is a cross-machine event).
+  * with the stock-PIC stand-in on J2 (denon.repl), the PIC and the module are one emulation on one clock.
 
 Normally used through `zemu run` (cli.py). From Python:
 
@@ -29,16 +29,6 @@ from .paths import REPO
 
 RENODE_DIR = os.path.join(REPO, "emu", "renode")
 MODELS = [
-    "avr32/Avr32Memory.cs",
-    "avr32/Avr32Decoder.g.cs",
-    "avr32/Avr32.cs",
-    "avr32/UC3Common.cs",
-    "avr32/UC3Core.cs",
-    "avr32/UC3Io.cs",
-    "avr32/UC3Buses.cs",
-    "avr32/UC3Usb.cs",
-    "avr32/UC3Audio.cs",
-    "zd1/ZD1Board.cs",
     "cr870/CR870.cs",
     "cr870/CR870Warp.cs",
     "cr870/CR870Sol.cs",
@@ -51,8 +41,8 @@ MODELS = [
 STOCK_APP_PATCH = "0x6022d8d0=0xe3a00001,0x6022d8d4=0xe12fff1e"
 # the stock app's microsecond busy-wait (FUN_60179820: `while(T(0x230) - r4 < r0)`): sleep instead (core DelayLoops)
 STOCK_DELAY_LOOPS = "0x60179848:4:0"
-# --keep: the module console, the MCU console, the MCU's USB (zd1: ZD1DFU_EMU=127.0.0.1:4620)
-KEEP_MODCON, KEEP_USB = 4555, 4620
+# --keep: the module console on 127.0.0.1:4555
+KEEP_MODCON = 4555
 KEEP_FWD = [(8080, 80), (2323, 23), (2324, 2323)]
 BIND = os.environ.get("ZEMU_BIND", "127.0.0.1")
 CHUNK = 0.05  # virtual seconds per RunFor while waiting for output
@@ -60,10 +50,8 @@ WALL_LIMIT = 1800  # one RunFor that takes longer than this (host seconds) is a 
 
 STREAMS = {
     "console": "module_uart1.log",
-    "mcu": "mcu_log.txt",
     "log": "module.log",
     "trace": "module.trace",
-    "mcu-trace": "mcu_trace.txt",
     "host": "host.log",
     "net": "net.log",
     "uart0": "module_uart0.log",
@@ -99,29 +87,6 @@ def models_file():
     return out
 
 
-def gate_open(eeprom):
-    """Our MCU firmware's settings block in the run's EEPROM copy (mcu/src/settings.c: 0x80, [Z][D][ver][vol][bass][src]
-    [flags][crc8]) with the host link's gate open for good: nobody presses ON/OFF on an emulated speaker."""
-
-    def crc8(b):
-        c = 0xFF
-        for x in b:
-            c ^= x
-            for _ in range(8):
-                c = ((c << 1) ^ 0x31 if c & 0x80 else c << 1) & 0xFF
-        return c
-
-    with open(eeprom, "r+b") as f:
-        f.seek(0x80)
-        b = bytearray(f.read(8))
-        if not (b[:3] == b"ZD\x01" and b[7] == crc8(b[:7]) and b[3] <= 71 and b[4] <= 4):
-            b = bytearray(b"ZD\x01" + bytes([30, 0, 0, 0, 0]))  # the firmware's defaults
-        b[6] |= 0x01  # SETTINGS_GATE_OPEN
-        b[7] = crc8(b[:7])
-        f.seek(0x80)
-        f.write(b)
-
-
 def models_dll():
     """The models precompiled: Renode loads assemblies next to its executable at start, so a DLL there saves the
     ~1.4 s compile of every session. Built once per models_file() hash (one Renode run that includes the .cs, then
@@ -152,7 +117,7 @@ def models_dll():
         try:
             r.cmd("include @%s" % cs, timeout=300)
             built = [f for f in glob.glob(os.path.join(tempfile.gettempdir(), "renode-%d" % r.p.pid, "*.dll"))]
-            built = [f for f in built if b"AVR32UC" in open(f, "rb").read()]
+            built = [f for f in built if b"CR870" in open(f, "rb").read()]
             if len(built) != 1:
                 log("  (renode: compiled models not found in its temp dir; compiling per session)")
                 return None
@@ -345,18 +310,17 @@ class StepFailed(Exception):
 
 
 class Session:
-    """The boards from power-up. cfg: {module: {nand, stage2, stock, bl1_real, trace, wav, patch, fwd, gdb} | None,
-    mcu: {flash} | None, keep, quiet, quantum_us, renode_cmds}. Working copies of the images and every log go to
-    rundir; the NAND, MCU flash and user page are saved back there at the end."""
+    """The module from power-up. cfg: {module: {nand, stage2, stock, bl1_real, trace, wav, patch, fwd, gdb} | None,
+    denon_pic, keep, quiet, quantum_us, renode_cmds}. Working copies of the images and every log go to rundir; the
+    NAND is saved back there at the end."""
 
     def __init__(self, cfg, rundir):
         self.cfg, self.dir = cfg, os.path.abspath(rundir)
-        self.mod, self.mcu = cfg.get("module"), cfg.get("mcu")
+        self.mod = cfg.get("module")
         self.denon_pic = cfg.get("denon_pic")
         os.makedirs(self.dir, exist_ok=True)
-        self.env = {}  # for host commands (ZD1DFU_EMU, ZD1_MODCON_EMU)
+        self.env = {}  # for host commands (ZD1_MODCON_EMU)
         self.side = []  # background host commands
-        self.hold_rx = None  # --hold-when: ON/OFF held each time this shows up in a host command's output
         self.mark = {}  # stream -> offset where the current step's output starts
         self.echoed = {}
         self.part = {}
@@ -367,8 +331,6 @@ class Session:
         return os.path.join(self.dir, name)
 
     def stream_file(self, stream):
-        if stream == "console" and not self.mod:
-            stream = "mcu"
         return self.path(STREAMS[stream])
 
     def text(self, stream):
@@ -377,24 +339,16 @@ class Session:
         except OSError:
             return ""
 
-    # ---- the machines ----------------------------------------------------------------------------------------
+    # ---- the machine -----------------------------------------------------------------------------------------
     def start(self):
-        for f, src in (
-            ("nand.bin", (self.mod or {}).get("nand")),
-            ("mcu_flash.bin", (self.mcu or {}).get("flash")),
-            ("user_page.bin", (self.mcu or {}).get("user_page")),
-            ("eeprom.bin", (self.mcu or {}).get("eeprom")),
-        ):
-            if src:
-                fast_copy(src, self.path(f))
-                if f == "nand.bin":  # the spare areas (CR870_NAND), when the image has them
-                    if os.path.exists(src + ".oob"):
-                        fast_copy(src + ".oob", self.path(f + ".oob"))
-                    elif os.path.exists(self.path(f + ".oob")):
-                        os.remove(self.path(f + ".oob"))
-        if (self.mcu or {}).get("gate_open"):
-            gate_open(self.path("eeprom.bin"))
-        keep = {"nand.bin", "nand.bin.oob", "mcu_flash.bin", "user_page.bin", "eeprom.bin"}
+        src = (self.mod or {}).get("nand")
+        if src:
+            fast_copy(src, self.path("nand.bin"))
+            if os.path.exists(src + ".oob"):  # the spare areas (CR870_NAND), when the image has them
+                fast_copy(src + ".oob", self.path("nand.bin.oob"))
+            elif os.path.exists(self.path("nand.bin.oob")):
+                os.remove(self.path("nand.bin.oob"))
+        keep = {"nand.bin", "nand.bin.oob"}
         for f in os.listdir(self.dir):  # the last session's logs and traces
             if f not in keep and os.path.isfile(self.path(f)):
                 os.remove(self.path(f))
@@ -404,8 +358,6 @@ class Session:
             r.cmd("include @%s" % models_file(), timeout=300)
         if self.mod:
             self.setup_module(r)
-        if self.mcu:
-            self.setup_mcu(r)
         r.cmd("emulation SetAdvanceImmediately true")
         # one thread for all machines: bit-for-bit repeatable (with a thread per machine linked runs diverge)
         r.cmd("emulation SetGlobalSerialExecution true")
@@ -413,17 +365,14 @@ class Session:
             m, _, c = c.partition(":")
             r.on(m)
             r.cmd(c)
-        # linked: 200 us (the B&W bootloader's register reads need the J2 round trip, 2 quanta, well under 1 ms);
-        # one machine: 1 ms (each quantum costs a time-source hand-off; events still land on time inside it)
-        q = self.cfg.get("quantum_us") or (200 if self.mod and (self.mcu or self.denon_pic) else 1000)
+        # with the PIC stand-in on J2: 200 us (its register reads need the J2 round trip, 2 quanta, well under 1 ms);
+        # module alone: 1 ms (each quantum costs a time-source hand-off; events still land on time inside it)
+        q = self.cfg.get("quantum_us") or (200 if self.mod and self.denon_pic else 1000)
         r.cmd('emulation SetGlobalQuantum "%s"' % (q / 1e6))
         if self.mod:
             r.on("cr870")
-            if not self.mcu:
-                r.cmd("core PowerGated false")  # nobody drives the J2 power pin
-                r.cmd("core PowerOnAtStart")
-            else:
-                r.cmd("cpu IsHalted true")  # unpowered until the MCU drives PA04 (like the unit)
+            r.cmd("core PowerGated false")  # nothing drives the J2 power pin from the module side
+            r.cmd("core PowerOnAtStart")
         self.vt = 0.0
         self.t0 = time.time()
 
@@ -436,15 +385,14 @@ class Session:
             % os.path.join(
                 RENODE_DIR,
                 "platforms",
-                "denon.repl" if self.denon_pic else ("cr870.repl" if self.mcu else "cr870-alone.repl"),
+                "denon.repl" if self.denon_pic else "cr870-alone.repl",
             )
         )
         open(self.path("module.log"), "a").close()
         r.cmd("core LogFile @%s" % self.path("module.log"))
         r.cmd("uart1 CreateFileBackend @%s true" % self.path(STREAMS["console"]))
-        # UART1 (the module console) is wired to the MCU's USART1 on the unit: a hub joins it to the MCU; a socket
-        # too (a terminal connects to the UART, not to the hub), a tap on the module's UART: host commands get it as
-        # ZD1_MODCON_EMU (`zd1 update --uart`, the module alone)
+        # UART1 (the module console): a hub with a socket terminal on it (a terminal connects to the UART), a tap on
+        # the module's UART: host commands get it as ZD1_MODCON_EMU (`zd1 update --uart`, the module alone)
         r.cmd('emulation CreateUARTHub "modcon"')
         r.cmd("connector Connect uart1 modcon")
         port = KEEP_MODCON if self.cfg.get("keep") else free_port()
@@ -475,7 +423,7 @@ class Session:
         if self.denon_pic:
             r.cmd("spis.denonpic LogFile @%s" % self.path(STREAMS["host"]))
             r.cmd("spis.denonpic Start")
-        elif not self.mcu:
+        else:
             r.cmd("spis.testhost LogFile @%s" % self.path(STREAMS["host"]))
         open(self.path("net.log"), "a").close()
         r.cmd("usernet LogFile @%s" % self.path("net.log"))
@@ -486,38 +434,14 @@ class Session:
         if m.get("gdb"):
             r.cmd("machine StartGdbServer %d" % m["gdb"])
 
-    def setup_mcu(self, r):
-        r.cmd('mach create "zd1"')
-        r.cur = "zd1"
-        r.cmd(
-            "machine LoadPlatformDescription @%s"
-            % os.path.join(RENODE_DIR, "platforms", "zd1-cr870.repl" if self.mod else "zd1-standin.repl")
-        )
-        r.cmd("pm TraceFile @%s" % self.path(STREAMS["mcu-trace"]))
-        r.cmd("pm TraceMaxLines 200000")
-        r.cmd("usart0 CreateFileBackend @%s true" % self.path(STREAMS["mcu"]))
-        if self.mod:  # USART1 = the module console (setup_module's hub)
-            r.cmd("connector Connect usart1 modcon")
-            r.cmd("modcon Start")
-        r.cmd("flash Load @%s" % self.path("mcu_flash.bin"))
-        r.cmd("userpage Load @%s" % self.path("user_page.bin"))
-        r.cmd("twi.eeprom File @%s" % self.path("eeprom.bin"))
-        port = KEEP_USB if self.cfg.get("keep") else free_port()
-        r.cmd("usbb Port %d" % port)
-        self.env["ZD1DFU_EMU"] = "127.0.0.1:%d" % port
-
     def real_bl1(self):
-        """The re-runnable real BL1, blobs/zd1/module/bl1.run (blobs/README.md, re/netmodule/bl1/README.md)."""
+        """The re-runnable real BL1, blobs/zd1/module/bl1.run (blobs/README.md)."""
         return os.path.join(REPO, "blobs", "zd1", "module", "bl1.run")
 
     def close(self):
         r = self.r
         try:
             if r and r.p.poll() is None:
-                if self.mcu:
-                    r.on("zd1")
-                    r.cmd("flash Save @%s" % self.path("mcu_flash.bin"))
-                    r.cmd("userpage Save @%s" % self.path("user_page.bin"))
                 if self.mod:
                     r.on("cr870")
                     r.cmd("nand Save @%s" % self.path("nand.bin"))
@@ -538,27 +462,24 @@ class Session:
 
     # ---- output ----------------------------------------------------------------------------------------------
     def pump(self):
-        """Echo new console output (module, and the MCU's as `[mcu] ...`) unless quiet."""
+        """Echo new module console output unless quiet."""
         if self.cfg.get("quiet"):
             return
-        for stream, prefix in (("console", ""), ("mcu", "[mcu] ")) if self.mod else (("console", "[mcu] "),):
-            if stream == "mcu" and not self.mcu:
-                continue
-            f = self.stream_file(stream)
-            try:
-                with open(f, "rb") as fh:
-                    fh.seek(self.echoed.get(f, 0))
-                    new = fh.read()
-            except OSError:
-                continue
-            if not new:
-                continue
-            self.echoed[f] = self.echoed.get(f, 0) + len(new)
-            text = self.part.get(f, "") + new.decode("latin-1").replace("\r\n", "\n").replace("\r", "\n")
-            *lines, self.part[f] = text.split("\n")
-            for line in lines:
-                sys.stdout.write(prefix + line + "\n")
-            sys.stdout.flush()
+        f = self.stream_file("console")
+        try:
+            with open(f, "rb") as fh:
+                fh.seek(self.echoed.get(f, 0))
+                new = fh.read()
+        except OSError:
+            return
+        if not new:
+            return
+        self.echoed[f] = self.echoed.get(f, 0) + len(new)
+        text = self.part.get(f, "") + new.decode("latin-1").replace("\r\n", "\n").replace("\r", "\n")
+        *lines, self.part[f] = text.split("\n")
+        for line in lines:
+            sys.stdout.write(line + "\n")
+        sys.stdout.flush()
 
     def run_for(self, secs):
         self.r.run_for(secs)
@@ -592,24 +513,6 @@ class Session:
         self.begin()
         self.run_for(secs)
 
-    def press(self, secs, hold_ms=200):
-        """ON/OFF on the speaker, pressed `secs` (virtual) from now and held `hold_ms`: a person at the speaker while a
-        later step waits for the press (pairing over the network, docs/protocol/net.md). Returns at once."""
-        if not self.mcu:
-            raise StepFailed("--press: the main board isn't in this run (--mcu)")
-        t = int((self.r.vtime() + secs) * 1000)
-        self.r.on("zd1")
-        self.r.cmd('board Pins "%d:PA08=0,%d:PA08=1"' % (t, t + hold_ms))
-
-    def confirm(self, secs, hold_ms=5500):
-        """ON/OFF held on the speaker from `secs` (virtual) from now: the confirmation a later step
-        waits for (pairing over the network, an MCU update from the module; mcu/src/inputs.h). Returns at once."""
-        if not self.mcu:
-            raise StepFailed("--confirm: the main board isn't in this run (--mcu)")
-        t = int((self.r.vtime() + secs) * 1000)
-        self.r.on("zd1")
-        self.r.cmd('board Pins "%d:PA08=0,%d:PA08=1"' % (t, t + hold_ms))
-
     def send(self, text, cr=True):
         """Type into the module console (a shell, KnOS, the BL1/BL2 menus); `\\xNN` escapes reach the guest raw."""
         self.begin()
@@ -640,8 +543,8 @@ class Session:
         return self.text("host")[self.mark["host"] :]
 
     def host(self, command, timeout=600, background=False):
-        """A command on the host while the boards run (as fast as they go): zd1 over the emulated USB
-        (ZD1DFU_EMU is set), tools against forwarded ports. The exit code."""
+        """A command on the host while the module runs (as fast as it goes): tools against its forwarded ports. The
+        exit code."""
         self.begin()
         env = dict(os.environ, PYTHONUNBUFFERED="1", RUN=self.dir, **self.env)
         if background:
@@ -657,7 +560,7 @@ class Session:
             f.flush()
             self.r.cmd("start")
             t0 = self.r.vtime()
-            at, held, end, rc = f.tell(), 0, time.time() + timeout, None
+            end, rc = time.time() + timeout, None
             # its own process group: the shell and what it started end together (a timeout, or this run stopped)
             proc = subprocess.Popen(
                 command, shell=True, cwd=REPO, env=env, stdout=f, stderr=subprocess.STDOUT, start_new_session=True
@@ -669,14 +572,6 @@ class Session:
                     except subprocess.TimeoutExpired:
                         if time.time() > end:
                             rc = "timeout"
-                        elif self.hold_rx and self.mcu:
-                            # a person at the speaker: ON/OFF held when the command says the speaker asks for it
-                            with open(self.path(STREAMS["host"]), "rb") as g:
-                                g.seek(at)
-                                asked = len(re.findall(self.hold_rx, g.read().decode("latin-1")))
-                            if asked > held:
-                                held = asked
-                                self.confirm(1.5)
             finally:
                 if proc.poll() is None:
                     try:
@@ -691,15 +586,12 @@ class Session:
         return rc
 
     def hold(self):
-        """--keep: the boards go on in real time until Ctrl-C."""
+        """--keep: the module goes on in real time until Ctrl-C."""
         socks = []
         if self.mod:
             socks.append("module console nc 127.0.0.1:%d" % KEEP_MODCON)
-        if self.mcu:
-            socks.append("MCU USB ZD1DFU_EMU=127.0.0.1:%d" % KEEP_USB)
-        if self.mod:
             socks.append("forwards " + ", ".join("%d->%d" % hg for hg in self.fwd))
-        log("== boards up (real time): %s. Ctrl-C ends" % "; ".join(socks))
+        log("== module up (real time): %s. Ctrl-C ends" % "; ".join(socks))
         self.r.cmd("emulation SetAdvanceImmediately false")
         t0 = self.r.vtime()
         self.r.cmd("start")

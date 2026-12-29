@@ -46,7 +46,7 @@ ground [INF for the count].
 | LRCK / MCLK / BCLK | — | 93 / 86 / 90 → DSP (and codec) | 512·fs MCLK, left-justified, 24-bit, 44.1 kHz [HW] |
 
 The stock MCU firmware has a factory protocol on USART1 and opens it only when factory mode starts
-(`docs/mcu/stock-firmware.md`) [RE]. How the factory shared that line with the module's console is unknown.
+[RE]. How the factory shared that line with the module's console is unknown.
 
 Not connected to the MCU: module UART0 (33/31, iPod iAP on other products), JTAG (22/24/26/28: the carrier's test
 pads), USB host (55/57) [RE: no MCU code uses them]. The Ethernet PHY's reset is module GPIO-12 (J2 72) [HW].

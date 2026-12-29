@@ -24,7 +24,7 @@ erster Start am Gerät: Das System startet, der PIC nimmt ready an, LAN und die 
 3. Die Benutzereinstellungen sichern: BL2 löscht sie bei jedem Update.
 4. `denon_os.bcd` nach `zd1-upstream/denon/BUILD.md` bauen und prüfen.
 
-> **Nur `denon_os.bcd` flashen.** `os.bcd`, `os-debug.bcd` und `os-zd1l.bcd` aus demselben Bau tragen den Preloader und
+> **Nur `denon_os.bcd` flashen.** `os.bcd` und `os-debug.bcd` aus demselben Bau tragen den Preloader und
 > die Konfiguration des B&W Zeppelin. Auch ältere `denon_os.bcd` nicht verwenden: Vor dem 2026-12-28
 > fehlten Teile (Modell 0x69, leere CnE und Ressourcen), der Ton lief im Format des Zeppelin, und die Request-Leitung
 > wurde nicht aktiv auf Low gezogen (der PIC hätte endlos warten können).

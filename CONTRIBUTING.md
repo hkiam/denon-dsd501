@@ -6,13 +6,9 @@ project is and how to install it: `README.md`. The documentation, with the evide
 agents: `AGENTS.md`.
 
 ## Ground rules
-- **The way back stays.** The MCU bootloader (ZD1 0x80000000-0x80003FFF, ZD1L 0x80000000-0x80007FFF), the module's BL1 (NAND block 0) and BL2
+- **The way back stays.** The module's BL1 (NAND block 0) and BL2
   (0xA0000-0x1FFFFF) are how any unit recovers. The tools refuse to write them (BL2 only with an explicit flag);
-  don't. Know the way back before you touch a unit: a DFU backup of the MCU (`zd1 dfu backup`, `mcu/flash.sh` takes
-  one; a ZD1L: B&W's `.fw` through its BL2), and `zd1 module esc` or JTAG for the module.
-- **Short amp tests.** The amp's power supply is the fragile part of a Zeppelin Air. Keep sound through the amp to
-  a listening or probe test: no soak tests. `zd1 amp deny` locks the amp (at boot too) when heat or faults look
-  wrong.
+  don't. Know the way back before you touch a unit: the module's BL1 menu into BL2 (over the serial console) or JTAG.
 - **Per-unit data stays out of git**: MACs, Wi-Fi settings, NAND/SRAM/EEPROM dumps, logs that print the module's
   saved settings. They go in `units/<unit>/` (gitignored). `nix flake check` fails on a tracked file with a MAC
   other than the test MAC `EC:66:D1:00:00:42` (or a `02:…` one), a BSSID, a unit directory's path, a home LAN
@@ -30,16 +26,13 @@ agents: `AGENTS.md`.
 
 | Path | What |
 |---|---|
-| `mcu/` | our MCU firmware (ASF; USB composite: audio, HID, the host link with the module's console) and the ZD1's preloader (`mcu/preloader/`: the app from the module): `mcu/README.md`, `docs/mcu/bootloader-hbl.md` |
 | `module/os/` | **the module OS**: our userspace (musl, busybox, Rust apps as one executable, our forks of the receiver libraries: `module/os/forks.md`) on the Nokia kernel; toolchain, build, rootfs |
-| `protocol/` | the MCU's two links as Rust specs: the SPI register protocol to the module, the host protocol over USB or the network; they generate the MCU's C, its tests and the protocol references (`protocol/README.md`) |
-| `module/link/` | the module side of the MCU link (`no_std` Rust library) |
+| `protocol/` | the module's two links as Rust specs: the SPI register protocol to the PIC, the host protocol over USB or the network; they generate the protocol references (`protocol/README.md`) |
+| `module/link/` | the module side of the link (`no_std` Rust library) |
 | `module/boot/` | bare-metal module images: the Linux boot stub, a minimal test image |
 | `module/warp0/`, `module/codecs/` | the Warp0 compute runtime (the DM870's MIPS core running our decoders), the AAC, Vorbis and FLAC decoders |
-| `stock-patch/` | patch the stock MCU firmware: the module's shell on telnet |
-| `emu/` | the emulator, a development and RE aid: the module and the main board in Renode (`emu/renode`), `zemu run` boots and drives an image (`emu/README.md`) |
-| `host/` | the computer's side of the speaker over USB or the network, once (`host/core`): `zd1` (`host/cli`: state, controls, settings, updates of both boards, DFU) and the web page (`host/web`: the same over WebUSB; `docs/web.md`) |
-| `tools/` | Python tools behind one command, `python3 tools/zeppelin --help`: the web page's server (`web`), KnOS shell/NAND, image formats, recovery, JTAG, Warp probes, lab probes |
+| `emu/` | the emulator, a development and RE aid: the module (and the Denon PIC) in Renode (`emu/renode`), `zemu run` boots and drives an image (`emu/README.md`) |
+| `tools/` | Python tools behind one command, `python3 tools/zeppelin --help`: KnOS shell/NAND, image formats, recovery, JTAG, Warp probes, lab probes |
 | `blobs/` | the vendor binaries everything needs (bootloaders, stock images, Nokia's kernel and drivers), with provenance (`blobs/README.md`) |
 | `re/` | reverse-engineering material: notes, raw dumps; the decompiler exports are regenerated (`re/README.md`) |
 | `docs/` | the documentation (`docs/README.md`) |
@@ -48,40 +41,34 @@ agents: `AGENTS.md`.
 
 ## Builds
 ```
-nix develop                   # Python with the tool deps, LLVM, host Rust, OpenOCD, zd1 from the checkout
+nix develop                   # Python with the tool deps, LLVM, host Rust, OpenOCD
 python3 tools/zeppelin --help
 python3 emu/zemu setup        # fetches Renode (pinned) into emu/renode/dist
-python3 emu/zemu run --keep   # our module OS in the emulator (nix builds it); nc 127.0.0.1 4555 = its shell
+python3 emu/zemu run os --keep   # our module OS in the emulator (nix builds it); nc 127.0.0.1 4555 = its shell
 ```
 Nix builds everything (`flake.nix`, `nix/default.nix`), every toolchain pinned by `flake.lock`, each piece rebuilt when
 its own inputs change. The module side cross-compiles with nixpkgs' LLVM toolchain (clang, lld, compiler-rt, static
 musl; `nix/armv5-compiler-rt.nix` fixes compiler-rt for the ARMv5TE target) and Rust through crane, and the module's
 image and every part of it (the module rows below, `boot` and `debug-tools` included) are built on Linux: on a Mac,
-`.#os-image` is the aarch64-linux one, so the same source gives the same bytes (a Mac's C compiler builds the codecs
-differently), which the boot image's content IDs rely on (`flake.nix`). The MCU needs Linux too: Microchip's AVR32 toolchain is an x86_64
-Linux binary (LLVM has no AVR32). On a Mac nix hands both to a Linux builder (nix-darwin's `nix.linux-builder` or a
-remote one, aarch64 and x86_64). Nix sees the files git tracks: `git add` a new source file before building.
+`.#os-image-denon` is the aarch64-linux one, so the same source gives the same bytes (a Mac's C compiler builds the codecs
+differently), which the boot image's content IDs rely on (`flake.nix`). On a Mac nix hands it to a Linux builder
+(nix-darwin's `nix.linux-builder` or a remote one, aarch64 and x86_64). Nix sees the files git tracks: `git add` a new
+source file before building.
 
 CI pushes what it builds (x86_64-linux) to a public cache: add it to your nix configuration to skip those builds
 (`extra-substituters = https://pawlowskialex-zd1.cachix.org`, `extra-trusted-public-keys =
 pawlowskialex-zd1.cachix.org-1:fAJlCZ696sXLcIrYO9EZWCVLkw0T90T6gsjUoR6TOv8=`, or `cachix use pawlowskialex-zd1`).
-A pull request's run (`.github/workflows/pr.yml`) builds the images of its head, the Zeppelin Air's and the
-Lightning model's `.fw`, as artifacts kept 30 days, and links them in a comment on the PR: a change can be tried on a
-speaker without building it. The comment also says whether its boot image is the latest release's: a new one is
-rewritten on every speaker that updates (`docs/web.md`, Releases), so it should come only from a change to the stub,
-the kernel or its command line, and a release that brings one says so in its notes.
+A pull request's run (`.github/workflows/pr.yml`) builds the image of its head as artifacts kept 30 days, and links
+them in a comment on the PR: a change can be tried on a speaker without building it. The comment also says whether its
+boot image is the latest release's, so it should come only from a change to the stub, the kernel or its command line,
+and a release that brings one says so in its notes.
 
 | `nix build .#…` | What |
 |---|---|
-| `os-image` | the module OS images: `os.bcd`, `os-zd1l.bcd`, `os-debug.bcd` (each with the system as the rescue), the system images, the emulator's payloads and NAND (`module/os/README.md`) |
-| `mcu`, `mcu-emu` | our MCU firmware (`mcu/Makefile`) with its version stamped in (the app's content: SHA-256's first 12 hex, `-dirty` with uncommitted changes; `mcu/stamp.py`; `mcu-raw` and `mcu-emu-raw` unstamped): `zd1.{bin,hex}` the ZD1's app region from 0x80004000 (the preloader, its record, the app at 0x80008000; `mcu/flash.sh` flashes it), `zd1.dmb` the app for the module to send the MCU's bootloader, `zd1app.bin` the app alone (`docs/mcu/bootloader-hbl.md`); the emulator's build (log and console on USART0 too) |
-| `zd1l-fw` | `zd1l.fw`, both chips of a Zeppelin Air with Lightning in one B&W `.fw` for its BL2 web updater (`os-zd1l.bcd` + `mcu`'s `zd1app.bin`; `docs/mcu/stock-firmware.md`) |
-| `avr32-toolchain` | Microchip's AVR32 GNU toolchain the MCU builds with (below) |
-| `test-unit` | the emulator's factory-fresh unit (MCU flash, EEPROM, NAND) from `blobs/` |
+| `os-image-denon` | the module OS images (`denon_os.bcd` and the debug image), the system images, the emulator's payloads and NAND (`module/os/README.md`) |
+| `test-unit` | the emulator's factory-fresh unit (EEPROM, NAND) from `blobs/` |
 | `module-os-parts`, `busybox` `alsa-lib` `alsa-utils` `wpa_supplicant` `apps` `apps-debug` `boot` `warp0-fw` | what the OS image is made of, together and one by one (`-debug`: the debug system's) |
 | `debug-tools` | tools to copy to the module: the probes in `module/os/debug` |
-| `telnet-hook` | the hook `stock-patch/patch.py` splices into the stock MCU firmware (`stock-patch/build.sh` refreshes the committed one) |
-| `zd1` `web` | the speaker over USB or the network from a terminal (`nix run .#zd1 -- --help`; `nix develop` has `zd1` from the checkout), the web page as a directory (`python3 tools/zeppelin web` serves it) |
 | `airplay2-rs` `llvm` | host tools: the AirPlay test sender (`nix run .#airplay2-rs`), the LLVM the Warp and bare-metal tools use |
 
 A variant through override: `boot.override { tag = "v2"; }` (`module/os/assemble.py mini v2`). All the Rust is one cargo
@@ -91,27 +78,21 @@ share, each named once in `[workspace.dependencies]`. The module's builds are `c
 programs in one executable: `zd1 PROGRAM` runs one) and `cargo boot` (`.cargo/config.toml`), in `nix develop .#cross` (the linker and C
 compiler for the module, alsa-lib and the Warp0 images) and in nix the same way. `nix develop .#re` has Ghidra.
 
-The AVR32 GNU toolchain (Microchip, an x86_64 Linux binary that Microchip no longer serves at a stable URL) comes from
-our copy on archive.org (`avr32-gnu-toolchain-3.4.2-linux-x86_64`, `nix/mcu/avr32-toolchain.nix`).
-
-The loop on a unit: `mcu/flash.sh` (build, the host link's Dfu -> DFU -> a backup -> flash + verify + start),
-`nix build -o emu/img/os .#os-image` then `zd1 update` for the module's system (`zd1 update emu/img/os/os.bcd` for its
-boot image; `zd1 --net HOST update --key KEY` over the network), `zd1 info|diag|log -f` and
-`zd1 console` to see what it does (`AGENTS.md` has the whole table). Commit before a flash: the system's version
-names the commit, and the MCU leaves a `-dirty` build alone when it follows its system.
+The loop on a unit: `nix build -o emu/img/os .#os-image-denon`, then flash the module's image over the serial console
+(`denon/BUILD.md`); `denon/tools/dev.py` swaps a single program in the running RAM system over SSH without a flash
+(`denon/README.md`). Commit before a flash: the system's version names the commit.
 
 ## Formatting and checks
 `nix fmt` formats every language in the repo and runs the linters that work file by file (`nix/treefmt.nix`: rustfmt,
-ruff, clang-format + cppcheck, nixfmt + statix + deadnix, shfmt + shellcheck, biome for the web page, taplo,
+ruff, clang-format + cppcheck, nixfmt + statix + deadnix, shfmt + shellcheck, biome, taplo,
 google-java-format, csharpier), fixing what they can and reporting the rest; their settings are at the top
-(`rustfmt.toml`, `ruff.toml`, `.clang-format`, `biome.json`, `taplo.toml`). The vendored ASF, the decompiler's C in
+(`rustfmt.toml`, `ruff.toml`, `.clang-format`, `biome.json`, `taplo.toml`). The decompiler's C in
 `re/` and the generators' output are left alone. Run it before committing.
 
 `nix flake check` fails on a file `nix fmt` would change, a linter's finding, or a clippy warning in any crate: the
-host's, the web page's, the boot stub's and the module's (`cargo clippy` as each is built). It runs the crates' tests
+host's, the boot stub's and the module's (`cargo clippy` as each is built). It runs the crates' tests
 (the host's, and the module's that build on the host: on Linux all of them) and fails on a stale generated file
-(`zd1-protogen --check`), runs the MCU's protocol C against the Rust's vectors (`mcu/test`, on the host's compiler),
-and runs the privacy check above. A finding that is wrong for a line gets an inline suppression with its reason
+(`zd1-protogen --check`), and runs the privacy check above. A finding that is wrong for a line gets an inline suppression with its reason
 (`// cppcheck-suppress ID ; why`, `# noqa: RULE`, `#[allow(clippy::…)]`).
 
 ## What's not in git

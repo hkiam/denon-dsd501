@@ -45,8 +45,8 @@ what an API on the module will serve.
   being joined, FAILED for the rest. The supplicant runs whenever the radio is on (`wifi.mode` not off and `wlan0`
   there), with no network known too: IDLE then, and it scans when asked (the supplicant reports NETWORK-NOT-FOUND
   after those scans too: without a network IDLE wins, and the host's sentence says "No network known yet" whatever
-  the state [HW 2026-11-03: the first boot after the install said "not in range"]); OFF is no supplicant at all. `zd1
-  wifi` prints it in a line ("Home (WPA2): connected to 02:00:00:00:00:0a at -57 dBm, 192.0.2.177").
+  the state [HW 2026-11-03: the first boot after the install said "not in range"]); OFF is no supplicant at all. The
+  Wi-Fi status reads in a line ("Home (WPA2): connected to 02:00:00:00:00:0a at -57 dBm, 192.0.2.177").
 - **The slots' stamps** (`stamp_a`, `stamp_b`: what each system slot holds, empty for none) are re-read every 5 s by
   a thread of `zd1-linkd` from the records `zd1-slot` keeps (`/data/zd1/stamp.SLOT`: an update, the rescue's
   self-install and `zd1-slot erase` change them), so the page offers "back to slot X" only for a slot with a system.
@@ -57,41 +57,31 @@ what an API on the module will serve.
   them, a `ScanEntry` each (the SSID, the signal in -dBm, what it takes to join: open, a WPA2 key, WPA3-only or
   WEP / enterprise, which this radio can't), the strongest first, one per SSID, hidden ones left out, as many as fit
   a notification (1024 bytes: ~26); each read also starts a new scan, so a fresh radio's first answer is empty and
-  one a few seconds later has the networks (`zd1 wifi --scan` waits and reads again). Without a supplicant:
+  one a few seconds later has the networks (a later read gets them). Without a supplicant:
   `!no Wi-Fi: the radio is off`. **`Networks`** (2): the known networks, a `KnownNetwork` each (the SSID, open or
   WPA2: the key stays on the module), the preferred first. **`Servers`** (3): the snapservers on the speaker's
   networks, a `Snapserver` each (its name, address, port); `zd1-linkd` answers from its last look and starts another in
   a thread (`zd1-mdns`, 1.5 s on each interface with an address), so the first read may be empty; without an address,
   `!no network`. **`Pairings`** (4): the controllers paired with AirPlay, a `Pairing` each (its identifier, admin),
   from `zd1-airplay`'s store. **`Controllers`** (5): the clients paired over the network, a `Controller` each (its
-  key's first 8 hex digits, its name, when; `zd1 paired`).
+  key's first 8 hex digits, its name, when).
 
 Over the network (`docs/protocol/net.md`) a paired client reads and writes the same settings and records, answered by
 our OS itself (`zd1-linkd`, as for the MCU's configuration channel); a network setting changed that way is provisional
 until the client reaches the speaker again.
 
-From a computer on the speaker's USB port, through our MCU firmware, or over the network (`zd1 --net HOST ...`;
-`zd1 settings --help`):
-```
-zd1 state                             the whole record, every field
-zd1 settings                          the settings and their values (one read of the record)
-zd1 name "Kitchen"                    the name (AirPlay, Spotify Connect, Snapcast, the MCU)
-zd1 wifi                              the Wi-Fi in a line: the network, whether it is joined, the access point and signal
-zd1 wifi --scan                       the networks the speaker's radio sees
-zd1 wifi --known                      the networks it knows, the preferred first
-zd1 wifi MyNetwork                    asks for the passphrase (the key is derived here, PBKDF2 as wpa_passphrase), adds it first
-zd1 wifi MyNetwork --first | --forget
-zd1 ip 192.0.2.20/24 --gateway 192.0.2.1 --dns 192.0.2.1     Wi-Fi; --eth the wired interface; off, dhcp
-zd1 receiver spotify off
-zd1 settings airplay.pin 3939         a receiver's option (spotify.bitrate, snapcast.latency, snapcast.server)
-zd1 pairings [--forget]               AirPlay's paired senders
-zd1 servers                           the snapservers found
-zd1 settings --export > FILE          the settings that differ from the defaults (no secrets); --import FILE
-zd1 reset [--all] --yes               back to the defaults
-```
-On the module: `zd1-settings get|set|list|keys|networks|pairings`. Three ways: the USB port (the host link's
+The Denon DSD-501 exposes these settings and records through its web UI and `denon-linkd` over the module
+(`denon/README.md`), not through a host CLI. Whichever the front end, the same host-link requests (`host.md`) carry
+them: `ModRecord State` reads the whole record and every field; `SetSetting`/`GetSetting` read and write one setting at
+a time — the name (shared by AirPlay, Spotify Connect, Snapcast and the MCU), the Wi-Fi (its line, a scan, the known
+networks, adding or forgetting one; the passphrase derived on the client as `wpa_passphrase` does), each interface's
+address (off, dhcp, or static with a gateway and DNS), the receivers and their options (`spotify.bitrate`,
+`snapcast.latency`, `snapcast.server`, `airplay.pin`); and the actions (AirPlay's paired senders, the snapservers
+found, an export/import of the settings that differ from the defaults with no secrets, and a reset).
+
+On the module: `zd1-settings get|set|list|keys|networks|pairings`. Three ways in: the USB port (the host link's
 `SetSetting`, then the configuration channel, SPI reg 0x45, names `zd1/KEY`), the network link for a paired client
-(above; `net` itself is set over USB only), or a shell on the module. Over USB a change needs the gate open: a press of ON/OFF on the speaker (`zd1 settings` asks for it). The values are kept in
+(above; `net` itself is set over USB only), or a shell on the module. Over USB a change needs the gate open: a press of ON/OFF on the speaker. The values are kept in
 `/data/zd1/settings` on the data partition (`storage.md`), one `KEY=VALUE` line each.
 
 ## How a change takes effect
@@ -113,29 +103,29 @@ the default for the rest (a key it doesn't know, a value it can't check: `zd1-se
 (`module/os/apps/zd1-settings`, test `a_newer_os_wrote_it`).
 
 ## Secrets
-The Wi-Fi passphrase never leaves the computer: `zd1 wifi` derives the WPA2 key there. The key goes over
+The Wi-Fi passphrase never leaves the computer: the WPA2 key is derived there. The key goes over
 USB, the MCU and SPI to the module, which keeps it in the settings file (and hands it to `wpa_supplicant` in a
 root-only file under `/var/run`). It is never logged or read back: a secret is shown and answered as `(set)` (`zd1-settings`, `zd1-linkd`), and
 `zd1-linkd` logs a configuration request by its name only.
 
 ## On the unit [HW 2026-10-26]
-- `zd1 wifi NETWORK` from the Mac, through the MCU: init restarted `wifi` (then for each key; coalesced since), and
+- Setting the Wi-Fi network from the Mac, through the MCU: init restarted `wifi` (then for each key; coalesced since), and
   it joined from the settings within ~3 s. After a power cycle of the speaker an image without a network of its own
   joined from them 5 s after `[os] up`; `/data` kept.
 - **The Wi-Fi's status and the records** [HW 2026-11-01, system 4f2215a in slot B]: after the update the stored
   network was taken over from the settings file's old lines as the one known network and joined as before (the
-  same address); `zd1 wifi` read "connected to 02:00:00:00:00:0a at -60 dBm" with the address; `zd1 wifi --scan`
+  same address); the Wi-Fi read "connected to 02:00:00:00:00:0a at -60 dBm" with the address; a scan
   listed ten networks around the unit, nine WPA2 and one WEP or enterprise marked unjoinable; the slots' stamps read
-  (A 327238f, B 4f2215a); `zd1 servers` answered empty (no snapserver running), `zd1 pairings` none (no PIN set).
-- **The records, the receivers' options and a PIN** [HW 2026-11-02]: `zd1 servers` with a snapserver running,
-  `zd1 pairings` and `--forget` (the iPhone asked for the PIN again), `spotify.bitrate` and `snapcast.latency` (each
+  (A 327238f, B 4f2215a); the snapservers answered empty (no snapserver running), the pairings none (no PIN set).
+- **The records, the receivers' options and a PIN** [HW 2026-11-02]: the snapservers with a snapserver running,
+  the pairings and forgetting them (the iPhone asked for the PIN again), `spotify.bitrate` and `snapcast.latency` (each
   receiver restarted once with its option), `airplay.pin` set and cleared.
 - Not on the unit yet: the supplicant idling without a network, a wrong key, two known networks. In the emulator, which has no radio
-  [EMU 2026-11-01, `zemu run --mcu`, `host/web/test/emu.mjs`]: networks added, preferred and forgotten (the old lines
+  [EMU 2026-11-01]: networks added, preferred and forgotten (the old lines
   following the first), an unknown one refused, the scan refused without a radio, the receivers started with
-  `--pin` and `--latency` and without after a reset, export, import, `reset settings` (the networks kept) and
+  a PIN and a latency and without after a reset, export, import, `reset settings` (the networks kept) and
   `reset all`, one restart per burst.
-- `zd1 name`: the MCU's device name followed, init restarted Snapcast, AirPlay and Spotify, and AirPlay
+- Setting the name: the MCU's device name followed, init restarted Snapcast, AirPlay and Spotify, and AirPlay
   (`_raop`, `_airplay`) and Spotify came back under the new name.
 
 ## Other state on the data partition

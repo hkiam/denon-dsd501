@@ -3,16 +3,22 @@
 *New open firmware that revives the Denon Cocoon DSD-501 after its app and cloud services were shut down.
 AirPlay, internet radio, Bluetooth and a web UI, without opening or soldering the device. (Details in German below.)*
 
-<p align="center"><img src="images/webui-speaker.png" width="560"
-alt="Die Weboberfläche des Projekts: eine Zeichnung des Lautsprechers, die Quelle und Wiedergabe anzeigt"></p>
+<p align="center">
+  <img src="images/webui-desktop.png" width="520"
+    alt="Die Weboberfläche des Projekts am Rechner: Lautsprecher mit Lautstärke, Wiedergabe, Sendern und Quellen">
+  &nbsp;&nbsp;
+  <img src="images/webui-phone.png" width="188"
+    alt="Dieselbe Weboberfläche im Handyformat">
+</p>
 
 <!-- Ideal wäre hier ein selbst aufgenommenes Foto des Geräts: images/denon-cocoon.jpg, siehe images/README.md.
      Kein Produkt-/Pressefoto aus dem Netz verwenden (Urheberrecht). -->
 
-> **Status:** Kern läuft und ist am Gerät bestätigt (Start, AirPlay mit Ton, Lautstärke, Display). Einiges ist
-> bisher nur im Emulator geprüft. Einzelheiten unten und in [`denon/README.md`](denon/README.md).
-> **Noch nie vollständig eigenständig auf echter Hardware gelaufen** — bis das Flashen über die serielle
-> Konsole einmal gemacht ist, bleibt das die ehrliche Einordnung.
+> **Status:** Läuft auf dem echten Gerät und ist dort bestätigt — Start, AirPlay mit Ton, Internetradio (rund
+> 7 h am Stück gehört), Lautstärke, Quellentaste, Display, SSH und Weboberfläche. Das OS wird dafür bisher **in den
+> RAM geladen** (über die serielle Konsole) und ist **noch nicht dauerhaft in den NAND geflasht**; einzelne
+> Funktionen (Bluetooth-Stick, Netz-Update-Rückfall) sind bisher nur im Emulator geprüft. Einzelheiten unten und
+> in [`denon/README.md`](denon/README.md).
 
 ## Worum es geht
 
@@ -30,7 +36,7 @@ die verschwundene App, **ohne das Gerät zu öffnen und ohne zu löten**.
 - **AirPlay** von iPhone, iPad und Mac: Wiedergabe, Lautstärke in beide Richtungen, Titel und Interpret im
   Display (auch mit Umlauten). **Am Gerät mit Ton bestätigt.**
 - **Internetradio** (MP3, AAC, AAC+; HTTP/HTTPS): suchen, hören, als Preset auf die Quellentaste legen (Plätze
-  1–3). Suche über radio-browser.info. **Quellentaste, Ton und Display am Gerät bestätigt**; Dauerbetrieb offen.
+  1–3). Suche über radio-browser.info. **Quellentaste, Ton, Display und rund 7 h Dauerbetrieb am Gerät bestätigt.**
 - **Bluetooth** über einen USB-Stick (vorbereitet für TP-Link UB500 / Realtek RTL8761BU): Koppeln, Abspielen,
   Lautstärke, Titel. *Nur mit simuliertem Handy und Chip geprüft — echter Stick steht aus.*
 - **Weboberfläche** unter `http://GERÄT/` zum Einrichten (WLAN, Name, Passwort) und Bedienen; dazu **SSH** für
@@ -65,12 +71,12 @@ Hardware-Bringup, Dialekt-Entwurf, Belege) und [`docs/`](docs/) (Technik des Mod
 
 ### Hinweis zu den Hersteller-Blobs
 
-Dieses Repo ist **öffentlich und baubar — aber ohne die Hersteller-Binaries**. Preloader, Vendor-Kernel und
-Konfiguration von BridgeCo/Nokia/B&W sowie der gerätespezifische Denon-Stage-1 sind **nicht weitergebbar** und
-daher **nicht enthalten**. Woher sie kommen und wie man sie aus dem **eigenen** Gerät gewinnt, steht in
-[`blobs/README.md`](blobs/README.md) und [`denon/blobs/README.md`](denon/blobs/README.md). Erst mit diesen
-Dateien baut das vollständige Image. (Die Realtek-Bluetooth-Firmware unter `blobs/realtek/` darf mit und liegt
-bei.)
+Dieses Repo ist **für die Veröffentlichung vorbereitet**. Der **Quellcode** baut; ein **vollständiges Image**
+braucht zusätzlich Hersteller-Binaries, die hier **nicht enthalten** sind: Nokias HD-1-Linux (Kernel, Treiber,
+WLAN-Firmware), B&Ws DM870-Preloader und Werks-CnE sowie der **gerätespezifische Denon-Stage-1**. **Woher** sie
+stammen — teils aus dem **eigenen** Gerät, teils von archive.org bzw. B&Ws Recovery-Zip — steht in
+[`blobs/README.md`](blobs/README.md) und [`denon/blobs/README.md`](denon/blobs/README.md); erst mit ihnen baut
+das vollständige Image. (Die Realtek-Bluetooth-Firmware unter `blobs/realtek/` ist frei verteilbar und liegt bei.)
 
 ## Die eigene PIC-Firmware (`mcu-pic/`) — derzeit nicht benötigt
 
@@ -90,7 +96,7 @@ nicht enthalten (Denons Eigentum).
 | `firmware/` | Vorgehen und Erkenntnisse: Machbarkeit, Hardware-Bringup, PIC-Dialekt, Weboberfläche, Radio |
 | `docs/` | Technik: Modul, Protokoll, Hardware, Recovery, Entscheidungen |
 | `mcu-pic/` | Eigener PIC24-Firmware-Nachbau (derzeit ungenutzt, siehe oben) |
-| `host/`, `protocol/`, `mcu/`, `emu/`, `nix/` | Gemeinsame Basis aus dem Ursprungsprojekt (s. u.): Host-Werkzeuge, Protokoll, AVR32-MCU (vom Build gebraucht), Emulator, Bau |
+| `protocol/`, `emu/`, `nix/` | Gemeinsame Basis aus dem Ursprungsprojekt (s. u.): Protokoll, Emulator, Bau |
 | `blobs/` | Platz für Hersteller-Binaries (nicht enthalten, s. o.) + mitgelieferte Realtek-BT-Firmware |
 
 ## Ursprung und Lizenz

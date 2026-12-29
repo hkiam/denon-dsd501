@@ -31,7 +31,7 @@ ALSA output, test senders on the Mac [HW 2026-10-24/25]:
 
 | mode (sender) | load | notes |
 |---|---|---|
-| AirPlay 2 buffered AAC-LC 233 kb/s (`tools/zeppelin/lab/ap2send`, as an iPhone's music), decoded on Warp0 | 11 % | 17 % while the sender streams ahead; our decoder on the ARM (`--no-warp0`) 24 % |
+| AirPlay 2 buffered AAC-LC 233 kb/s (as an iPhone's music), decoded on Warp0 | 11 % | 17 % while the sender streams ahead; our decoder on the ARM (`--no-warp0`) 24 % |
 | AirPlay 1 ALAC 848 kb/s (`airplay2-rs --airplay1`), decrypt + decode on Warp0 | 28 % | 41 % with `--no-warp0` |
 | AirPlay 2 realtime ALAC (`airplay2-rs --airplay2`), decrypt + decode on Warp0 | 26 % | 44-48 % with `--no-warp0` |
 | idle receiver | 0.3 % | |
@@ -51,7 +51,7 @@ inverse quantisation ~25 %, the 32-to-16-bit output conversion 15 %, memset/copi
 default) another 19 %.
 
 **48 kHz** streams play at 48 kHz: snd-sulu takes 32/44.1/48/96 kHz and the speaker's DSP plays a 48 kHz input at
-the right pitch (a 17 kHz tone as AAC at 48 kHz and from `ap2send --alac48`: 16999.5-16999.8 Hz at the Mac's
+the right pitch (a 17 kHz tone as AAC at 48 kHz and as 48 kHz ALAC: 16999.5-16999.8 Hz at the Mac's
 microphone) [2026-10-28]. Nothing is resampled.
 
 **Identity.** The speaker presents itself as certified third-party speakers do (a Sonos Amp: `model=Amp
@@ -66,8 +66,8 @@ is the same accessory across restarts; without a PIN, pairing is transient (SRP 
 point at `<hostname>-airplay.local`: the plain host name is claimed by Spotify's and Snapcast's responders too. The
 host name is the speaker's own, `zeppelin-air-<MAC>` (`zd1_sys::host_name`, set by init): with the image's `zd1`
 every speaker's services pointed at `zd1-airplay.local`, and with two speakers on one network a sender streamed to
-whichever answered for it, the other one listed and chosen but silent [HW 2026-11-26: a Zeppelin Air and one with
-Lightning].
+whichever answered for it, the other one listed and chosen but silent [HW 2026-11-26: two speakers on one
+network].
 
 **The Home app.** Without a PIN the speaker can be added to a home in Apple's Home app ("Add Accessory", "More
 options", no code: shairplay's `HomeSetup`, as shairport-sync and goplay2 are added). An iPhone pairs
@@ -117,9 +117,9 @@ Buffered ALAC is decoded with Apple's encoder defaults (352 frames a packet, no 
 gives up, by shairplay's decoder on the ARM, which matches FFmpeg's bit for bit on 24-bit 48 kHz ALAC [host].
 **24-bit samples keep their depth to the DSP**: shairplay's `SampleFormat::Integer` hands a 24-bit stream's session
 32-bit samples (16-bit streams stay 16-bit), `zd1-audio` queues them as i32 for that stream, ALSA's S32 and AV port
-2's 24-bit I2S carry them, and the DSP's input from the module is 24 bits wide (`docs/hardware/zd1-main-board.md`).
+2's 24-bit I2S carry them, and the DSP's input from the module is 24 bits wide.
 Measured [HW 2026-10-30, in bench mode: `--device null`, no MCU]: Apple's encoder's 24-bit frames
-(`module/warp0/vectors/afalac24.py`, 20 s) sent by `ap2send --alac48` came out of `zd1-audio` as the source PCM,
+(`module/warp0/vectors/afalac24.py`, 20 s) came out of `zd1-audio` as the source PCM,
 bit for bit (`ZD1_PCM_HASH`), with Warp0 and without; the receiver took ~15 % of the ARM with Warp0 against ~37 %
 without (`soak`, while the sender paced), Warp0 2.4 ms per packet (33 % of its time). From an Apple TV (system
 e674e93, two lossless Apple Music tracks for a few seconds each [HW 2026-10-30]): `Warp0 decodes this ALAC stream
@@ -135,9 +135,9 @@ volume`). Samples go out at full scale; the speaker's DSP sets the level.
 **Remote control.** The speaker's keys and knob reach an AirPlay 2 sender as MediaRemote commands on the session's
 event channel (`POST /command`, `sendMediaRemoteCommand`: 0 play, 1 pause, 4 next, 5 previous; the volume as
 `dvlc`, 0.0-1.0; shairport-sync's remote.c), an AirPlay 1 sender over DACP (`play` / `pause`; not tried on the
-unit). A Mac's Music acts on all of them: `zd1 key play` pauses and resumes, `next` / `prev` skip (Music
-refuses a skip with nothing queued), `zd1 volume 20` moves its slider to 27, and Music doesn't answer `dvlc` with a
-volume of its own (no loop) [2026-10-28]. The play/pause key is the sender's toggle; zd1-airplay drops a play to a
+unit). A Mac's Music acts on all of them: the play key pauses and resumes, `next` / `prev` skip (Music
+refuses a skip with nothing queued), setting the volume to 20 moves its slider to 27, and Music doesn't answer `dvlc`
+with a volume of its own (no loop) [2026-10-28]. The play/pause key is the sender's toggle; zd1-airplay drops a play to a
 playing sender and a pause to one that isn't (the MCU's resume when it switches to the module, and its pause when it
 leaves, would otherwise start Music).
 
@@ -182,7 +182,7 @@ network time its stream's anchor gives it.
 two within a second: a master that restarts numbers from 0 again) and keeps, per master, the fastest
 sample of each 2 s window and a least-squares line through the last 32 of them (the crystals' drift; usable after 8
 samples, a drift fit once the windows span 8 s; it starts over when a master steps). Measured over 180 s against
-`ap2send HOST --ptp-only SECS` (a PTP master on the Mac's CLOCK_MONOTONIC_RAW, 8 Hz like Apple's) with
+a PTP master on the Mac's CLOCK_MONOTONIC_RAW (8 Hz like Apple's) with
 `SHAIRPLAY_PTP_LOG=FILE` (kernel receive times, SO_TIMESTAMP) [2026-10-24]:
 
 | | wired | Wi-Fi (module on 2.4 GHz, Mac on 5 GHz) |
@@ -320,7 +320,7 @@ which the Apple TV doesn't know (tvOS's Wireless Audio Sync calibrates it). Not 
 Apple TV (the 42.5 ms), a HomePod, AirPlay 1 on its (NTP) timeline.
 
 **At 48 kHz** (a Mac's Music sends AAC-LC/48000 at times since it is offered): the speaker is on the network timeline
-as at 44.1 kHz, 45.1 ms against 45.6 ms with the microphone path (`synctest.py gen DIR 40 48000`, `ap2send --aac48`,
+as at 44.1 kHz, 45.1 ms against 45.6 ms with the microphone path (`synctest.py gen DIR 40 48000`,
 two runs each, sd 0.1-0.2 ms) [HW 2026-10-30]. In a Music group at 48 kHz the Mac's own speakers play 11.0-11.8 ms
 before it (three sessions, sd 0.1 ms; at 44.1 kHz within 0.6 ms): the Mac's own output, not the speaker.
 

@@ -21,26 +21,17 @@
   csharpier,
 }:
 let
-  # what isn't ours to format: the vendored Atmel ASF and part headers, the decompiler's C (re/), Linux's wireless code
-  # (module/wifi, kernel style: our changes in it follow it), the generators' output
+  # what isn't ours to format: Linux's wireless code (module/wifi, kernel style: our changes in it follow it), the
+  # generators' output
   skip = {
     vendored = [
-      "mcu/asf/**"
-      "mcu/dfp-include/**"
-      "re/**"
       "module/wifi/net/**"
       "module/wifi/include/**"
       "module/wifi/config.h"
     ];
     generated = [
-      "mcu/src/zd1host_gen.h"
-      "mcu/src/zd1link_gen.h"
-      "mcu/test/zd1host_gen_test.c"
-      "mcu/test/zd1link_gen_test.c"
-      "mcu/src/dsp_data.c"
       "module/codecs/*/*_tables.c"
       "module/codecs/mp3/ffmpeg/**"
-      "emu/renode/avr32/*.g.cs"
     ];
   };
   # statix fixes one file per run

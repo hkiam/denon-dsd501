@@ -1,12 +1,13 @@
 # zd1 → Denon Cocoon DSD-501 (Branch `denon-dsd501`)
 
 Fork von zd1 für den **Denon Cocoon DSD-501** (Modul BridgeCo/SMSC CX870-3B mit DM870, dieselbe SoC-Familie wie im
-B&W Zeppelin Air). **Noch nie auf echter Hardware gelaufen.**
+B&W Zeppelin Air). **Läuft auf dem echten Gerät** (aus dem RAM geladen, noch nicht in den NAND geflasht); Stand und
+offene Punkte in [`README.md`](README.md) und [`denon/README.md`](denon/README.md).
 
 ## Strategie
 Ersetzt wird nur die Firmware des Netzwerkmoduls. Der PIC24 behält seine Stock-Firmware und fährt SHARC-DSP, Endstufen,
 Display und Tasten wie bisher. Das Modul spricht dafür die Sprache dieses PIC, so wie sie sein Code vorgibt, nicht die
-des Zeppelin-MCU. `mcu/` (AVR32) und die Register 0xC0–0xD9 entfallen.
+des Zeppelin-MCU. Die AVR32-MCU-Firmware und die Register 0xC0–0xD9 entfallen.
 
 ## Was gegenüber zd1 geändert ist
 | Ort | Änderung |

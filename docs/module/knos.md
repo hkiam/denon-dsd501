@@ -9,12 +9,11 @@ unless tagged.
 
 ## Getting a shell
 - **On the console**: the shell sits on UART1 (J2 pins 35/37), which is the MCU's USART1: our MCU firmware carries
-  it over its host link (`zd1 console`).
+  it over its host link.
 - **On telnet**: move the shell to TCP from the MCU side, registers 0x75/0x76/0x77
-  (`docs/protocol/spi-registers.md`, section 6): with our MCU firmware `zd1 reg write 0x75 --v 3233000000000000`
-  (the port, "23" in 8 ASCII bytes) and `zd1 reg write 0x76 0500`; back to the stock layout with `zd1 reg write
-  0x77 --v 3530303031000000` ("50001") and `zd1 reg write 0x76 0400`. The stock MCU patch (`stock-patch/`) does the
-  same by re-asserting register 0x76 = 5. The shell has no authentication: keep the module on an isolated network,
+  (`docs/protocol/spi-registers.md`, section 6): set register 0x75 to the port ("23" as 3233000000000000, 8 ASCII
+  bytes) and register 0x76 to 0500; back to the stock layout with register 0x77 = 3530303031000000 ("50001") and
+  register 0x76 = 0400. The shell has no authentication: keep the module on an isolated network,
   and switch telnet off when done.
 - **Wired link from a Mac**: the module DHCPs on its Ethernet port at link-up and falls back to link-local
   169.254.1.1 when no server answers; a USB Ethernet dongle on the Mac (link-local itself, `en8`) reaches it there.

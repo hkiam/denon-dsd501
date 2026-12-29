@@ -13,9 +13,8 @@ import re
 import subprocess
 import sys
 
-# not ours to change: the vendored ASF; the vendor firmware's factory attributes (addresses from B&W's builds).
-# And this file, whose patterns match themselves.
-SKIP = re.compile(r"^(mcu/asf/|re/netmodule/cne_attr\.txt$|nix/privacy\.py$)")
+# not ours to change: this file, whose patterns match themselves.
+SKIP = re.compile(r"^(nix/privacy\.py$)")
 
 # fixed values that are no one's unit: documentation examples and the vendor firmware's defaults
 ALLOWED_MACS = {

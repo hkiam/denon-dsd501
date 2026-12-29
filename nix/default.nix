@@ -1,5 +1,6 @@
 # Everything the project builds, for one host system. The module pieces cross-compile natively on any host with
-# nixpkgs' LLVM toolchain; only the MCU needs Linux (Microchip's AVR32 toolchain is an x86_64 Linux binary).
+# nixpkgs' LLVM toolchain; only the kernel modules (module/wifi, module/bthci) need Linux (built against Nokia's
+# 2.6.24 kernel).
 {
   nixpkgs,
   rust-overlay,
@@ -41,8 +42,6 @@ let
     overlays = overlays ++ [ (import ./armv5-compiler-rt.nix) ];
   };
 
-  # the MCU's toolchain only runs here
-  pkgsX86 = import nixpkgs { system = "x86_64-linux"; };
   # Linux of this machine's CPU (the Linux builder from a Mac): what only builds on Linux, the kernel modules
   pkgsLinux =
     if pkgs.stdenv.isLinux then pkgs else import nixpkgs { system = lib.replaceStrings [ "darwin" ] [ "linux" ] system; };
@@ -197,19 +196,9 @@ let
   };
 
   test-unit = pkgs.callPackage ./test-unit.nix { inherit src; };
-  os-image = pkgs.callPackage ./os-image.nix {
-    inherit
-      src
-      test-unit
-      version
-      built
-      ;
-    parts = module-os-parts;
-    mcu = stampMcu mcu.mcu-raw;
-  };
 
-  # Denon DSD-501 variant: no MCU firmware (we keep the stock PIC24, no AVR32 build) -> builds on aarch64 too; and
-  # the denon parts (its boot stub, denon-linkd started by init instead of zd1-linkd).
+  # Denon DSD-501 images (we keep the stock PIC24, no AVR32 build): the denon parts (its boot stub, denon-linkd
+  # started by init instead of zd1-linkd).
   os-image-denon = pkgs.callPackage ./os-image.nix {
     inherit
       src
@@ -245,36 +234,6 @@ let
       }
     );
 
-  mcu = lib.makeScope pkgsX86.newScope (self: {
-    inherit src;
-    avr32-toolchain = self.callPackage ./mcu/avr32-toolchain.nix { };
-    mcu-raw = self.callPackage ./mcu/firmware.nix { };
-    mcu-emu-raw = self.mcu-raw.override {
-      name = "zd1emu";
-      emulator = true;
-    };
-    telnet-hook = self.callPackage ./mcu/stock-patch.nix { };
-  });
-  # The firmware with its identification stamped in (mcu/stamp.py: its version is its content, -dirty from uncommitted
-  # changes): on the host, so a new commit doesn't need the Linux builder unless the firmware's sources changed.
-  stampMcu =
-    raw:
-    let
-      tools = src [
-        "mcu/stamp.py"
-        "tools/zeppelin/__init__.py"
-        "tools/zeppelin/paths.py"
-        "tools/zeppelin/fw/bcd.py"
-        "tools/zeppelin/fw/bwfw.py"
-        "tools/zeppelin/xmodem.py"
-        "tools/zeppelin/fw/ihex.py"
-      ];
-    in
-    pkgs.runCommand raw.name { nativeBuildInputs = [ pkgs.python3 ]; } ''
-      python3 -I ${tools}/mcu/stamp.py --built "${built}" ${
-        lib.optionalString (lib.hasSuffix "-dirty" version || version == "dev") "--dirty"
-      } ${raw} $out
-    '';
 in
 {
   packages = {
@@ -284,7 +243,6 @@ in
       wifi
       bthci
       module-os-parts
-      os-image
       os-image-denon
       test-unit
       airplay2-rs
@@ -301,19 +259,6 @@ in
       apps-debug
       debug-tools
       ;
-    inherit (mcu)
-      mcu-raw
-      mcu-emu-raw
-      telnet-hook
-      avr32-toolchain
-      ;
-    mcu = stampMcu mcu.mcu-raw;
-    mcu-emu = stampMcu mcu.mcu-emu-raw;
-    # both chips of a Zeppelin Air with Lightning in one B&W .fw, for its BL2 web updater (nix/zd1l-fw.nix)
-    zd1l-fw = pkgs.callPackage ./zd1l-fw.nix {
-      inherit src os-image;
-      mcu = stampMcu mcu.mcu-raw;
-    };
   };
 
   formatter = treefmt;
@@ -330,25 +275,6 @@ in
       CARGO_HOME=$TMPDIR ${lib.getExe pkgs.python3Minimal} -I ${./dups.py} --offline --config ${workspace.cargoVendorDir}/config.toml
       touch $out
     '';
-    # the MCU's C for both protocols against the Rust's vectors (mcu/test, written by protocol/gen), and its host-volume
-    # mapping (hostvol.h), on the host
-    mcu-tests =
-      let
-        tests = src [
-          "mcu/src/zd1link.h"
-          "mcu/src/zd1link_gen.h"
-          "mcu/src/zd1host_gen.h"
-          "mcu/src/hostvol.h"
-          "mcu/test"
-        ];
-      in
-      pkgs.runCommandCC "zd1-mcu-tests" { } ''
-        for t in zd1link_gen zd1host_gen hostvol; do
-          $CC -Wall -Werror -I ${tests}/mcu/src -o $t ${tests}/mcu/test/''${t}_test.c
-          ./$t
-        done
-        touch $out
-      '';
     # the crates' tests that run here (the protocols, host/core, zd1, the module's crates but its ARM-only code), and
     # the files protocol/gen writes against the specs (stale: fails). zd1-warp0 embeds the Warp0 images.
     host-tests = hostCraneLib.mkCargoDerivation {
@@ -357,9 +283,6 @@ in
       src = src (
         workspacePaths
         ++ [
-          "mcu/src/zd1link_gen.h"
-          "mcu/src/zd1host_gen.h"
-          "mcu/test"
           "docs/protocol/registers.md"
           "docs/protocol/host.md"
         ]

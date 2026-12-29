@@ -11,7 +11,6 @@ from .paths import IMG, REPO, TOOLS
 
 PY = [sys.executable, "-I"]
 ZTOOLS = os.path.join(REPO, "tools", "zeppelin")
-STATE_FILES = ("mcu_flash.bin", "user_page.bin", "eeprom.bin", "nand.bin")
 
 
 def sh(cmd, **kw):
@@ -65,8 +64,8 @@ def stock_stage2():
 
 
 def os_image():
-    """Our module OS (module/os, nix/os-image.nix)."""
-    return nix_out("os-image", os.path.join(IMG, "os"))
+    """Our Denon module OS (module/os, nix/os-image.nix: the Denon DSD-501 variant)."""
+    return nix_out("os-image-denon", os.path.join(IMG, "os"))
 
 
 def bcd_nand(bcd, out):
@@ -90,7 +89,7 @@ def module_image(name, nand_boot):
         return {"nand": os.path.join(unit, "nand.bin"), "stage2": None if nand_boot else stock_stage2(), "stock": True}
     path = os.path.abspath(name)
     if not os.path.isfile(path):
-        sys.exit("no such image: %s (os, stock, none, a .bcd, a NAND image or a stage-2 .bin)" % name)
+        sys.exit("no such image: %s (os, stock, a .bcd, a NAND image or a stage-2 .bin)" % name)
     if path.endswith(".bcd"):
         # keyed on the install code too: a fix to it must not reuse a NAND it installed before
         key = open(path, "rb").read() + open(os.path.join(ZTOOLS, "fw", "bcd.py"), "rb").read()
@@ -101,32 +100,3 @@ def module_image(name, nand_boot):
     if os.path.getsize(path) == os.path.getsize(os.path.join(unit, "nand.bin")):
         return {"nand": path, "stage2": None, "stock": False}
     return {"nand": os.path.join(unit, "nand.bin"), "stage2": path, "stock": False}  # a stage 2 at 0x60008000
-
-
-# ---- the main board ---------------------------------------------------------------------------------------------
-def mcu_flash(app_bin, out):
-    """256 KB raw flash: the B&W DFU bootloader + an app-region .bin (0x80004000), 0xFF fill."""
-    bl = open(os.path.join(REPO, "blobs", "zd1", "mcu", "bootloader.bin"), "rb").read()
-    app = open(app_bin, "rb").read()
-    assert len(bl) == 0x4000 and len(app) <= 0x3C000
-    os.makedirs(os.path.dirname(out), exist_ok=True)
-    open(out, "wb").write(bl + app + b"\xff" * (0x3C000 - len(app)))
-    return out
-
-
-def our_mcu():
-    """Our MCU firmware (mcu/) as the emulator build (nix's mcu-emu): its log mirrored on USART0 (the run's
-    mcu_log.txt). Returns the 256 KB flash image."""
-    d = nix_out("mcu-emu", os.path.join(IMG, "mcu-emu"))
-    return mcu_flash(os.path.join(d, "zd1emu.bin"), os.path.join(IMG, "mcu-emu.bin"))
-
-
-def mcu_image(spec):
-    """--mcu ours | stock | PATH (a 256 KB raw flash image) -> the flash image."""
-    if spec == "ours":
-        return our_mcu()
-    if spec == "stock":
-        return os.path.join(factory_unit(), "mcu_flash.bin")
-    if os.path.isfile(spec) and os.path.getsize(spec) == 0x40000:
-        return os.path.abspath(spec)
-    sys.exit("--mcu: ours, stock or a 256 KB raw flash image (got %s)" % spec)

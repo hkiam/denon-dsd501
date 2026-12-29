@@ -21,14 +21,14 @@ Zwei harte, hardwarebedingte Gründe (durch die Recherche belegt):
 
 1. **Anderer Begleit-MCU.** Zeppelin Air = **Atmel AVR32 UC3** (SPI/HCR). DSD-501 = **Microchip
    PIC24FJ256GA106** über **UART (primär) + SPI**. zd1 steckt einen großen Teil seiner Arbeit in die
-   **eigene AVR32-MCU-Firmware** (`mcu/`), die DSP, Codec, Endstufe, Tasten und das Audio-Routing
+   **eigene AVR32-MCU-Firmware**, die DSP, Codec, Endstufe, Tasten und das Audio-Routing
    hochfährt. Dieser komplette Teilbaum ist **nicht portierbar** — anderer Chip, andere Toolchain,
    anderes Modul↔MCU-Protokoll, keine öffentliche Doku.
 2. **Separater DSP im Audiopfad.** DSD-501/500: `CX870 → I2S → SHARC-DSP (ADSP-2148x) → Class-D
    (AD83586)`. Der DSP (Crossover/EQ/Lautstärke) wird vom **PIC24** initialisiert. Ohne diese
    Initialisierung (proprietäre Denon-Daten, im PIC-Image) kommt **kein Ton** heraus — selbst wenn
-   Linux auf dem Modul perfekt liefe. zd1 löst das über seine AVR32-Firmware + `mcu/src/dsp_data.c`
-   (B&W-DSP-Daten); ein Äquivalent für die Denon-Kette existiert öffentlich nicht.
+   Linux auf dem Modul perfekt liefe. zd1 löst das über seine AVR32-Firmware mit B&W-DSP-Daten;
+   ein Äquivalent für die Denon-Kette existiert öffentlich nicht.
 
 **Konsequenz (präzisiert nach Modul-Firmware-Vergleich, siehe `../re/modul-vergleich-mcu-link.md`):**
 Der obige „DSP/PIC-Blocker" gilt nur, falls man die **PIC-Firmware mitersetzt**. Behält man die
@@ -54,7 +54,7 @@ Vollersatz-Ziel und jetzt klarer umrissen.
 | **Snapcast**-Client (PCM/FLAC) | `zd1-snapcast` | läuft auf HW |
 | Spotify Connect | `zd1-spotify` (librespot) | verbindet, aber **Audio-Keys verweigert → keine Wiedergabe** |
 | USB-Audio (UAC1), AUX analog | **MCU-Firmware (AVR32)** | läuft auf HW |
-| Web-UI + CLI (USB/Netz) | `host/web`, `host/cli` | läuft auf HW |
+| Web-UI + CLI (USB/Netz) | zd1-Host-Werkzeuge | läuft auf HW |
 | — kein DLNA/UPnP, kein Bluetooth, kein Roon/Squeezelite | | |
 
 **Architektur:** Nokia-**Linux 2.6.24** + BridgeCo-sulu-Treiber (WLAN/eth/nand/snd) aus `blobs/`,
@@ -79,7 +79,7 @@ Treffer im laufenden Image (Auszug): `AirTunes` 193×, `AirPlay`/`RAOP` (AirPlay
 | Aspekt | **DSD-501 (Cocoon Stream)** | **Zeppelin Air (zd1)** | Folge fürs Projekt |
 |---|---|---|---|
 | Funkmodul/SoC | BridgeCo/Microchip **DM870**, ThreadX+KnOS | DM870, gleich | gemeinsame Basis ✅ |
-| Host-MCU | **PIC24FJ256GA106** | **AVR32 UC3** | zd1-`mcu/` **nicht portierbar** ❌ |
+| Host-MCU | **PIC24FJ256GA106** | **AVR32 UC3** | zd1-AVR32-MCU-Firmware **nicht portierbar** ❌ |
 | MCU↔Modul | **UART + SPI** | SPI/HCR | anderes Protokoll ❌ |
 | Audio Modul→Amp | I2S → **SHARC-DSP** → Class-D | I2S → Codec/Amp | DSP-Init proprietär (im PIC) ⚠️ |
 | Display/Bedienung | OLED (MCU) + **I2C-Touch** + IR | LED | MCU-Sache, nicht Modul |

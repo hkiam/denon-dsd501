@@ -13,7 +13,7 @@ zd1 als **Fork** übernehmen und nur das **Netzwerk-Modul (DM870)** durch zd1-Li
 **Stock-PIC24-Firmware bleibt** (fährt DSP/Amp/OLED/Touch weiter hoch). Unser Modul-OS spricht den
 **BridgeCo-Stock-SPI-Registersatz** (RemoteRegister) zum PIC — damit hält der PIC die Audio-Kette offen,
 akzeptiert Lautstärke/Quelle/Metadaten und seine Supervision resettet das Gerät nicht.
-→ **Kein PIC-/DSP-/MCU-Reverse-Engineering** (zd1s `mcu/` und die „Ours"-Register entfallen).
+→ **Kein PIC-/DSP-/MCU-Reverse-Engineering** (zd1s AVR32-MCU-Firmware und die „Ours"-Register entfallen).
 
 **Warum das tragbar ist (verifiziert):**
 - Linux-Kernel = **Nokia BCoLinux 2.6.24.7 `mach-sulu`** (zd1 `blobs/nokia-hd1/`) — **SoC-Ebene** (CR870/
@@ -34,12 +34,12 @@ akzeptiert Lautstärke/Quelle/Metadaten und seine Supervision resettet das Gerä
 | `module/os/apps/zd1-linkd` | **anpassen** | spricht den Link; Denon-Registersatz statt „Ours"-Native |
 | `module/link` (`zd1-link`) | **anpassen** | Stock-Registersatz zum PIC; „Ours"-Erweiterungen weglassen/ungenutzt |
 | `protocol/spi` (`zd1-spi`) | **anpassen (Kalibrierung)** | Register existieren; Denon-Werte (Version/Volume/DRC/XML) kalibrieren |
-| `protocol/host`, `protocol/noise`, `host/` | **optional** | Netz-/USB-Host-Steuerung & Web-UI; nice-to-have, später |
+| `protocol/host`, `protocol/noise` | **optional** | Netz-/USB-Host-Steuerung; nice-to-have, später |
 | `module/dm870` | **verifizieren/anpassen** | Adressen gleich (SoC), GPIO-Request-Line/Pads ggf. anders verdrahtet |
 | `module/boot` (`linuxboot`, `mini`) | **anpassen** | Boot-Stub; Link-Knock + Slots; Denon-Boot-Header |
 | `module/codecs`, `module/warp0`, `module/wifi` | **übernehmen** | SoC-gleich (ALAC/AAC/FLAC/Vorbis, Warp-Decode, WLAN) |
-| `mcu/` (AVR32-Firmware) | **entfällt** | Stock-PIC bleibt; wir ersetzen den MCU nicht |
-| `blobs/zd1/`, `blobs/zd1l/` (B&W-Images) | **nur Referenz** | zum Diff; nicht einspielen |
+| AVR32-MCU-Firmware | **entfällt** | Stock-PIC bleibt; wir ersetzen den MCU nicht |
+| `blobs/zd1/` (B&W-Images) | **nur Referenz** | zum Diff; nicht einspielen |
 | CnE/Resources | **Denon-eigene** (aus NAND-Dump / `data/config/`) | Branding/Identität/Web-UI des Denon |
 | `emu/` (Renode/zemu) | **anpassen** | Board-Modell für Denon zum HW-freien Testen |
 | `tools/zeppelin` (bcd/mkbcd/nand/bl2web) | **übernehmen/anpassen** | Image bauen & über Denon-BL2 einspielen |

@@ -21,8 +21,8 @@ BL1 ──► stock preloader ──► our stage 2 at 0x60008000 = trampoline �
                                                                                 initramfs), ATAGs (machine 0x270F, ttyS1), jump
 ```
 The image is a normal `.bcd` (B&W's preloader and the model's CnE and HWID, no resources), so the MCU bootloader's relay and BL2's
-web updater install it like any app and BL2 stays the way back: `zd1 module esc` reaches BL2 through BL1's
-serial menu whatever the image does, and `zd1-linkd` answers HCR 0x21 (`zd1 module bl2`) once Linux is up. The
+web updater install it like any app and BL2 stays the way back: BL1's serial menu reaches BL2 whatever the image
+does, and `zd1-linkd` answers HCR 0x21 once Linux is up. The
 boot stub (`module/boot`) reports 0x2000 (booting) while it runs, so the stock MCU doesn't start its setup task until
 `zd1-linkd` reports 0x2100. Our OS's init (`zd1-init`) brings the board up
 (`zd1-board up`: the pad switch matrix, the PHY's reset and clock, the clock gates), then starts `zd1-linkd`, the

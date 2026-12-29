@@ -10,16 +10,8 @@ What is true now, with the evidence. Start with `status.md`.
 - `glossary.md`
 
 **Hardware**
-- `hardware/zd1-main-board.md`: the MCU, its pins, the audio chain, power, protections, USB, LED/keys/IR
 - `hardware/cr870-module.md`: the network module and its 120-pin connector
 - `hardware/wiring.md`: what connects to what between the boards
-
-**Main board firmware**
-- `mcu/bootloader-dfu.md`: the DFU bootloader, its reset logic, the protocol, the module relay
-- `mcu/stock-firmware.md`: what B&W's MCU app does (DSP, codec, amp, sources, modes, stored data)
-- `mcu/bootloader-hbl.md`: the MCU's firmware from the module: the ZD1L's "Net HBL" bootloader, our ZD1 preloader,
-  our OS playing BL2, the allowance
-- our firmware: `../mcu/README.md`
 
 **Board-to-board protocol**
 - `protocol/spi-registers.md`: the register protocol, both sides, and the stock MCU's handling
@@ -29,9 +21,7 @@ What is true now, with the evidence. Start with `status.md`.
 **Host to MCU (USB, the network)**
 - `protocol/host.md`: the host link's messages (generated from `protocol/host/src/lib.rs`)
 - `protocol/net.md`: the same messages over the network: the WebSocket to our module OS, the Noise session, pairing,
-  what travels, the signed system update, the MCU following its OS, the Lightning model's first install from the page
-- `web.md`: the web page as installer and configurator: what it does, what it is to become, the supported pairings
-  of the two boards, the base layer of the module link, the interlocks
+  what travels, the signed system update
 
 **Network module**
 - `module/boot-chain.md`: boot ROM → BL1 → BL2 / app, NAND layout and ECC, image formats, PersParam
