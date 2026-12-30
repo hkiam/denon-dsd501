@@ -6,8 +6,6 @@ erster Start am Gerät: Das System startet, der PIC nimmt ready an, LAN und die 
 
 ## Werkzeuge (einmalig beschaffen)
 - **UART-Adapter** (3,3 V TTL) — Modul-Konsole (`/bin/sh`) + `zd1-settings` (WLAN ohne App).
-- **I2C-Logic-Analyzer** (oder Scope mit I2C-Decode) an I2C1 SDA/SCL — die Audio-Sequenzen beim Einschalten.
-  Nur für Track 2. **Track 1 braucht keine Messleitungen und kein Löten** an SPI oder Ton.
 - **PICkit/Snap (ICSP)** — zum Dumpen/Flashen des PIC24 (nur für den eigenen-FW-Track).
 - **Gebaute Artefakte:** Modul `denon_os.bcd` (`zd1-upstream/denon/BUILD.md`); PIC `dsd501_conv.bin` (`mcu-pic/tools/build.sh`).
 - **NAND-Backup liegt vor** (`backup/firmware/`, aus dem Dump) — die Rückfallschiene.
@@ -55,25 +53,10 @@ unverändert.
 
 ---
 
-## Track 2 — Eigene PIC24-Firmware — Capture-gated Rest
+## Track 2 — Eigene PIC24-Firmware
 
-**Fertig (statisch, evidenzbasiert):** Startup/Clock/Fuses, **volle PPS-Pin-Map**, SPI1-Link (SPI1CON1=0x027F, Mode 2),
-I2C-Transport + Write-Primitive, **Audio-Geräte-Adressen** (Amp 0x30/0x31, Codec 0x51), Amp-Register-Map + Fix-Gains
-(0x1E/0x18, Mute 0xFF), Codec-Blockstruktur (0x14–0x24). Baut (`dsd501_conv.bin`). Verbleibend = **Messungen:**
-
-### 2a. I2C-Capture beim Einschalten (die eine zentrale Messung)
-Logic-Analyzer an **I2C1 SDA/SCL**, Stock-FW booten, die Schreibfolge mitschneiden:
-- **Codec 0x51, reg 0x14–0x24:** die Werte sind im Stock laufzeit-berechnet → aus dem Mitschnitt die feste Einschalt-Sequenz ablesen → `codec.c`.
-- **Amp 0x30/0x31, reg 0x02 (Einschaltreihenfolge) + 0x03 (Config, PSV-Tabelle @0xef1e):** aus dem Mitschnitt → `amp.c`.
-- **CS2000-Existenz:** I2C-Adress-Scan beim Boot (0x4c/0x4d war ein Fehlgriff — am Bus verifizieren, ob ein Clock-Multiplier existiert).
-
-### 2b. IR / OLED / Power (Agent B liefert gerade die statischen Teile; Rest messen)
-- **IR:** Mechanismus (nicht Input Capture) → der zu samplende Pin + das Protokoll aus dem Mitschnitt.
-- **OLED:** Display-Interface + Init-Sequenz (soweit nicht aus Flash extrahierbar → Capture/Datenblatt).
-- **Power/Amp/Mute-Pins:** aus der PPS/TRIS-Nutzung abgeleitet → am Board gegenprüfen.
-
-### 2c. ICSP-Flash-Experiment (risikoarmer Durchstich)
-Wenn 2a/2b eingesetzt: `dsd501_conv.bin` per ICSP flashen und den **Modul-Link-Handshake** gegen ein `denon-linkd`-Modul testen (der SPI-Link ist der am besten belegte Teil). Erst danach Audio/UI schrittweise.
+Der Nachbau in `mcu-pic/` ist vollständig und in Tests und Simulator gleich dem Original, lief aber noch nie auf einem Gerät. Messungen an
+I2C sind dafür nicht mehr nötig. Vor dem ersten Flashen den Bootloader sichern: `mcu-pic/docs/flashen.md`.
 
 ---
 
@@ -81,4 +64,4 @@ Wenn 2a/2b eingesetzt: `dsd501_conv.bin` per ICSP flashen und den **Modul-Link-H
 1. Konsole und Rückweg mit der Stock-Firmware erproben (1a)
 2. Modul flashen und beobachten (1b, 1c)
 3. Beobachten (1d)
-4. I2C-Mitschnitt und ICSP für die eigene PIC-Firmware (Track 2, getrennt)
+4. Eigene PIC-Firmware per ICSP (Track 2, getrennt, derzeit nicht vorgesehen)

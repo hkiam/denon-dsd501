@@ -956,7 +956,7 @@ void draw_icon16(uint16_t width, uint16_t bitmap, uint8_t x, uint8_t fixed, uint
     uint16_t v0, i, t0;
     volatile struct { uint8_t buf[308]; } loc __attribute__((aligned(2)));
 
-    fill_bytes(ADDR(loc.buf), 0, 300);
+    clear_words(ADDR(loc.buf), 300);
     v0 = bitmap;
     for (i = 0; i < width; i++) {
         t0 = i;
@@ -971,7 +971,7 @@ void draw_icon16_invert(uint16_t width, uint16_t bitmap, uint8_t x, uint8_t fixe
     uint16_t v0, i, t0;
     volatile struct { uint8_t buf[308]; } loc __attribute__((aligned(2)));
 
-    fill_bytes(ADDR(loc.buf), 0, 300);
+    clear_words(ADDR(loc.buf), 300);
     v0 = bitmap;
     for (i = 0; i < width; i++) {
         t0 = i;
@@ -1000,7 +1000,7 @@ void draw_icon8(uint16_t width, uint16_t bitmap, uint8_t x, uint8_t fixed)
     uint16_t v0, i;
     volatile struct { uint8_t buf[156]; } loc __attribute__((aligned(2)));
 
-    fill_bytes(ADDR(loc.buf), 0, 150);
+    clear_words(ADDR(loc.buf), 150);
     v0 = bitmap;
     for (i = 0; i < width; i++) {
         loc.buf[i] = MEM8(i + v0);
@@ -1021,7 +1021,7 @@ void draw_text_pair_scroll(uint16_t arg0, uint16_t arg1, uint16_t arg2, uint16_t
     v8 = arg1;
     v6 = 8742;
     v4 = 0x38be;
-    fill_bytes(ADDR(loc.buf26), 0, 300);
+    clear_words(ADDR(loc.buf26), 300);
     v2 = 0;
     if ((int16_t)arg6 <= 14) {
         arg6 = 0;
@@ -1036,7 +1036,7 @@ void draw_text_pair_scroll(uint16_t arg0, uint16_t arg1, uint16_t arg2, uint16_t
         v2 += 2;
     }
     for (i = 0; i < v2; i++) {
-        fill_bytes(ADDR(loc.buf326), 0, 20);
+        clear_bytes(ADDR(loc.buf326), 20);
         v0 = 0;
         if (i == 0) {
             v6 = 0xd466u;
@@ -1166,7 +1166,7 @@ void draw_hint_scroll(uint16_t arg0, uint16_t arg1, uint16_t arg2, uint16_t arg3
     v8 = arg1;
     v6 = 8742;
     v4 = 0x38be;
-    fill_bytes(ADDR(loc.buf26), 0, 300);
+    clear_words(ADDR(loc.buf26), 300);
     v2 = 0;
     loc.buf26[300] = 0;
     if ((int16_t)arg6 <= 14) {
@@ -1182,7 +1182,7 @@ void draw_hint_scroll(uint16_t arg0, uint16_t arg1, uint16_t arg2, uint16_t arg3
         v2 += 2;
     }
     for (i = 0; i < v2; i++) {
-        fill_bytes(ADDR(loc.buf327), 0, 20);
+        clear_bytes(ADDR(loc.buf327), 20);
         v0 = 0;
         if (i == arg0 || i == arg0 + 2) {
             extflash_read(0x400, 0, 0x10, 0);
@@ -1351,14 +1351,14 @@ void oled_draw_text(uint16_t len, uint16_t text, uint8_t x, uint8_t y, uint16_t 
     v6 = text;
     v4 = 8742;
     v2 = 0x38be;
-    fill_bytes(ADDR(loc.buf24), 0, 300);
+    clear_words(ADDR(loc.buf24), 300);
     if ((int16_t)scroll <= 14) {
         scroll = 0;
     } else {
         scroll -= 15;
     }
     for (i = 0; i < len; i++) {
-        fill_bytes(ADDR(loc.buf324), 0, 20);
+        clear_bytes(ADDR(loc.buf324), 20);
         v0 = 0;
         if (MEM16(v6) <= 254) {
             if (g8_3829 == 0) {

@@ -6,9 +6,11 @@
  */
 #include "fw.h"
 
-/* Mindestabstand zwischen zwei Bytes an den DSP; das Original brauchte fuer die
- * Bitumkehr rund 480 Takte (120 us), darauf ist die DSP-Software abgestimmt. */
-#define DSP_BYTE_GAP() __asm__ volatile ("repeat #362\n\tnop")
+/* Wartezeiten beim DSP-Zugriff.  Das Original kehrt die Bits sehr umstaendlich um; der DSP sieht dadurch lange Pausen
+ * zwischen den Bytes (rund 480 Takte ohne Interrupts, im Betrieb 0,65 ms) und haelt CS nach dem letzten Byte noch lange low.
+ * Die Zahlen sind mit tools/decomp/doppellauf.py und timing.py am Original eingemessen. */
+#define DSP_WAIT(n)    __asm__ volatile ("repeat #" #n "\n\tnop")
+#define DSP_BYTE_GAP() DSP_WAIT(366)
 
 /* Bitreihenfolge eines Bytes umkehren (der DSP erwartet das niederwertigste Bit zuerst). */
 static inline __attribute__((always_inline)) uint8_t reverse_bits(uint8_t b)
@@ -107,11 +109,14 @@ uint32_t dsp_command(uint8_t write, uint16_t reg, uint16_t value)
     uint8_t b0, b1, b2, b3;
 
     PIN_LOW(DSP_CS);
+    DSP_WAIT(48);
     b0 = dsp_exchange(value & 0xff);
     b1 = dsp_exchange(value >> 8);
     b2 = dsp_exchange(reg & 0xff);
     b3 = dsp_exchange((reg >> 8) | (write == 1 ? 0x20 : 0));
+    DSP_WAIT(592);
     PIN_HIGH(DSP_CS);
+    DSP_WAIT(8);
     return U32(b0 | (uint16_t)b1 << 8, b2 | (uint16_t)b3 << 8);
 }
 

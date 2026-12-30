@@ -9,9 +9,9 @@ and says honestly what is proven and what still has to be checked on a real unit
 
 This is the **no-hardware-access** counterpart to `docs/module/stock-reflash.md` (which pushes an image through the web
 updater). The underlying mechanics are documented elsewhere and **not repeated** here:
-- the key combinations themselves: `mcu-pic/docs/05-ablaeufe.md` §5.6 (boot-time and in-operation);
-- the DPMS service sub-protocol: `mcu-pic/docs/04-weitere-schnittstellen.md`;
-- the registers used (`0x45` CnE, `0x98`/`0x99`/`0x9A`/`0x9C`/`0x9D`/`0x9E`/`0xB3`): `mcu-pic/docs/03-modul-register.md`;
+- the key combinations themselves: `mcu-pic/docs/ablaeufe.md`, "Tastenkombinationen" (boot-time and in-operation);
+- the DPMS service sub-protocol: `mcu-pic/docs/hardware.md`;
+- the registers used (`0x45` CnE, `0x98`/`0x99`/`0x9A`/`0x9C`/`0x9D`/`0x9E`/`0xB3`): `mcu-pic/docs/register.md`;
 - the module's shell routing and telnet: `docs/protocol/spi-registers.md` (regs `0x75`/`0x76`/`0x77`) and
   `docs/protocol/host.md` (`0x0D Debug`).
 
@@ -84,10 +84,10 @@ Zeppelin-Air attributes above, so this is really just the network-binding check.
 → `menu_dpms_mode()` / `menu_develop_mode()` → `fw_update_start()`; Develop sets `g8_3826 = 1`). The PIC then hands the
 module, over registers `0x98`/`0x99`/`0x9A`, a **product id** (`000300080000`), a **password** (`nhtzdmxZ`) and a
 **server URL**, and drives the download through `0xB3`/`0x9C`/`0x9D`/`0x9E` (`mcu-pic/src/netupdate.c`,
-`mcu-pic/docs/05-ablaeufe.md` §5.7). The **module** resolves that URL, fetches an XML list and from it the firmware.
+`mcu-pic/docs/ablaeufe.md`, "Firmware-Update"). The **module** resolves that URL, fetches an XML list and from it the firmware.
 **Develop mode selects the *second* URL** (`0x3b9b` instead of `0x3b74`). There is also a full **DPMS service
 sub-protocol** behind this (`EnterBSL`, `Login`, `DownloadUpdateData`, `StartModuleUpdate`, `StartUARTDownload`,
-`VerifyMCU`) — `mcu-pic/docs/04-weitere-schnittstellen.md`.
+`VerifyMCU`) — `mcu-pic/docs/hardware.md`.
 
 ```mermaid
 sequenceDiagram
@@ -154,5 +154,5 @@ real unit must still bind it to its network interface (the one Open row above).
 - `docs/module/stock-reflash.md` — the web-updater path and the shared acceptance gap
 - `docs/module/pic-update.md` — the PIC half of an update (the `0x9F`/UART transfer, the live-channel hardware finding)
 - `docs/module/vendor-update-format.md` — the container and the MCU image validation (no signature)
-- `mcu-pic/docs/05-ablaeufe.md` §5.6 / §5.7, `mcu-pic/docs/04-weitere-schnittstellen.md` — the PIC-side detail
+- `mcu-pic/docs/ablaeufe.md`, `mcu-pic/docs/hardware.md` — the PIC-side detail
 - `docs/protocol/spi-registers.md`, `docs/protocol/host.md` — the register link, shell routing and debug services

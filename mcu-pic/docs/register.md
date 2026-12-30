@@ -1,13 +1,20 @@
-# 3. Register und Kommandos des Modul-Links
+# Register und Kommandos zwischen PIC und Modul
 
-Sendende Funktionen stehen mit Datei. Empfang ohne weitere Angabe: `ui_update.c: link_dispatch()`.
-Die Namen `REG_…` und `DRC_…` stammen aus `regs.h`.
+Nachschlagewerk zu [protokoll.md](protokoll.md). Alle Werte hexadezimal, sofern nicht anders vermerkt. Die Spalte
+„Auslöser“ nennt die Funktion im Quelltext; empfangene Register wertet ohne weitere Angabe `ui_update.c: link_dispatch()`
+aus. *(wahrscheinlich)* ist aus Texten oder Zusammenhang geschlossen, *(offen)* unbekannt, alles andere steht so im Code.
 
-**Quellen (`g_source`):** 0 iPod, 1, 2 und 3 Netzwerkquellen (Internetradio, Server, Favoriten; Reihenfolge *offen*),
-4 USB-Medium *(wahrscheinlich, „USBAutoPlayStart“)*, 5 AUX, 6 AirPlay, 7 DLNA-Renderer (Konsolentexte „DMR“ und „Stop DLNA“),
-8 Netzwerkquelle mit direkt vorgegebener URL. 80 und 81 sind Testmodi, 255 heißt keine.
+**Quellen (`g_source`):** 0 iPod · 1, 2, 3 Netzwerkquellen (Internetradio, Server, Favoriten; Reihenfolge *offen*) ·
+4 USB *(wahrscheinlich)* · 5 AUX · 6 AirPlay · 7 DLNA · 8 Radiosender mit vorgegebener URL · 80, 81 Testmodi · 255 keine
 
-## 3.1 PIC → Modul: Register schreiben (Typ 00)
+| Abschnitt | Richtung |
+|---|---|
+| [Register schreiben](#register-schreiben), [DRC-Codes](#drc-codes-register-48), [Blöcke und Anfragen](#blöcke-und-anfragen) | PIC → Modul |
+| [Register F1](#register-f1-test-und-hardware), [Register F0](#register-f0-zustand-und-fernsteuerung) | beide |
+| [Kurzantworten](#kurzantworten), [Blöcke vom Modul](#blöcke-vom-modul) | Modul → PIC |
+| [Codes](#codes), [XML-Inhalte](#xml-inhalte) | – |
+
+## Register schreiben
 
 | Reg | v1 v2 | Bedeutung | Auslöser |
 |---|---|---|---|
@@ -18,7 +25,7 @@ Die Namen `REG_…` und `DRC_…` stammen aus `regs.h`.
 | 30 | 33 31 | Autoplay Internetradio *(wahrscheinlich)* | `system.c: radio_autoplay()` |
 | 30 | 34 31 | Autoplay iPod *(wahrscheinlich)* | `source.c: source_changed()` |
 | 30 | 35 31 | Autoplay USB *(wahrscheinlich)* | `nowplaying.c: usb_autoplay_start()` |
-| 48 | code 00 | DRC-Kommando, Tabelle 3.2 | viele |
+| 48 | code 00 | DRC-Kommando, siehe DRC-Codes | viele |
 | 49 | 00 01 | DRC-Leitungen, genaue Bedeutung *(offen)* | nach Status 21 |
 | 50 | mime 00 | MIME-Typ der URL aus 4F; startet die Wiedergabe *(wahrscheinlich)* | `link_ctrl.c: server_connect()` |
 | 50 | 3D 00 | wie oben mit festem Typ | `ir.c: ir_command()`, Taste Light |
@@ -30,13 +37,13 @@ Die Namen `REG_…` und `DRC_…` stammen aus `regs.h`.
 | B3 | 03 01 | Update-Angaben zum Modul holen („GetBCO“) | `netupdate.c: update_query_module()` |
 | B3 | 11 01 | Update-Angaben zum DSP holen („GetADSP“) | `netupdate.c: update_query_dsp()` |
 | B3 | 00 00 | alle Update-Angaben holen („GetAllInfo“) | `netupdate.c: update_cmd()`, Konsole `3` |
-| CE | 20 zone | Zeitabgleich: Zeitzone, Code nach Tabelle 3.8 | Menü Uhr, Kommando 31, alle 24 h |
+| CE | 20 zone | Zeitabgleich: Zeitzone, siehe Codes | Menü Uhr, Kommando 31, alle 24 h |
 | CE | 22 00 | Zeitabgleich starten; Antwort Block CF | folgt immer auf `CE 20` |
 | E2 | 00 00 | Abschalten anmelden; Antwort `E2 01` | Taste und IR Standby, Kommando 62/0, wenn „Netzwerk in Standby aus“ |
 
 `reg_write()` sendet immer zwei Wertbytes.
 
-## 3.2 DRC-Codes (Register 48)
+## DRC-Codes (Register 48)
 
 | Code | Bedeutung | Auslöser |
 |---|---|---|
@@ -72,14 +79,14 @@ Die Namen `REG_…` und `DRC_…` stammen aus `regs.h`.
 | E2 | `DRC_ENABLE` | Register E3 mit 00 bei Quelle AirPlay |
 | FA | Wiedergabe fortsetzen | `playback_control(0)` bei iPod und AirPlay |
 
-## 3.3 PIC → Modul: Blöcke (Typ 02) und Anfragen (Typ 01, 03)
+## Blöcke und Anfragen
 
 | Reg | Nutzdaten | Bedeutung | Auslöser |
 |---|---|---|---|
-| 40 | `id 01 01 zustand` | Freigabe externer Steuerung, Abschnitt 3.7 | `source.c: module_command()` |
-| 40 | `id 03 01 wert` | Lautstärke an die Quelle, Abschnitt 3.7 | `link.c: cne_write()` |
+| 40 | `id 01 01 zustand` | Freigabe externer Steuerung, siehe [unten](#externe-steuerung-register-40) | `source.c: module_command()` |
+| 40 | `id 03 01 wert` | Lautstärke an die Quelle, siehe [unten](#externe-steuerung-register-40) | `link.c: cne_write()` |
 | 40 | `01 05 01 wert` | Antwort auf Lautstärkeabfrage von id 1 | Block 40 `01 05 00 00` |
-| 45 | CnE-Zugriff | Einstellungen lesen und schreiben, Abschnitte 2.2 und 3.6 | `link.c: cne_command()` |
+| 45 | CnE-Zugriff | Einstellungen lesen und schreiben, siehe [protokoll.md](protokoll.md#cne-zugriff-register-45) | `link.c: cne_command()` |
 | 4E | Text | Sendername | `server_connect()` bei Quelle 8, IR Light |
 | 4F | Text | URL des Senders | wie 4E |
 | 58 | Text | Gerätename | Kommando 1B, Abgleich beim Start (`link_send_long()`) |
@@ -92,8 +99,8 @@ Die Namen `REG_…` und `DRC_…` stammen aus `regs.h`.
 | 9A | URL | Adresse der Update-Liste; löst die Anmeldung aus *(wahrscheinlich)*, Antwort 9B | `update_send_credentials()` |
 | 9D | URL | Datei herunterladen; Antwort 9E | `update_report_url()` |
 | 9F | `gr_lo gr_hi nr_lo nr_hi 00 00` | Datenpaket über UART2 anfordern: Paketgröße, Paketnummer ab 1 | `board.c: update_download_start()` |
-| F0 | Abschnitt 3.5 | Zustandsmeldungen | `ui_update.c: ui_refresh()` u. a. |
-| F1 | Abschnitt 3.4 | Test- und Hardwaremeldungen | siehe dort |
+| F0 | siehe Register F0 | Zustandsmeldungen | `ui_update.c: ui_refresh()` u. a. |
+| F1 | siehe Register F1 | Test- und Hardwaremeldungen | siehe dort |
 
 Angefordert werden:
 
@@ -109,7 +116,7 @@ Angefordert werden:
 | 03 | 3E | erster DNS-Server | `menu_network()` |
 | 03 | 3F | zweiter DNS-Server | `menu_network()` |
 
-## 3.4 Register F1: Test- und Hardwarekanal
+## Register F1: Test und Hardware
 
 ### PIC → Modul
 
@@ -150,10 +157,10 @@ Angefordert werden:
 Andere Werte bleiben ohne Wirkung. Bei 02, 04 und 05 wählt x im Testmodus die Stummschaltung einzelner
 Verstärkerkanäle (0–4, `amp.c: volume_set()`).
 
-## 3.5 Register F0: Zustand und Fernsteuerung
+## Register F0: Zustand und Fernsteuerung
 
 Aufbau in beiden Richtungen: `len_lo len_hi cmd daten…`. Die innere Länge zählt cmd und Daten, also Blocklänge − 2.
-Darüber läuft vermutlich die Bedienung per App oder Weboberfläche *(wahrscheinlich)*.
+Darüber läuft *(wahrscheinlich)* die Bedienung per App oder Weboberfläche.
 
 ### PIC → Modul
 
@@ -167,7 +174,7 @@ sendet der PIC unaufgefordert bei Änderungen.
 | 0B | 0C | 12 Namen zu je 16 Bytes; Reihenfolge der `g_source`: 6, 0, 1, 2, 3, drei leere, 4, 8, 5, 7 |
 | 0E | 0F | Maximum aktiv, Maximum, 00, Maximum |
 | 11 | 12 | Helligkeit 0–3 (Kontrast 0, 32, 112, 255) |
-| 14 | 15 | Sprache, Code nach Tabelle 3.8 |
+| 14 | 15 | Sprache, siehe Codes |
 | 17 | 18 | Sleep aktiv, Restminuten |
 | 1C | 1D | Gerätename |
 | 23 | 24 | Startlautstärke aktiv, Wert, 00, Wert |
@@ -179,7 +186,7 @@ sendet der PIC unaufgefordert bei Änderungen.
 | 49 | 49 | 0 Wiedergabe, 1 Pause, 2 Stopp. Danach folgt Meldung 4F |
 | 4A | 4A | Menü offen |
 | 4B | 4B | 00 |
-| 4C | 4C | Wiederholen: 0, 1 oder 2 aus der Statusseite (3.9), Zuordnung *(offen)* |
+| 4C | 4C | Wiederholen: 0, 1 oder 2 aus der Statusseite, Zuordnung *(offen)* |
 | 4D | 4D | Zufall 0/1 |
 | 4E | 4E | 00 |
 | 4F | 4F | Text: „No Connection“, „Not Supported“, „Now Playing“ oder „Stop“; Block immer 33 Bytes |
@@ -219,7 +226,7 @@ Quittiert wird mit Meldung 51, sofern nicht anders vermerkt. „d1“ ist das er
 | 0A | Id, Name | Quellennamen setzen; 0A = Quelle 4, sonst Ids wie 03 |
 | 0D | 0 / 1 / 2, Wert | Maximum: 0 merkt 99 vor, 2 merkt den Wert vor, 1 übernimmt den vorgemerkten |
 | 10 | 0–3 | Helligkeit; 0 schaltet die Anzeige aus |
-| 13 | 0–9 | Sprache, Code nach 3.8 |
+| 13 | 0–9 | Sprache, siehe Codes |
 | 16 | Minuten | Sleep-Zeit, 0 = aus |
 | 1B | Text | Gerätename; schreibt CnE `Friendyname` und Register 58 |
 | 1E | UTF-8 | Titel |
@@ -270,7 +277,7 @@ Tabelle vorkommen (54, 60, 70).
 | 04 | DRC 29 |
 | 05 | DRC 97 |
 | 06 | DRC 98 |
-| 07, 08, 09, 0A, 0B | DRC 26, 1- bis 5-mal, Abstand rund 30 ms |
+| 07, 08, 09, 0A, 0B | DRC 26, 1- bis 5-mal, Abstand rund 0,2 s |
 | 0C, 0D, 0E, 0F, 10 | DRC 28, 1- bis 5-mal |
 | 11 | Wiedergabe umschalten (nur Startseite und Standby) |
 | 12 | DRC B2 |
@@ -283,7 +290,7 @@ Tabelle vorkommen (54, 60, 70).
 | 1F | Wiedergabe starten |
 | 20 | Pause |
 
-## 3.6 Modul → PIC: Kurzantworten (Typ 01)
+## Kurzantworten
 
 ### Register 11: Zustand des Moduls
 
@@ -317,7 +324,7 @@ Update-Prüfung. Immer folgt Meldung 37.
 | 21 | UPnP | Merker |
 | 22 | USB | Merker |
 | 27 | iPod over USB | Merker |
-| 2A | AirPlay | AirPlay läuft; bei Quelle AirPlay sendet der PIC auf der Startseite DRC B3 und danach FA (neu in V510) |
+| 2A | AirPlay | AirPlay läuft; bei Quelle AirPlay sendet der PIC auf der Startseite DRC B3 und danach FA |
 | 2F | DMR | Quelle 7 läuft |
 | sonst | none | Merker löschen |
 
@@ -356,7 +363,7 @@ Jede Meldung 51 weckt das Gerät aus dem Standby, auch „none“.
 | E3 | 04 | belegt; außer bei AirPlay DRC DF |
 | F7 | 03, 04, 05 | iPod extern versorgt: lädt nicht, lädt, geladen; nur Konsole |
 
-## 3.7 Modul → PIC: Blöcke (Typ 03)
+## Blöcke vom Modul
 
 | Reg | Inhalt | Wirkung |
 |---|---|---|
@@ -368,14 +375,14 @@ Jede Meldung 51 weckt das Gerät aus dem Standby, auch „none“.
 | 3F | zweiter DNS-Server | Menü Netzwerk |
 | 40 | externe Steuerung, siehe unten | Quellenwechsel, Lautstärke |
 | 45 | Wert der nächsten CnE-Anfrage | siehe unten |
-| 47 | XML-Statusseite | `nowplaying.c: parse_now_playing()`, Abschnitt 3.9 |
+| 47 | XML-Statusseite | `nowplaying.c: parse_now_playing()` |
 | 5E | SSID | Konsole und Puffer |
-| 69 | WLAN-Liste, XML | `nowplaying.c: parse_wifi_list()`, Abschnitt 3.9 |
+| 69 | WLAN-Liste, XML | `nowplaying.c: parse_wifi_list()` |
 | 6C | WPS-PIN | Anzeige |
-| 9C | Update-Angaben, XML | `netupdate.c: update_xml_parse()`, Abschnitt 5.7 |
+| 9C | Update-Angaben, XML | `netupdate.c: update_xml_parse()` |
 | CF | Uhrzeit: zehn Dezimalziffern, Sekunden | Tageszeit = Wert mod 86 400, wird in die RTC geschrieben |
-| F0 | Fernkommando | Abschnitt 3.5 |
-| F1 | Testkommando | Abschnitt 3.4 |
+| F0 | Fernkommando | siehe Register F0 |
+| F1 | Testkommando | siehe Register F1 |
 
 Der PIC rechnet bei CF keine Zeitzone ein. Das Modul muss also Ortszeit liefern.
 
@@ -406,7 +413,7 @@ beim Wechsel in den Standby zurück.
 | Nr | Schlüssel | Verwendung | Speichern |
 |---|---|---|---|
 | 0 | `cneDeron/Contrast` | Kontrast 0–255 | ja |
-| 1 | `CommunicationSettings/Shell` | bei `TELNET` leuchtet die oberste Zeile | Tastenkombination, 5.6 |
+| 1 | `CommunicationSettings/Shell` | bei `TELNET` leuchtet die oberste Zeile | Tastenkombination |
 | 2 | `cneDeron/MaxVol` | höchstens 99 | ja |
 | 3 | `cneDeron/StarVolume` | Startlautstärke, 100 = aus | ja |
 | 4 | `cneDeron/CurrentVolume` | letzte Lautstärke | ja |
@@ -420,7 +427,7 @@ beim Wechsel in den Standby zurück.
 | 12 | `SystemHost/HostVersion` | bei Abweichung wird die PIC-Version geschrieben | sofort |
 | 13 | `cneDeron/SourceName1` | Name Quelle 0 | ja |
 | 14 | `cneDeron/SourceName2` | Name Quelle 5 | ja |
-| 15 | `cneDeron/SourceName3` | landet auf Platz 9, gespeichert wird Quelle 8 (Kapitel 7) | ja |
+| 15 | `cneDeron/SourceName3` | landet auf Platz 9, gespeichert wird Quelle 8 (V12) | ja |
 | 16 | `cneDeron/SourceName4` | Name Quelle 1 | ja |
 | 17 | `cneDeron/SourceName5` | Name Quelle 2 | ja |
 | 18 | `cneDeron/SourceName6` | Name Quelle 3 | ja |
@@ -442,7 +449,7 @@ Nur geschrieben werden (Kommandos 25 bis 2E): `Networking/IpCfg/Config1/DHCPClie
 Nach der letzten Antwort sendet der PIC die Meldungen aus `ui_refresh()` zu 1C, 11, 0E, 23, 01, 14, 0B, 59, 64, 66, 68, 6A,
 6C, 38, 04, 53 und 58.
 
-## 3.8 Codes
+## Codes
 
 **Sprache** (Kommando 13, Meldung 15 ↔ intern): 0↔0, 1↔2, 2↔1, 3↔3, 4↔6, 5↔7, 6↔4, 7↔5, 8↔9, 9↔8. Vorgaben nach Region:
 CN intern 9, JP intern 8, NA und EU intern 0.
@@ -459,7 +466,7 @@ CN intern 9, JP intern 8, NA und EU intern 0.
 | Stunden | −1 | −2 | −3 | −4 | −5 | −6 | −7 | −8 | −9 | −10 | −11 | −12 |
 | Code | 0D | 0C | 0B | 09 | 08 | 07 | 06 | 05 | 04 | 03 | 02 | 01 |
 
-## 3.9 XML-Inhalte
+## XML-Inhalte
 
 Beide Auswerter suchen feste Zeichenfolgen, sie sind keine XML-Parser. Schreibweise und Abstände müssen genau stimmen.
 

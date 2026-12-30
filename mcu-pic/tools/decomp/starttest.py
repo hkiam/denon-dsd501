@@ -7,6 +7,12 @@ import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from difftest import *
 S = load_symbols(sys.argv[4]); T = Tester(*sys.argv[1:4], S); main = next(a for a, s in S.items() if s['name'] == 'stock_main'); TOP = EXT_RAM + EXT_RAM_SIZE
+class Boot(dict):
+    """Unterhalb 0x5000 liegt im Geraet der Bootloader, dessen Inhalt wir nicht kennen: Lesezugriffe sind ein Fehler."""
+    def get(s, a, *d):
+        if a < 0x5000: raise SystemExit(f'FEHLER Startcode: liest Bootloader-Adresse {a:#x}')
+        return super().get(a, *d)
+for P in (T.old, T.new): P.d = Boot(P.d)
 def run(P):
     m = bytearray(0x10010)
     for i in range(0x800, 0x4800): m[i] = 0xA5                 # RAM nach dem Einschalten: beliebig

@@ -173,12 +173,11 @@ und [`docs/module/vendor-update-format.md`](docs/module/vendor-update-format.md)
 
 ## Die eigene PIC-Firmware (`mcu-pic/`) — derzeit nicht benötigt
 
-Unter [`mcu-pic/`](mcu-pic/) liegt ein **Nachbau der PIC24-Firmware** aus der Reverse-Engineering-Arbeit. Er wird
-**aktuell nicht verwendet und nicht gebraucht**: Das Projekt behält bewusst die Original-PIC-Firmware (siehe
-oben). Der Nachbau ist dokumentiert und aufgehoben, weil er **in Zukunft** eine Rolle spielen könnte (etwa
-Timeouts gegen Hänger oder zusätzliche Funktionen am PIC). Flashen des PIC braucht Hardware-Programmierung (ICSP)
-und vorher eine Sicherung des Bootloaders — Einzelheiten in `mcu-pic/`. Die Original-Denon-Firmware selbst ist
-nicht enthalten (Denons Eigentum).
+Unter [`mcu-pic/`](mcu-pic/) liegt die **PIC24-Firmware als lesbarer C-Code**, nachgebaut aus Denons Version V510. In Einzeltests
+und im Simulator des ganzen Geräts verhält sie sich wie das Original; auf einem echten Gerät lief sie noch nie. Das Projekt
+braucht sie derzeit nicht, denn der Original-PIC bleibt im Gerät. Sie dient als Nachschlagewerk für das Protokoll zwischen PIC und
+Modul und als Grundlage, falls der PIC einmal mehr können soll. Flashen geht nur über ICSP und erst nach einer Sicherung des
+Bootloaders ([`flashen.md`](mcu-pic/docs/flashen.md)). Denons Original-Firmware ist nicht enthalten.
 
 ## Struktur
 

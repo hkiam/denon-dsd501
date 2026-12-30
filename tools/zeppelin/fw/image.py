@@ -50,7 +50,7 @@ CNE_MAGIC = b"[START_OF_ATTR_NAME_SPACE]"
 # zd1-upstream tools/zeppelin/fw/bwfw.py (docs/module/vendor-update-format.md).
 CONTAINER_HDR = 32
 DMB_MAGIC = b"\x00\x01\x00\x80"  # the MCU part may itself be an AVR32 .dmb; for Denon it is the PIC/"host" image
-# PIC24 app ("unencrypted host"), from mcu-pic/CHANGELOG.md
+# PIC24 app ("unencrypted host"), from mcu-pic/docs/versionen.md
 PIC_APP_LEN = 309248
 PIC_APPS = {
     "face433932b45ce10608896cbadb99774cbfdbbf": "V508 DSD500",

@@ -91,15 +91,22 @@
 #define jump_to(a) do { __asm__ volatile ("goto " #a); __builtin_unreachable(); } while (0)
 #define mcu_reset() do { __asm__ volatile ("reset"); __builtin_unreachable(); } while (0)
 
+/* Wie im Original ein einziger wiederholter Befehl, 1 Takt je Durchgang.  n muss mindestens 1 sein. */
 static inline __attribute__((always_inline)) void copy_bytes(uint16_t d, uint16_t s, uint16_t n)
 {
-    volatile uint8_t *q = (volatile uint8_t *)d; const volatile uint8_t *p = (const volatile uint8_t *)s;
-    while (n--) *q++ = *p++;
+    n--;
+    __asm__ volatile ("repeat %2\n\tmov.b [%1++],[%0++]" : "+r" (d), "+r" (s) : "r" (n) : "memory");
 }
-static inline __attribute__((always_inline)) void fill_bytes(uint16_t d, uint8_t v, uint16_t n)
+static inline __attribute__((always_inline)) void clear_bytes(uint16_t d, uint16_t n)
 {
-    volatile uint8_t *q = (volatile uint8_t *)d;
-    while (n--) *q++ = v;
+    n--;
+    __asm__ volatile ("repeat %1\n\tclr.b [%0++]" : "+r" (d) : "r" (n) : "memory");
+}
+/* Gerade Adresse und gerade Anzahl: wortweise */
+static inline __attribute__((always_inline)) void clear_words(uint16_t d, uint16_t n)
+{
+    n = (n >> 1) - 1;
+    __asm__ volatile ("repeat %1\n\tclr.w [%0++]" : "+r" (d) : "r" (n) : "memory");
 }
 
 /* ---- Eigene Erweiterungen (s. src/ext.c) ---- */

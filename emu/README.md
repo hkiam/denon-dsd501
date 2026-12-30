@@ -170,8 +170,8 @@ packet _n_ by writing register `0x9F` over the SPI1 link, the module answers wit
 checks a 16-bit sum, stages the payload into external SPI flash (`0x300000…`), and after the last packet writes
 boot flag `0x456` to `0x50FE` and jumps to `0x0200`, where its own protected bootloader (`0x0000–0x4FFF`) copies the
 staged image into internal flash on the next boot. The module never speaks a bootloader command protocol to the PIC;
-the running PIC application drives the whole download. See `mcu-pic/docs/03-modul-register.md` (registers `9F`/`9E`/`9C`,
-`B3`) and `mcu-pic/docs/05-ablaeufe.md` §5.7.
+the running PIC application drives the whole download. See `mcu-pic/docs/register.md` (registers `9F`/`9E`/`9C`,
+`B3`) and `mcu-pic/docs/ablaeufe.md`, "Firmware-Update".
 
 `pic_update_sim.py` is a self-contained check of that exchange, both halves ported from the reverse-engineered PIC
 source (`mcu-pic/src/{console,board,extflash,bootflag}.c`). It does not need Renode or the module firmware (ours does

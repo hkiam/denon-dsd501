@@ -1,4 +1,4 @@
-/* regs.h -- Register, Kommandos, Seiten und Anschluesse. Belege: re/70. */
+/* regs.h -- Register, Kommandos, Seiten und Anschluesse. Beschreibung: docs/register.md, docs/hardware.md. */
 #ifndef DSD501_REGS_H
 #define DSD501_REGS_H
 

@@ -58,7 +58,7 @@ Direkte Abfragen des PIC außerhalb von Register 0x00: 0x25 (Version), 0x26 (Boo
 | 0x48 | PIC → Modul | Tasten: B0 weiter, B1 zurück, B2 Stopp, B3 Start/Pause, FA Wiedergabe, 9D JBConnect. DF beim Wechsel zu AirPlay und DE beim Verlassen kommen vom PIC selbst, nicht von einer Taste |
 | 0x49 | PIC → Modul | `00 01`: ready gesehen |
 | 0x51 | Modul → PIC | Art des Stroms, `2A 00` = AirPlay. **V510 schickt darauf von sich aus B3 und FA** (siehe unten) |
-| 0xCE | PIC → Modul | `20 ZONE` Zeitzone (Codetabelle: `mcu-pic/docs/03`, 3.8), `22 00` Uhrzeit anfordern; nach dem Start, täglich und aus dem Uhrmenü |
+| 0xCE | PIC → Modul | `20 ZONE` Zeitzone (Codetabelle: `mcu-pic/docs/register.md`), `22 00` Uhrzeit anfordern; nach dem Start, täglich und aus dem Uhrmenü |
 | 0xCF | Modul → PIC | zehn Dezimalziffern Sekunden; genutzt wird nur die Tageszeit [0xfa7a]. Der PIC rechnet **keine** Zeitzone ein, das Modul liefert die Zeit der Zone aus 0xCE **ohne** Sommerzeit. Die Sommerzeitstunde addiert der PIC in der Anzeige [oled_show_clock] |
 | 0xE2 | beide | `00 00`: gleich wird abgeschaltet, das Modul antwortet mit b0 = 1 |
 | 0xF0 | beide | Kanal der Denon-App. Modul → PIC `LEN+2 00 1E TEXT` = Titel, `1F` = Interpret (UTF-8, höchstens drei Byte je Zeichen); Quittung `03 00 51 1E`. PIC → Modul: Zustandsmeldungen, unbenutzt [handle_remote_command 0x011344] |

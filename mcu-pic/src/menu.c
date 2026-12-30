@@ -471,7 +471,7 @@ void menu_wps(void)
             if (g_menu_wps_item == 19) {
                 break;
             }
-            fill_bytes(ADDR(loc.buf), 0, 5);
+            clear_bytes(ADDR(loc.buf), 5);
             loc.buf[0] = 1;
             loc.buf[1] = 0;
             strcat_(ADDR(loc.buf), TXT_OFF);
@@ -781,7 +781,7 @@ void menu_wps_button(void)
     uint16_t v0, v2;
     volatile struct { uint8_t buf[6]; } loc __attribute__((aligned(2)));
 
-    fill_bytes(ADDR(loc.buf), 0, 5);
+    clear_bytes(ADDR(loc.buf), 5);
     v4 = 0;
     v2 = g_ui_page;
     v0 = 0;

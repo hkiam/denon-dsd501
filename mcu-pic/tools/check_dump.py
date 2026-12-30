@@ -13,7 +13,7 @@ except (ValueError, IndexError) as e: raise SystemExit(f'STOPP: HEX-Datei bescha
 if a != b: raise SystemExit(f'STOPP: Auszuege unterscheiden sich in {sum(a.get(k) != b.get(k) for k in a.keys() | b.keys())} Bytes. Kontakte pruefen, neu lesen.')
 w = lambda pa: a.get(2 * pa, 255) | a.get(2 * pa + 1, 255) << 8 | a.get(2 * pa + 2, 255) << 16
 boot = [w(p) for p in range(0, 0x5000, 2)]; everything = [w(p) for p in range(0, 0x2AC00, 2)]
-if not any(everything): raise SystemExit('STOPP: alles 0. Der Leseschutz ist vermutlich aktiv. NICHTS loeschen oder schreiben, s. docs/09.')
+if not any(everything): raise SystemExit('STOPP: alles 0. Der Leseschutz ist vermutlich aktiv. NICHTS loeschen oder schreiben, s. docs/flashen.md.')
 if all(x == 0xFFFFFF for x in everything): raise SystemExit('STOPP: alles leer (FFFFFF). Falscher Baustein, keine Verbindung oder schon geloescht.')
 print('Auszuege identisch.'); used = sum(x not in (0, 0xFFFFFF) for x in boot)
 print(f'Bereich 0x0000-0x4FFE: {used} von {len(boot)} Worten belegt, Resetvektor {boot[0]:06x}', '(goto)' if boot[0] >> 16 == 4 else '(KEIN goto, unerwartet)')

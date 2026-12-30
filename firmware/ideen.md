@@ -16,11 +16,11 @@ Leitgedanke: „Der Lautsprecher, dem keine Cloud den Stecker zieht."
 ## Geparkt: eigene PIC-Firmware (2026-12-29)
 Der Nachbau in `mcu-pic/` bleibt liegen und dient als Nachschlagewerk. Alles, was heute läuft, läuft mit dem Original-PIC.
 - **Wieder aufgreifen, wenn** der PIC am Gerät hängen bleibt, etwa wenn das Modul nach einem Netz-Update neu startet.
-- **Brächte dann:** Zeitgrenzen beim Warten auf DSP und Modul (V9, V10 in `mcu-pic/docs/08-verbesserungen.md`). Außerdem
+- **Brächte dann:** Zeitgrenzen beim Warten auf DSP und Modul (V9, V10 in `mcu-pic/docs/fehler.md`). Außerdem
   möglich: Strom an der USB-Buchse auch auf der Quelle AirPlay und im Standby (Bluetooth), frei belegte Tasten, Uhr im Standby, eigene Anzeigen.
 - **Vorher nötig:** Programmiergerät am ICSP-Anschluss, Bootloader und ganzen Baustein sichern
-  (`mcu-pic/docs/09-bootloader-sichern.md`). Dann nur kleine Änderungen, sonst nah am Original.
-- **Risiko:** Der PIC steuert Netzteil, Verstärker und Schutzabschaltung; der Nachbau ist nur im Emulator geprüft.
+  (`mcu-pic/docs/flashen.md`). Dann nur kleine Änderungen, sonst nah am Original.
+- **Risiko:** Der PIC steuert Netzteil, Verstärker und Schutzabschaltung; der Nachbau ist nur im Simulator geprüft.
 
 ## Verworfen
 - Sprachassistent: wohl kein Mikrofon, Prozessor zu schwach.

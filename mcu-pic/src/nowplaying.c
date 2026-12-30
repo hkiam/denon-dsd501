@@ -12,7 +12,7 @@ void parse_now_playing(uint16_t xml, uint16_t len)
     uint16_t v0, v2, i, v26;
     volatile struct { uint8_t buf6[4], buf10[18]; } loc __attribute__((aligned(2)));
 
-    fill_bytes(ADDR(loc.buf6), 0, 4);
+    clear_bytes(ADDR(loc.buf6), 4);
     if (STR_EQ_N(xml + 4, TXT_VIEW_ID_MSG, 15) && (g_source == 8 || g_source == 1 || g_source == 2 ||
         g_source == 3 || g_source == 4)) {
         for (i = 4; i < len + 19; i++) {
@@ -144,7 +144,7 @@ void parse_now_playing(uint16_t xml, uint16_t len)
         }
         if (TEXT_AT(i + xml, "</") && g_xml_text_start != 0) {
             g_xml_text_end = i - 1;
-            fill_bytes(ADDR(loc.buf10), 0, 10);
+            clear_bytes(ADDR(loc.buf10), 10);
             v2 = g_xml_text_start;
             v0 = 0;
             while ((int16_t)v2 <= (int16_t)g_xml_text_end) {
@@ -278,7 +278,7 @@ void parse_wifi_list(uint16_t xml, uint16_t len)
             }
         } else if (MEM8(i + xml) == '<') {
             if (g8_193e != 0 && (g8_18ec == 1 || g8_18ec == 2 || g8_18ec == 3)) {
-                fill_bytes(ADDR(loc.buf), 0, 30);
+                clear_bytes(ADDR(loc.buf), 30);
                 strncpy_(ADDR(loc.buf), 0x190c, g8_193e);
                 uart1_puts(ADDR(loc.buf));
                 uart1_puts(TXT_CRLF);

@@ -1,8 +1,10 @@
-# 2. Schnittstelle zum CX870-Modul
+# SPI-Protokoll zwischen PIC und Modul
 
-Quellen: `link.c`, `link_ctrl.c`. Registerinhalte stehen in [Kapitel 3](03-modul-register.md).
+So reden PIC und Netzwerkmodul miteinander, gelesen aus dem PIC-Code (`link.c`, `link_ctrl.c`). Was die einzelnen Register
+bedeuten, steht in [register.md](register.md). Wer nur eine Gegenstelle bauen will, findet am Ende den
+[Mindestumfang](#mindestumfang-einer-gegenstelle).
 
-## 2.1 Elektrik
+## Leitungen
 
 | Signal | PIC | Richtung | Bedeutung |
 |---|---|---|---|
@@ -13,22 +15,22 @@ Quellen: `link.c`, `link_ctrl.c`. Registerinhalte stehen in [Kapitel 3](03-modul
 | SDI | RP22 | Modul → PIC | Daten |
 | Modul-Reset | RF0 | PIC → Modul | low = Reset; low auch beim Abschalten |
 | Modul-Versorgung | RE0 | PIC → Schaltung | *(wahrscheinlich)* Versorgung, wird vor RF0 eingeschaltet |
-| Update-Daten | RP21 (UART2 RX) | Modul → PIC | nur beim Firmware-Update, Abschnitt 4.9 |
+| Update-Daten | RP21 (UART2 RX) | Modul → PIC | nur beim Firmware-Update, siehe [hardware.md](hardware.md#uart2-update-daten) |
 
 SPI1 (`timers.c: spi1_init_fast()`): SPI1CON1 = 0x027F, also Master, 8 Bit, höchstes Bit zuerst, CKP = 1, CKE = 0,
 SMP = 1, Teiler 1:1. SCK = 4 MHz.
 
 - CKP = 1: Takt ruht auf high.
 - CKE = 0: Daten wechseln beim Übergang von Ruhe zu aktiv (fallende Flanke) und gelten bei der steigenden Flanke.
-- Das ist in üblicher Zählung **SPI-Modus 3 (CPOL = 1, CPHA = 1)**. Ältere Notizen nennen „Mode 2“; das ist falsch gezählt.
+- Das ist **SPI-Modus 3** (CPOL = 1, CPHA = 1).
 
 **Langsamer Takt:** Nach `link.c: module_power_cycle()` ist SPI1CON1 = 0x0264, Teiler 64 · 7, also rund **8,9 kHz**.
-Kein Code stellt danach auf 4 MHz zurück, außer dem nächsten `system_boot()`. Die Gegenseite muss beide Takte können.
+Kein Code stellt danach auf 4 MHz zurück, außer dem nächsten `system_boot()`. Die Gegenstelle muss beide Takte können.
 
 **Request muss aktiv getrieben werden.** `link_wait_req_low_high()` wartet ohne Zeitgrenze auf erst low, dann high.
 Ob die Platine einen Pull-down hat, ist *(offen)*.
 
-## 2.2 Frames
+## Frames
 
 Jeder Frame des PIC beginnt mit `FF` und einem Typbyte. CS bleibt über den ganzen Frame low und geht danach high.
 
@@ -41,7 +43,7 @@ Jeder Frame des PIC beginnt mit `FF` und einem Typbyte. CS bleibt über den ganz
 
 Es gibt **keine Prüfsumme, keine Sequenznummer und keine Quittung** auf Frame-Ebene.
 
-### Ersatzdarstellung (Stuffing)
+### Stuffing
 
 | Nutzbyte | gesendet |
 |---|---|
@@ -85,7 +87,7 @@ Ausnahme wäre `cne_write(58)` mit `27` (Apostroph) oder `FF` im Namen; diese Fu
 | Antwort: CnE-Wert „112“ | `03 45 03 00 31 31 32` |
 | Fernkommando „lauter“ | `03 F0 03 00 02 00 20` |
 
-Im letzten Beispiel steht im Block eine zweite Länge (`02 00`), siehe Abschnitt 3.4.
+Im letzten Beispiel steht im Block eine zweite Länge (`02 00`), siehe [Register F0](register.md#register-f0-zustand-und-fernsteuerung).
 
 ### CnE-Zugriff (Register 45)
 
@@ -95,7 +97,7 @@ len = keylen + Länge des Werts + 2. Text ohne Nullbyte am Ende.
 `cne_command()` rechnet die Länge fehlerhaft: len_hi = Länge / **265** statt / 256, len_lo = Rest. Bis Länge 255 ist das
 folgenlos. Zwischen 256 und 264 passt der Wert nicht in ein Byte.
 
-## 2.3 Empfang
+## Empfang
 
 `link_receive()`:
 
@@ -105,11 +107,12 @@ folgenlos. Zwischen 256 und 264 passt der Wert nicht in ein Byte.
 4. Jeder andere Wert wird verworfen, die Suche geht weiter.
 5. CS high, danach `link_dispatch()`.
 
-**Folgen für die Gegenseite**
+**Folgen für die Gegenstelle**
 
 - Solange nichts zu senden ist, `FF` ausgeben. Vor dem Frame sind beliebig viele Füllbytes erlaubt.
 - Innerhalb eines Frames kein Füll-`FF` einschieben. Der PIC hält es für Nutzdaten.
-- Zwischen den Bytes gibt es keine Pause. Bei 4 MHz muss das nächste Byte rechtzeitig im Schieberegister stehen.
+- Ein Byte dauert bei 4 MHz 2 µs, danach folgen meist 40 bis 90 µs Pause. Einen Handshake dazwischen gibt es nicht: Das
+  nächste Byte muss rechtzeitig im Schieberegister stehen.
 - Die vom PIC beim Lesen gesendeten `FF` sind kein Frame-Anfang.
 - Der Puffer wird **nicht auf Länge geprüft**. Welche Länge sicher ist, hängt vom Register ab: Direkt hinter
   0x194E liegen weitere Variablen, `g_link_flags` bereits an 0x1A76. Mehr als **296 Nutzbytes** (0x1A76 − 0x194E)
@@ -119,7 +122,7 @@ folgenlos. Zwischen 256 und 264 passt der Wert nicht in ein Byte.
 
 | Grenze | Wert | Wirkung |
 |---|---|---|
-| Warten auf Frame-Anfang | 65 000 Bytes (0xFDE8), mindestens 130 ms bei 4 MHz | Ausgabe „SPI Timeout…“, Empfang abgebrochen |
+| Warten auf Frame-Anfang | 65 000 Bytes (0xFDE8), im Simulator rund 4,6 s | Ausgabe „SPI Timeout…“, Empfang abgebrochen |
 | Bereitmeldung nach dem Start | 1000 Ticks = 5 s (`g16_3844`) | war das Modul nie bereit, einmal `module_power_cycle()` |
 | Erneute Anfrage | `g_link_timer` > 199 = 1 s | hängende Anfrage wird zurückgesetzt |
 | Sperre nach „bereit“ | `g_link_timer` > 600 = 3 s | so lange holt `link_req_poll()` **nichts** ab |
@@ -127,7 +130,7 @@ folgenlos. Zwischen 256 und 264 passt der Wert nicht in ein Byte.
 
 Bei 8,9 kHz dauern 65 000 Bytes rund 58 s.
 
-## 2.4 Normalbetrieb
+## Normalbetrieb
 
 ```mermaid
 sequenceDiagram
@@ -151,7 +154,7 @@ Frame aus, der kommt, und prüft nicht, ob das Register passt. Die Antwort sollt
 Zustandsbits in `g_link_flags`: 01 Tastendruck in Arbeit, 02 erste Abfrage nach dem Einschalten, 04 Link freigegeben,
 08 Anfrage läuft, 10 Empfang läuft, 80 Sperrzeit.
 
-## 2.5 Start des Moduls
+## Start des Moduls
 
 `system.c: system_boot()`:
 
@@ -159,7 +162,7 @@ Zustandsbits in `g_link_flags`: 01 Tastendruck in Arbeit, 02 erste Abfrage nach 
 sequenceDiagram
   participant P as PIC
   participant M as CX870-Modul
-  P->>M: module_reset(): RC13 high, 2,5 ms, RE0 und RF0 high, rund 125 ms, RC13 low
+  P->>M: module_reset(): RC13 high, 15 ms, RE0 und RF0 high, rund 0,75 s, RC13 low
   Note over P: link_wait_req_low_high(), ohne Zeitgrenze
   M->>P: Request low
   M->>P: Request high
@@ -179,7 +182,7 @@ sequenceDiagram
   P->>M: Rundum-Meldung aller Zustände über F0
 ```
 
-Regeln für die Gegenseite:
+Regeln für die Gegenstelle:
 
 - Die 30 Antworten auf Register 45 müssen **in der Reihenfolge der Anfragen** kommen. Der PIC ordnet sie nur über den
   Zähler `g_cne_step` zu, die Antwort enthält keinen Schlüssel. Auch fehlende Werte brauchen eine Antwort.
@@ -192,18 +195,18 @@ Regeln für die Gegenseite:
 
 | Schritt | wartet auf | höchstens |
 |---|---|---|
-| 1 | Request high | 80 · 60 µs ≈ 5 ms |
-| 2 | Request low | 16 384 · 60 µs ≈ 1 s |
-| 3 | Request high | 8 192 · 600 µs ≈ 5 s |
+| 1 | Request high | 80 · 0,36 ms ≈ 30 ms |
+| 2 | Request low | 16 384 · 0,36 ms ≈ 6 s |
+| 3 | Request high | 8 192 · 3,6 ms ≈ 29 s |
 
 Nach Ablauf geht es ohne Fehlermeldung weiter. Die Konsole zeigt vier Zeilen `1/4 SPI_REQ_IO=` bis `4/4 …`.
 
 ### Aus- und Einschalten: `link.c: module_power_cycle()`
 
-RF0 low, SPI aus, rund 100 ms warten, SPI mit 8,9 kHz neu, Pins neu, rund 100 ms warten, RE0 und RF0 high,
-rund 125 ms warten. Ausgelöst durch die 5-s-Frist oder den Konsolenbefehl `reset`.
+RF0 low, SPI aus, rund 0,6 s warten, SPI mit 8,9 kHz neu, Pins neu, rund 0,6 s warten, RE0 und RF0 high,
+rund 0,75 s warten. Ausgelöst durch die 5-s-Frist oder den Konsolenbefehl `reset`.
 
-## 2.6 Mindestumfang einer Gegenseite
+## Mindestumfang einer Gegenstelle
 
 Damit die Firmware bis zur Startseite kommt, muss das Modul:
 

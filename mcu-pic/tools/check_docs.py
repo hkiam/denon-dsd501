@@ -6,7 +6,7 @@ S=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'); src=S+'/src/'; 
 R=lambda f:open(f).read()
 code={os.path.basename(f):R(f) for f in sorted(glob.glob(src+'*.c'))}; allc='\n'.join(code.values()); glb=R(src+'globals.h')
 regs={m[1]:int(m[2],16) for m in re.finditer(r'#define (\w+)\s+(0x[0-9a-f]+)\s*$',R(src+'regs.h'),re.M)}
-doc={os.path.basename(f):R(f) for f in glob.glob(D+'*.md')}; d3=doc['03-modul-register.md']
+doc={os.path.basename(f):re.sub(r'(?ms)^```.*?^```','',R(f)) for f in glob.glob(D+'*.md')}; d3=doc['register.md']
 # Funktionskoerper zeilenweise
 bodies={};loc={};cur=None
 for f,t in code.items():
@@ -38,7 +38,7 @@ def chk(name,need,have):
     global err
     miss=sorted((x for x in need if x not in have),key=str); err+=len(miss)
     print(f'{name}: {len(need)} geprueft, fehlt:',[hex(x) if isinstance(x,int) else x for x in miss])
-s1,s2,s3=sec('## 3.1','## 3.2'),sec('## 3.2','## 3.3'),sec('## 3.3','## 3.4')
+s1,s2,s3=sec('## Register schreiben','## DRC-Codes'),sec('## DRC-Codes','## Blöcke und Anfragen'),sec('## Blöcke und Anfragen','## Register F1')
 have=set()
 for l in s1.split('\n'):
     if l.startswith('|'):
@@ -63,7 +63,7 @@ def cases(t):
         for m in re.finditer(r'\bcase ([^:]+):',l): r.setdefault(len(l)-len(l.lstrip()),[]).append(val(m[1]))
     return r
 A,B=body('link_dispatch').split('} else if (g_rx_type == 3) {')
-ca,cb=cases(A),cases(B); s4,s5,s6,s7=sec('## 3.4','## 3.5'),sec('## 3.5','## 3.6'),sec('## 3.6','## 3.7'),sec('## 3.7','## 3.8'); top=min(ca)
+ca,cb=cases(A),cases(B); s4,s5,s6,s7=sec('## Register F1','## Register F0'),sec('## Register F0','## Kurzantworten'),sec('## Kurzantworten','## Blöcke vom Modul'),sec('## Blöcke vom Modul','## Codes'); top=min(ca)
 chk('Typ 1 Register',set(ca[top]),cells(s6)|{int(x,16) for x in re.findall(r'### Register ([0-9A-F]{2})',s6)})
 chk('Typ 3 Register',set(cb[min(cb)]),cells(s7[:s7.index('### Externe')]))
 chk('Typ 1 Unterwerte',{x for k in ca if k>top for x in ca[k]}|{val(x) for x in re.findall(r'g_rx_v[12] == (\w+)',A)},cells(s6)|cells(s6,1)|cells(s6,2)|{int(x,16) for x in re.findall(H,s6)})
@@ -88,17 +88,17 @@ chk('ui_refresh Bereiche',set(ui[min(ui)]),cells(up)); chk('ui_refresh Meldungen
 print('module_command:',sorted(set(re.findall(r'module_command\((\d), (\d)\)',allc))))
 tx={m[1]:m[2] for m in re.finditer(r'#define (TXT_\w+)\s+\S+\s+/\* "(.*)"',R(src+'texts.h'))}
 chk('CnE-Schluessel',{tx[m] for m in re.findall(r'cne_command\((TXT_\w+)',allc)},{x for x in tx.values() if x in d3 or '…/'+x.split('/')[-1]+'`' in d3})
-seq=[tx[m] for m in re.findall(r'cne_command\((TXT_\w+), 1',A)]; print('  CnE-Reihenfolge gleich:',seq==re.findall(r'^\| \d+ \| `([^`]+)`',d3,re.M),len(seq))
-d4=doc['04-weitere-schnittstellen.md']; chk('Konsole',{tx[m] for m in re.findall(r'STR_EQ\(console_line, (TXT_\w+)\)',allc)}|set('1234567'),set(re.findall(r'`([^`]+)`',d4)))
+seq=[tx[m] for m in re.findall(r'cne_command\((TXT_\w+), 1',A)]; dseq=re.findall(r'^\| \d+ \| `([^`]+/[^`]+)`',d3,re.M); print('  CnE-Reihenfolge gleich:',seq==dseq,len(seq)); print('  ',[x for x in zip(seq,dseq) if x[0]!=x[1]][:4],len(dseq)) if seq!=dseq else None
+d4=doc['hardware.md']; chk('Konsole',{tx[m] for m in re.findall(r'STR_EQ\(console_line, (TXT_\w+)\)',allc)}|set('1234567'),set(re.findall(r'`([^`]+)`',d4)))
 chk('IR-Codes',{v for k,v in regs.items() if k.startswith('IR_')},{int(x,16) for x in re.findall(r'^\| (4[0-9A-F]{2}) \|',d4,re.M)})
-pg=doc['05-ablaeufe.md']; pg=pg[pg.index('| Seite | Funktion'):pg.index('Die Namen einiger')]; chk('Seiten',{v for k,v in regs.items() if k.startswith('PAGE_')},{int(x,16) for x in re.findall(H,pg)})
+pg=doc['ablaeufe.md']; pg=pg[pg.index('| Seite | Funktion'):pg.index('Einige Namen der')]; chk('Seiten',{v for k,v in regs.items() if k.startswith('PAGE_')},{int(x,16) for x in re.findall(H,pg)})
 pins=re.findall(r'#define (\w+)\s+(?:LAT|PORT)([A-G]), (\d+)',R(src+'regs.h')); chk('Ausgaenge',{f'R{b}{c} | `{a}`' for a,b,c in pins},{f'R{x[0]} | `{x[1]}`' for x in re.findall(r'^\| R(\w+) \| `(\w+)`',d4,re.M)})
 fn=set(re.findall(r'\b(\w+)\(',R(src+'functions.h')))|set(bodies)|set(re.findall(r'#define (\w+)\(',R(src+'fw.h')))
 for f,t in doc.items():
     for m in re.finditer(r'`(?:(\w+\.c): )?(\w+)\(',t):
         if m[2] not in fn: print('unbekannte Funktion',f,m[2])
         elif m[1] and loc.get(m[2]) not in (None,m[1]): print('falsche Datei',f,m[0],loc[m[2]])
-    for l in re.findall(r'\]\((\d[^)#]+)\)',t):
+    for l in re.findall(r'\]\(([\w-]+\.md)',t):
         if l not in doc: print('toter Link',f,l)
     if t.count('```')%2: print('Codeblock offen',f)
     for m in set(re.findall(r'\b(g_\w+|g(?:8|16|32)_[0-9a-f]{4})\b',t)):

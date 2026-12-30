@@ -15,6 +15,7 @@ def rename(old, new, desc=None):
     for f, t in files.items():
         t2, k = re.subn(rf'\b{old}\b', new, t); n += k
         if desc and f.endswith('globals.h'):
+            t2 = re.sub(rf'(?m)^(extern volatile \w+\s+{new}\s+RAM_AT\([^)]*\);)(?:\s*/\*.*\*/)?$', lambda m: f'{m[1]}   /* {desc} */', t2)
             t2 = re.sub(rf'(?m)^(#define {new}\s+\S.*?u\))(?:\s*/\*.*\*/)?$', lambda m: f'{m[1]}   /* {desc} */', t2)
         if t2 != t: open(f, 'w').write(t2)
     if not n: raise SystemExit(f'{old} nicht gefunden')

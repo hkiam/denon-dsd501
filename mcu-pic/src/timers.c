@@ -310,9 +310,6 @@ void delay_poll(uint16_t count)
         Nop();   /* taktgleich zum Original: 16 Takte je Durchlauf */
         Nop();
         Nop();
-        Nop();
-        Nop();
-        Nop();
         if (g_start_progress <= 98 && g16_3836 != 0) {
             buffer_service();
         }
@@ -359,7 +356,6 @@ void spi1_init_fast(void)
 }
 
 /* 0x028f66 */
-KEEP_TIMING
 void spi1_put(uint16_t arg0)
 {
     while ((SPI1STAT & 2) != 0) {
@@ -368,7 +364,6 @@ void spi1_put(uint16_t arg0)
 }
 
 /* 0x028f7c */
-KEEP_TIMING
 void spi1_wait(void)
 {
     while ((SPI1STAT & 1) == 0) {

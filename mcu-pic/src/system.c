@@ -6,6 +6,11 @@
  */
 #include "fw.h"
 
+/* Der optimierte Code braucht je Runde weniger Takte als das Original.  Einige Fristen zaehlen aber Runden, etwa die
+ * Schutzabschaltung (g16_3842 > 1000) und das Weiterruecken der Anzeige (g_scroll_timer).  Die Pause gleicht das aus;
+ * eingemessen mit tools/decomp/doppellauf.py. */
+#define LOOP_PAUSE(n) __asm__ volatile ("repeat #" #n "\n\tnop")
+
 /* 0x017cf2 -- Vollstaendige Hardware-Initialisierung */
 void system_boot(void)
 {
@@ -635,6 +640,7 @@ void stock_main(void)
     OSCTUN = 0;
 L_01a14c: ;
     while (g_unit_on == 1) {
+        LOOP_PAUSE(106);
         if (g_cne_step <= 28) {
             g16_382a = 400;
         }
@@ -1296,6 +1302,7 @@ L_0197e6: ;
 /* 0x01a1c4 -- Hintergrundaufgaben der Menues und Schutzueberwachung */
 void system_poll(void)
 {
+    LOOP_PAUSE(66);
     if (SOURCE_IS_NETWORK()) {
         if (g_buffering == 1) {
             if (g_anim_timer == 0) {

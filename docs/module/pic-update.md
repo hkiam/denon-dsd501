@@ -4,7 +4,7 @@ How a firmware update reaches the Denon **PIC24** (the MCU that runs the DSP, th
 keys) from the network module — the two channels it uses, how the PIC is "put into bootloader mode", and what of this
 is read from code, modelled in the emulator, or seen on the unit. This is the **module/emulator** view of the
 exchange; the **PIC-internal** side (the exact states, the staging into external flash, the jump) is in
-`mcu-pic/docs/05-ablaeufe.md` §5.7 and is not repeated here. The surrounding container/web-updater format is in
+`mcu-pic/docs/ablaeufe.md`, "Firmware-Update" and is not repeated here. The surrounding container/web-updater format is in
 `docs/module/vendor-update-format.md`; the MCU link framing is `docs/protocol/host.md`. Tags: `docs/README.md`.
 
 > **This port does not update the PIC.** It keeps the **stock PIC** untouched (`docs/decisions.md`, README). This
@@ -25,7 +25,7 @@ It does not. The **running PIC application drives its own update** `[RE]`:
 
 So "bootloader mode" is reached by the application itself, at the very end, by a jump — not by a handshake the module
 initiates. The module never speaks a bootloader-command protocol to the PIC. Detail and addresses:
-`mcu-pic/docs/05-ablaeufe.md` §5.7, `mcu-pic/src/{console,extflash,bootflag}.c`.
+`mcu-pic/docs/ablaeufe.md`, "Firmware-Update", `mcu-pic/src/{console,extflash,bootflag}.c`.
 
 ## Two channels: control over the register link, bulk over UART
 
@@ -82,7 +82,7 @@ sequenceDiagram
 A full stock image is **604 packets × 512 B = 309 248 B**. On a clean line the PIC asks for each packet exactly once
 (604 requests, 0 resends). A corrupted packet is re-requested up to **40 times**, each retry nudging `OSCTUN` to pull
 the PIC's RC-oscillator baud rate back toward the module's — a self-contained baud-trim loop, no renegotiation. The
-checksum from the vendor's XML is **not** compared against the result (`mcu-pic/docs/05-ablaeufe.md` §5.7).
+checksum from the vendor's XML is **not** compared against the result (`mcu-pic/docs/ablaeufe.md`, "Firmware-Update").
 
 ## The hardware finding: the module's `UartService` is dead on the real unit
 
@@ -136,7 +136,7 @@ flowchart LR
 
 | Statement | Status |
 |---|---|
-| The PIC application stages to external flash, writes the boot flag, jumps to `0x0200`; the protected bootloader copies on next boot | `[RE]` from the PIC source (`mcu-pic/docs/05-ablaeufe.md` §5.7) — our reconstruction, not watched on a real PIC |
+| The PIC application stages to external flash, writes the boot flag, jumps to `0x0200`; the protected bootloader copies on next boot | `[RE]` from the PIC source (`mcu-pic/docs/ablaeufe.md`, "Firmware-Update") — our reconstruction, not watched on a real PIC |
 | Packet pull by register `0x9F`, 512-B payload, 16-bit sum, ≤40 resends with `OSCTUN` trim, 604 packets for a full image | `[RE]` + `[EMU]`: both ends are our reconstruction; the emulator and the offline sim agree byte-for-byte |
 | The module app's `UartService` / `DSPUARTRegisterTransportLayer` is dead on the real unit; SPI is the selected register channel; `RemoteRegCtrldFileTransferService` drives the live MCU path | `[HW]` from the stock boot log |
 | Which module peripheral feeds the **bulk** payload on the real unit, and whether the module actually performs the send | **Open** — module-side sender behind the Thumb wall, no live capture |
@@ -147,7 +147,7 @@ flowchart LR
 not a claim about the real unit.
 
 ## See also
-- `mcu-pic/docs/05-ablaeufe.md` §5.7 — the PIC-internal update flow (states, staging, jump), the authoritative side
+- `mcu-pic/docs/ablaeufe.md`, "Firmware-Update" — the PIC-internal update flow (states, staging, jump), the authoritative side
 - `docs/module/vendor-update-format.md` — the web-updater container and the MCU image validation
 - `docs/module/stock-reflash.md` — the goal this feeds: a stock Denon reflashed without opening it
 - `docs/protocol/spi-registers.md`, `docs/protocol/host.md` — the register link and the MCU command framing

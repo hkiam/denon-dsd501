@@ -634,7 +634,7 @@ void key_enter(void)
         }
         g_menu_exit = 1;
     } else if (g_ui_page == PAGE_WPS) {
-        fill_bytes(ADDR(loc.buf18), 0, 40);
+        clear_bytes(ADDR(loc.buf18), 40);
         if ((uint16_t)(int8_t)g_menu_wps_item == (uint16_t)g8_3729 && g8_3729 != 0) {
             g_text_x = oled_text_width(0x183c);
             if ((int16_t)g_text_x > 128) {

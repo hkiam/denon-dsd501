@@ -1,24 +1,29 @@
 /* globals.h -- Variablen an ihren Originaladressen.  gN_xxxx: Bedeutung noch nicht belegt.
- * Neue Namen in config/variables.csv nachtragen. */
+ * Umbenennen mit tools/rename.py. */
 #ifndef DSD501_GLOBALS_H
 #define DSD501_GLOBALS_H
 #include <stdint.h>
+
+/* 16- und 32-Bit-Variablen sind Symbole mit fester Adresse. Der Compiler liest sie dadurch wie im Original mit einem
+ * Befehl (mov 0x3cd2,w0) statt ueber einen Zeiger; das haelt Takte und Codegroesse auf Originalniveau.
+ * RAM_AT nennt die Adresse; tools/gen_addr.py erzeugt daraus globals_addr.s. */
+#define RAM_AT(a) __attribute__((far))
 
 #define g8_0930                    (*(volatile uint8_t *)0x0930u)
 #define g8_0931                    (*(volatile uint8_t *)0x0931u)
 #define g8_0932                    (*(volatile uint8_t *)0x0932u)
 #define g8_0933                    (*(volatile uint8_t *)0x0933u)
-#define g_net_link_a                   (*(volatile uint16_t *)0x0936u)   /* Netzwerkverbindung (Weg A) steht */
-#define g_net_link_b                   (*(volatile uint16_t *)0x0938u)   /* Netzwerkverbindung (Weg B) steht */
+extern volatile uint16_t g_net_link_a             RAM_AT(0x0936);   /* Netzwerkverbindung (Weg A) steht */
+extern volatile uint16_t g_net_link_b             RAM_AT(0x0938);   /* Netzwerkverbindung (Weg B) steht */
 #define g8_093a                    (*(volatile uint8_t *)0x093au)
 #define g8_093b                    (*(volatile uint8_t *)0x093bu)
-#define g_start_progress           (*(volatile int16_t *)0x093cu)   /* Startanzeige: Sekunden */
-#define g_xml_bitrate_start                   (*(volatile uint16_t *)0x094cu)   /* Statusseite: Beginn des Bitratenfelds */
-#define g_xml_bitrate_end                   (*(volatile uint16_t *)0x094eu)   /* Statusseite: Ende des Bitratenfelds */
-#define g_xml_text_start                   (*(volatile uint16_t *)0x0954u)   /* Statusseite: Beginn des Textfelds */
-#define g_xml_text_end                   (*(volatile uint16_t *)0x0956u)   /* Statusseite: Ende des Textfelds */
-#define g_xml_buffer_start                   (*(volatile uint16_t *)0x0958u)   /* Statusseite: Beginn des Pufferstands */
-#define g_xml_buffer_end                   (*(volatile uint16_t *)0x095au)   /* Statusseite: Ende des Pufferstands */
+extern volatile int16_t  g_start_progress         RAM_AT(0x093c);   /* Startanzeige: Sekunden */
+extern volatile uint16_t g_xml_bitrate_start      RAM_AT(0x094c);   /* Statusseite: Beginn des Bitratenfelds */
+extern volatile uint16_t g_xml_bitrate_end        RAM_AT(0x094e);   /* Statusseite: Ende des Bitratenfelds */
+extern volatile uint16_t g_xml_text_start         RAM_AT(0x0954);   /* Statusseite: Beginn des Textfelds */
+extern volatile uint16_t g_xml_text_end           RAM_AT(0x0956);   /* Statusseite: Ende des Textfelds */
+extern volatile uint16_t g_xml_buffer_start       RAM_AT(0x0958);   /* Statusseite: Beginn des Pufferstands */
+extern volatile uint16_t g_xml_buffer_end         RAM_AT(0x095a);   /* Statusseite: Ende des Pufferstands */
 #define g_cne_step                 (*(volatile int8_t *)0x0960u)   /* Fortschritt beim Laden der CnE-Einstellungen */
 #define sys_cmd                    0x0961   /* Feld: Kommandopuffer fuer Register 0xF0 */
 #define g_sys_cmd0                 (*(volatile uint8_t *)0x0961u)   /* Kommandopuffer Register 0xF0 */
@@ -37,634 +42,634 @@
 #define g8_0a69                    (*(volatile uint8_t *)0x0a69u)
 #define g8_0a6a                    (*(volatile uint8_t *)0x0a6au)
 #define g8_0a6b                    (*(volatile uint8_t *)0x0a6bu)
-#define g16_0a6c                   (*(volatile uint16_t *)0x0a6cu)
+extern volatile uint16_t g16_0a6c                 RAM_AT(0x0a6c);
 #define g8_0a6e                    (*(volatile uint8_t *)0x0a6eu)
-#define g16_0a70                   (*(volatile uint16_t *)0x0a70u)
-#define g16_0a72                   (*(volatile uint16_t *)0x0a72u)
+extern volatile uint16_t g16_0a70                 RAM_AT(0x0a70);
+extern volatile uint16_t g16_0a72                 RAM_AT(0x0a72);
 #define g8_0a74                    (*(volatile uint8_t *)0x0a74u)
 #define g8_0a75                    (*(volatile uint8_t *)0x0a75u)
-#define g16_0a76                   (*(volatile uint16_t *)0x0a76u)
+extern volatile uint16_t g16_0a76                 RAM_AT(0x0a76);
 #define g_buffering                    (*(volatile uint8_t *)0x0a78u)   /* Netzwerkpuffer wird gefuellt */
 #define g8_0a79                    (*(volatile uint8_t *)0x0a79u)
 #define g8_0a7a                    (*(volatile uint8_t *)0x0a7au)
-#define g16_0c7c                   (*(volatile uint16_t *)0x0c7cu)
-#define g16_0c7e                   (*(volatile uint16_t *)0x0c7eu)
-#define g16_0c80                   (*(volatile uint16_t *)0x0c80u)
-#define g16_0c82                   (*(volatile uint16_t *)0x0c82u)
-#define g16_0c84                   (*(volatile uint16_t *)0x0c84u)
-#define g16_0c86                   (*(volatile uint16_t *)0x0c86u)
-#define g16_0c88                   (*(volatile uint16_t *)0x0c88u)
-#define g16_0c8a                   (*(volatile uint16_t *)0x0c8au)
-#define g16_0c8c                   (*(volatile uint16_t *)0x0c8cu)
-#define g16_0c8e                   (*(volatile uint16_t *)0x0c8eu)
-#define g16_0c90                   (*(volatile uint16_t *)0x0c90u)
-#define g16_0c92                   (*(volatile uint16_t *)0x0c92u)
-#define g16_0c94                   (*(volatile uint16_t *)0x0c94u)
-#define g16_0c96                   (*(volatile uint16_t *)0x0c96u)
-#define g16_0c98                   (*(volatile uint16_t *)0x0c98u)
-#define g16_0c9a                   (*(volatile uint16_t *)0x0c9au)
-#define g16_0c9c                   (*(volatile uint16_t *)0x0c9cu)
-#define g16_0c9e                   (*(volatile uint16_t *)0x0c9eu)
-#define g16_0ca0                   (*(volatile uint16_t *)0x0ca0u)
-#define g16_0ca2                   (*(volatile uint16_t *)0x0ca2u)
-#define g16_0ca4                   (*(volatile uint16_t *)0x0ca4u)
-#define g16_0ca6                   (*(volatile uint16_t *)0x0ca6u)
-#define g16_0ca8                   (*(volatile uint16_t *)0x0ca8u)
-#define g16_0caa                   (*(volatile uint16_t *)0x0caau)
-#define g16_0cac                   (*(volatile uint16_t *)0x0cacu)
-#define g16_0cae                   (*(volatile uint16_t *)0x0caeu)
-#define g16_0cb0                   (*(volatile uint16_t *)0x0cb0u)
-#define g16_0cb2                   (*(volatile uint16_t *)0x0cb2u)
-#define g16_0cb4                   (*(volatile uint16_t *)0x0cb4u)
-#define g16_0cb6                   (*(volatile uint16_t *)0x0cb6u)
-#define g16_0cb8                   (*(volatile uint16_t *)0x0cb8u)
-#define g16_0cba                   (*(volatile uint16_t *)0x0cbau)
-#define g16_0cbc                   (*(volatile uint16_t *)0x0cbcu)
-#define g16_0cbe                   (*(volatile uint16_t *)0x0cbeu)
-#define g16_0cc0                   (*(volatile uint16_t *)0x0cc0u)
-#define g16_0cc2                   (*(volatile uint16_t *)0x0cc2u)
-#define g16_0cc4                   (*(volatile uint16_t *)0x0cc4u)
-#define g16_0cc6                   (*(volatile uint16_t *)0x0cc6u)
-#define g16_0cc8                   (*(volatile uint16_t *)0x0cc8u)
-#define g16_0cca                   (*(volatile uint16_t *)0x0ccau)
-#define g16_0ccc                   (*(volatile uint16_t *)0x0cccu)
-#define g16_0cce                   (*(volatile uint16_t *)0x0cceu)
-#define g16_0cd0                   (*(volatile uint16_t *)0x0cd0u)
-#define g16_0cd2                   (*(volatile uint16_t *)0x0cd2u)
-#define g16_0cd4                   (*(volatile uint16_t *)0x0cd4u)
-#define g16_0cd6                   (*(volatile uint16_t *)0x0cd6u)
-#define g16_0cd8                   (*(volatile uint16_t *)0x0cd8u)
-#define g16_0cda                   (*(volatile uint16_t *)0x0cdau)
-#define g16_0cdc                   (*(volatile uint16_t *)0x0cdcu)
-#define g16_0cde                   (*(volatile uint16_t *)0x0cdeu)
-#define g16_0ce0                   (*(volatile uint16_t *)0x0ce0u)
-#define g16_0ce2                   (*(volatile uint16_t *)0x0ce2u)
-#define g16_0ce4                   (*(volatile uint16_t *)0x0ce4u)
-#define g16_0ce6                   (*(volatile uint16_t *)0x0ce6u)
-#define g16_0ce8                   (*(volatile uint16_t *)0x0ce8u)
-#define g16_0cea                   (*(volatile uint16_t *)0x0ceau)
-#define g16_0cec                   (*(volatile uint16_t *)0x0cecu)
-#define g16_0cee                   (*(volatile uint16_t *)0x0ceeu)
-#define g16_0cf0                   (*(volatile uint16_t *)0x0cf0u)
-#define g16_0cf2                   (*(volatile uint16_t *)0x0cf2u)
-#define g16_0cf4                   (*(volatile uint16_t *)0x0cf4u)
-#define g16_0cf6                   (*(volatile uint16_t *)0x0cf6u)
-#define g16_0cf8                   (*(volatile uint16_t *)0x0cf8u)
-#define g16_0cfa                   (*(volatile uint16_t *)0x0cfau)
-#define g16_0cfc                   (*(volatile uint16_t *)0x0cfcu)
-#define g16_0cfe                   (*(volatile uint16_t *)0x0cfeu)
-#define g16_0d00                   (*(volatile uint16_t *)0x0d00u)
-#define g16_0d02                   (*(volatile uint16_t *)0x0d02u)
-#define g16_0d04                   (*(volatile uint16_t *)0x0d04u)
-#define g16_0d06                   (*(volatile uint16_t *)0x0d06u)
-#define g16_0d08                   (*(volatile uint16_t *)0x0d08u)
-#define g16_0d0a                   (*(volatile uint16_t *)0x0d0au)
-#define g16_0d0c                   (*(volatile uint16_t *)0x0d0cu)
-#define g16_0d0e                   (*(volatile uint16_t *)0x0d0eu)
-#define g16_0d10                   (*(volatile uint16_t *)0x0d10u)
-#define g16_0d12                   (*(volatile uint16_t *)0x0d12u)
-#define g16_0d14                   (*(volatile uint16_t *)0x0d14u)
-#define g16_0d16                   (*(volatile uint16_t *)0x0d16u)
-#define g16_0d18                   (*(volatile uint16_t *)0x0d18u)
-#define g16_0d1a                   (*(volatile uint16_t *)0x0d1au)
-#define g16_0d1c                   (*(volatile uint16_t *)0x0d1cu)
-#define g16_0d1e                   (*(volatile uint16_t *)0x0d1eu)
-#define g16_0d20                   (*(volatile uint16_t *)0x0d20u)
-#define g16_0d22                   (*(volatile uint16_t *)0x0d22u)
-#define g16_0d24                   (*(volatile uint16_t *)0x0d24u)
-#define g16_0d26                   (*(volatile uint16_t *)0x0d26u)
-#define g16_0d28                   (*(volatile uint16_t *)0x0d28u)
-#define g16_0d2a                   (*(volatile uint16_t *)0x0d2au)
-#define g16_0d2c                   (*(volatile uint16_t *)0x0d2cu)
-#define g16_0d2e                   (*(volatile uint16_t *)0x0d2eu)
-#define g16_0d30                   (*(volatile uint16_t *)0x0d30u)
-#define g16_0d32                   (*(volatile uint16_t *)0x0d32u)
-#define g16_0d34                   (*(volatile uint16_t *)0x0d34u)
-#define g16_0d36                   (*(volatile uint16_t *)0x0d36u)
-#define g16_0d38                   (*(volatile uint16_t *)0x0d38u)
-#define g16_0d3a                   (*(volatile uint16_t *)0x0d3au)
-#define g16_0d3c                   (*(volatile uint16_t *)0x0d3cu)
-#define g16_0d3e                   (*(volatile uint16_t *)0x0d3eu)
-#define g16_0d40                   (*(volatile uint16_t *)0x0d40u)
-#define g16_0d42                   (*(volatile uint16_t *)0x0d42u)
-#define g16_0d44                   (*(volatile uint16_t *)0x0d44u)
-#define g16_0d46                   (*(volatile uint16_t *)0x0d46u)
-#define g16_0d48                   (*(volatile uint16_t *)0x0d48u)
-#define g16_0d4a                   (*(volatile uint16_t *)0x0d4au)
-#define g16_0d4c                   (*(volatile uint16_t *)0x0d4cu)
-#define g16_0d4e                   (*(volatile uint16_t *)0x0d4eu)
-#define g16_0d50                   (*(volatile uint16_t *)0x0d50u)
-#define g16_0d52                   (*(volatile uint16_t *)0x0d52u)
-#define g16_0d54                   (*(volatile uint16_t *)0x0d54u)
-#define g16_0d56                   (*(volatile uint16_t *)0x0d56u)
-#define g16_0d58                   (*(volatile uint16_t *)0x0d58u)
-#define g16_0d5a                   (*(volatile uint16_t *)0x0d5au)
-#define g16_0d5c                   (*(volatile uint16_t *)0x0d5cu)
-#define g16_0d5e                   (*(volatile uint16_t *)0x0d5eu)
-#define g16_0d60                   (*(volatile uint16_t *)0x0d60u)
-#define g16_0d62                   (*(volatile uint16_t *)0x0d62u)
-#define g16_0d64                   (*(volatile uint16_t *)0x0d64u)
-#define g16_0d66                   (*(volatile uint16_t *)0x0d66u)
-#define g16_0d68                   (*(volatile uint16_t *)0x0d68u)
-#define g16_0d6a                   (*(volatile uint16_t *)0x0d6au)
-#define g16_0d6c                   (*(volatile uint16_t *)0x0d6cu)
-#define g16_0d6e                   (*(volatile uint16_t *)0x0d6eu)
-#define g16_0d70                   (*(volatile uint16_t *)0x0d70u)
-#define g16_0d72                   (*(volatile uint16_t *)0x0d72u)
-#define g16_0d74                   (*(volatile uint16_t *)0x0d74u)
-#define g16_0d76                   (*(volatile uint16_t *)0x0d76u)
-#define g16_0d78                   (*(volatile uint16_t *)0x0d78u)
-#define g16_0d7a                   (*(volatile uint16_t *)0x0d7au)
-#define g16_0d7c                   (*(volatile uint16_t *)0x0d7cu)
-#define g16_0d7e                   (*(volatile uint16_t *)0x0d7eu)
-#define g16_0d80                   (*(volatile uint16_t *)0x0d80u)
-#define g16_0d82                   (*(volatile uint16_t *)0x0d82u)
-#define g16_0d84                   (*(volatile uint16_t *)0x0d84u)
-#define g16_0d86                   (*(volatile uint16_t *)0x0d86u)
-#define g16_0d88                   (*(volatile uint16_t *)0x0d88u)
-#define g16_0d8a                   (*(volatile uint16_t *)0x0d8au)
-#define g16_0d8c                   (*(volatile uint16_t *)0x0d8cu)
-#define g16_0d8e                   (*(volatile uint16_t *)0x0d8eu)
-#define g16_0e70                   (*(volatile uint16_t *)0x0e70u)
-#define g16_0e72                   (*(volatile uint16_t *)0x0e72u)
-#define g16_0e74                   (*(volatile uint16_t *)0x0e74u)
-#define g16_0e76                   (*(volatile uint16_t *)0x0e76u)
-#define g16_0e78                   (*(volatile uint16_t *)0x0e78u)
-#define g16_0e7a                   (*(volatile uint16_t *)0x0e7au)
-#define g16_0e7c                   (*(volatile uint16_t *)0x0e7cu)
-#define g16_0e7e                   (*(volatile uint16_t *)0x0e7eu)
-#define g16_0e80                   (*(volatile uint16_t *)0x0e80u)
-#define g16_0e82                   (*(volatile uint16_t *)0x0e82u)
-#define g16_0e84                   (*(volatile uint16_t *)0x0e84u)
-#define g16_0e86                   (*(volatile uint16_t *)0x0e86u)
-#define g16_0e88                   (*(volatile uint16_t *)0x0e88u)
-#define g16_0e8a                   (*(volatile uint16_t *)0x0e8au)
-#define g16_0e8c                   (*(volatile uint16_t *)0x0e8cu)
-#define g16_0e8e                   (*(volatile uint16_t *)0x0e8eu)
-#define g16_0e90                   (*(volatile uint16_t *)0x0e90u)
-#define g16_0e92                   (*(volatile uint16_t *)0x0e92u)
-#define g16_0e94                   (*(volatile uint16_t *)0x0e94u)
-#define g16_1078                   (*(volatile uint16_t *)0x1078u)
-#define g16_107a                   (*(volatile uint16_t *)0x107au)
-#define g16_107c                   (*(volatile uint16_t *)0x107cu)
-#define g16_107e                   (*(volatile uint16_t *)0x107eu)
-#define g16_1080                   (*(volatile uint16_t *)0x1080u)
-#define g16_1082                   (*(volatile uint16_t *)0x1082u)
-#define g16_1084                   (*(volatile uint16_t *)0x1084u)
-#define g16_1086                   (*(volatile uint16_t *)0x1086u)
-#define g16_1088                   (*(volatile uint16_t *)0x1088u)
-#define g16_108a                   (*(volatile uint16_t *)0x108au)
-#define g16_108c                   (*(volatile uint16_t *)0x108cu)
-#define g16_108e                   (*(volatile uint16_t *)0x108eu)
-#define g16_1090                   (*(volatile uint16_t *)0x1090u)
-#define g16_1092                   (*(volatile uint16_t *)0x1092u)
-#define g16_1094                   (*(volatile uint16_t *)0x1094u)
-#define g16_1096                   (*(volatile uint16_t *)0x1096u)
-#define g16_1098                   (*(volatile uint16_t *)0x1098u)
-#define g16_109a                   (*(volatile uint16_t *)0x109au)
-#define g16_109c                   (*(volatile uint16_t *)0x109cu)
-#define g16_109e                   (*(volatile uint16_t *)0x109eu)
-#define g16_10a0                   (*(volatile uint16_t *)0x10a0u)
-#define g16_10a2                   (*(volatile uint16_t *)0x10a2u)
-#define g16_10a4                   (*(volatile uint16_t *)0x10a4u)
-#define g16_10a6                   (*(volatile uint16_t *)0x10a6u)
-#define g16_10a8                   (*(volatile uint16_t *)0x10a8u)
-#define g16_10aa                   (*(volatile uint16_t *)0x10aau)
-#define g16_10ac                   (*(volatile uint16_t *)0x10acu)
-#define g16_10ae                   (*(volatile uint16_t *)0x10aeu)
-#define g16_10b0                   (*(volatile uint16_t *)0x10b0u)
-#define g16_10b2                   (*(volatile uint16_t *)0x10b2u)
-#define g16_10b4                   (*(volatile uint16_t *)0x10b4u)
-#define g16_10b6                   (*(volatile uint16_t *)0x10b6u)
-#define g16_10b8                   (*(volatile uint16_t *)0x10b8u)
-#define g16_10ba                   (*(volatile uint16_t *)0x10bau)
-#define g16_10bc                   (*(volatile uint16_t *)0x10bcu)
-#define g16_10be                   (*(volatile uint16_t *)0x10beu)
-#define g16_10c0                   (*(volatile uint16_t *)0x10c0u)
-#define g16_10c2                   (*(volatile uint16_t *)0x10c2u)
-#define g16_10c4                   (*(volatile uint16_t *)0x10c4u)
-#define g16_10c6                   (*(volatile uint16_t *)0x10c6u)
-#define g16_10c8                   (*(volatile uint16_t *)0x10c8u)
-#define g16_10ca                   (*(volatile uint16_t *)0x10cau)
-#define g16_10cc                   (*(volatile uint16_t *)0x10ccu)
-#define g16_10ce                   (*(volatile uint16_t *)0x10ceu)
-#define g16_10d0                   (*(volatile uint16_t *)0x10d0u)
-#define g16_10d2                   (*(volatile uint16_t *)0x10d2u)
-#define g16_10d4                   (*(volatile uint16_t *)0x10d4u)
-#define g16_112a                   (*(volatile uint16_t *)0x112au)
-#define g16_112c                   (*(volatile uint16_t *)0x112cu)
-#define g16_112e                   (*(volatile uint16_t *)0x112eu)
-#define g16_1130                   (*(volatile uint16_t *)0x1130u)
-#define g16_1132                   (*(volatile uint16_t *)0x1132u)
-#define g16_1134                   (*(volatile uint16_t *)0x1134u)
-#define g16_1136                   (*(volatile uint16_t *)0x1136u)
-#define g16_1138                   (*(volatile uint16_t *)0x1138u)
-#define g16_113a                   (*(volatile uint16_t *)0x113au)
-#define g16_113c                   (*(volatile uint16_t *)0x113cu)
-#define g16_113e                   (*(volatile uint16_t *)0x113eu)
-#define g16_1140                   (*(volatile uint16_t *)0x1140u)
-#define g16_1142                   (*(volatile uint16_t *)0x1142u)
-#define g16_1144                   (*(volatile uint16_t *)0x1144u)
-#define g16_1146                   (*(volatile uint16_t *)0x1146u)
-#define g16_1148                   (*(volatile uint16_t *)0x1148u)
-#define g16_114a                   (*(volatile uint16_t *)0x114au)
-#define g16_114c                   (*(volatile uint16_t *)0x114cu)
-#define g16_114e                   (*(volatile uint16_t *)0x114eu)
-#define g16_1150                   (*(volatile uint16_t *)0x1150u)
-#define g16_1152                   (*(volatile uint16_t *)0x1152u)
-#define g16_1154                   (*(volatile uint16_t *)0x1154u)
-#define g16_1156                   (*(volatile uint16_t *)0x1156u)
-#define g16_1158                   (*(volatile uint16_t *)0x1158u)
-#define g16_115a                   (*(volatile uint16_t *)0x115au)
-#define g16_115c                   (*(volatile uint16_t *)0x115cu)
-#define g16_115e                   (*(volatile uint16_t *)0x115eu)
-#define g16_1160                   (*(volatile uint16_t *)0x1160u)
-#define g16_1162                   (*(volatile uint16_t *)0x1162u)
-#define g16_1164                   (*(volatile uint16_t *)0x1164u)
-#define g16_1166                   (*(volatile uint16_t *)0x1166u)
-#define g16_1168                   (*(volatile uint16_t *)0x1168u)
-#define g16_116a                   (*(volatile uint16_t *)0x116au)
-#define g16_116c                   (*(volatile uint16_t *)0x116cu)
-#define g16_116e                   (*(volatile uint16_t *)0x116eu)
-#define g16_1170                   (*(volatile uint16_t *)0x1170u)
-#define g16_1172                   (*(volatile uint16_t *)0x1172u)
-#define g16_1174                   (*(volatile uint16_t *)0x1174u)
-#define g16_1176                   (*(volatile uint16_t *)0x1176u)
-#define g16_1178                   (*(volatile uint16_t *)0x1178u)
-#define g16_117a                   (*(volatile uint16_t *)0x117au)
-#define g16_117c                   (*(volatile uint16_t *)0x117cu)
-#define g16_117e                   (*(volatile uint16_t *)0x117eu)
-#define g16_1180                   (*(volatile uint16_t *)0x1180u)
-#define g16_1182                   (*(volatile uint16_t *)0x1182u)
-#define g16_1184                   (*(volatile uint16_t *)0x1184u)
-#define g16_1186                   (*(volatile uint16_t *)0x1186u)
-#define g16_1188                   (*(volatile uint16_t *)0x1188u)
-#define g16_118a                   (*(volatile uint16_t *)0x118au)
-#define g16_118c                   (*(volatile uint16_t *)0x118cu)
-#define g16_118e                   (*(volatile uint16_t *)0x118eu)
-#define g16_1190                   (*(volatile uint16_t *)0x1190u)
-#define g16_1192                   (*(volatile uint16_t *)0x1192u)
-#define g16_1194                   (*(volatile uint16_t *)0x1194u)
-#define g16_1196                   (*(volatile uint16_t *)0x1196u)
-#define g16_1198                   (*(volatile uint16_t *)0x1198u)
-#define g16_119a                   (*(volatile uint16_t *)0x119au)
-#define g16_119c                   (*(volatile uint16_t *)0x119cu)
-#define g16_119e                   (*(volatile uint16_t *)0x119eu)
-#define g16_11a0                   (*(volatile uint16_t *)0x11a0u)
-#define g16_11a2                   (*(volatile uint16_t *)0x11a2u)
-#define g16_11a4                   (*(volatile uint16_t *)0x11a4u)
-#define g16_11a6                   (*(volatile uint16_t *)0x11a6u)
-#define g16_1236                   (*(volatile uint16_t *)0x1236u)
-#define g16_1238                   (*(volatile uint16_t *)0x1238u)
-#define g16_123a                   (*(volatile uint16_t *)0x123au)
-#define g16_123c                   (*(volatile uint16_t *)0x123cu)
-#define g16_123e                   (*(volatile uint16_t *)0x123eu)
-#define g16_1240                   (*(volatile uint16_t *)0x1240u)
-#define g16_1242                   (*(volatile uint16_t *)0x1242u)
-#define g16_1244                   (*(volatile uint16_t *)0x1244u)
-#define g16_1246                   (*(volatile uint16_t *)0x1246u)
-#define g16_1248                   (*(volatile uint16_t *)0x1248u)
-#define g16_124a                   (*(volatile uint16_t *)0x124au)
-#define g16_124c                   (*(volatile uint16_t *)0x124cu)
-#define g16_124e                   (*(volatile uint16_t *)0x124eu)
-#define g16_1250                   (*(volatile uint16_t *)0x1250u)
-#define g16_1252                   (*(volatile uint16_t *)0x1252u)
-#define g16_1254                   (*(volatile uint16_t *)0x1254u)
-#define g16_1256                   (*(volatile uint16_t *)0x1256u)
-#define g16_1258                   (*(volatile uint16_t *)0x1258u)
-#define g16_125a                   (*(volatile uint16_t *)0x125au)
-#define g16_125c                   (*(volatile uint16_t *)0x125cu)
-#define g16_125e                   (*(volatile uint16_t *)0x125eu)
-#define g16_1260                   (*(volatile uint16_t *)0x1260u)
-#define g16_1262                   (*(volatile uint16_t *)0x1262u)
-#define g16_1264                   (*(volatile uint16_t *)0x1264u)
-#define g16_1266                   (*(volatile uint16_t *)0x1266u)
-#define g16_1268                   (*(volatile uint16_t *)0x1268u)
-#define g16_126a                   (*(volatile uint16_t *)0x126au)
-#define g16_126c                   (*(volatile uint16_t *)0x126cu)
-#define g16_126e                   (*(volatile uint16_t *)0x126eu)
-#define g16_1270                   (*(volatile uint16_t *)0x1270u)
-#define g16_1272                   (*(volatile uint16_t *)0x1272u)
-#define g16_1274                   (*(volatile uint16_t *)0x1274u)
-#define g16_1276                   (*(volatile uint16_t *)0x1276u)
-#define g16_1278                   (*(volatile uint16_t *)0x1278u)
-#define g16_127a                   (*(volatile uint16_t *)0x127au)
-#define g16_127c                   (*(volatile uint16_t *)0x127cu)
-#define g16_127e                   (*(volatile uint16_t *)0x127eu)
-#define g16_1280                   (*(volatile uint16_t *)0x1280u)
-#define g16_1282                   (*(volatile uint16_t *)0x1282u)
-#define g16_1284                   (*(volatile uint16_t *)0x1284u)
-#define g16_1286                   (*(volatile uint16_t *)0x1286u)
-#define g16_1288                   (*(volatile uint16_t *)0x1288u)
-#define g16_128a                   (*(volatile uint16_t *)0x128au)
-#define g16_128c                   (*(volatile uint16_t *)0x128cu)
-#define g16_128e                   (*(volatile uint16_t *)0x128eu)
-#define g16_1290                   (*(volatile uint16_t *)0x1290u)
-#define g16_1292                   (*(volatile uint16_t *)0x1292u)
-#define g16_1294                   (*(volatile uint16_t *)0x1294u)
-#define g16_1296                   (*(volatile uint16_t *)0x1296u)
-#define g16_1298                   (*(volatile uint16_t *)0x1298u)
-#define g16_129a                   (*(volatile uint16_t *)0x129au)
-#define g16_129c                   (*(volatile uint16_t *)0x129cu)
-#define g16_129e                   (*(volatile uint16_t *)0x129eu)
-#define g16_12a0                   (*(volatile uint16_t *)0x12a0u)
-#define g16_12a2                   (*(volatile uint16_t *)0x12a2u)
-#define g16_12a4                   (*(volatile uint16_t *)0x12a4u)
-#define g16_12a6                   (*(volatile uint16_t *)0x12a6u)
-#define g16_12a8                   (*(volatile uint16_t *)0x12a8u)
-#define g16_12aa                   (*(volatile uint16_t *)0x12aau)
-#define g16_12ac                   (*(volatile uint16_t *)0x12acu)
-#define g16_12ae                   (*(volatile uint16_t *)0x12aeu)
-#define g16_12b0                   (*(volatile uint16_t *)0x12b0u)
-#define g16_12b2                   (*(volatile uint16_t *)0x12b2u)
-#define g16_12b4                   (*(volatile uint16_t *)0x12b4u)
-#define g16_12b6                   (*(volatile uint16_t *)0x12b6u)
-#define g16_12b8                   (*(volatile uint16_t *)0x12b8u)
-#define g16_12ba                   (*(volatile uint16_t *)0x12bau)
-#define g16_12bc                   (*(volatile uint16_t *)0x12bcu)
-#define g16_12be                   (*(volatile uint16_t *)0x12beu)
-#define g16_12c0                   (*(volatile uint16_t *)0x12c0u)
-#define g16_12c2                   (*(volatile uint16_t *)0x12c2u)
-#define g16_12c4                   (*(volatile uint16_t *)0x12c4u)
-#define g16_12c6                   (*(volatile uint16_t *)0x12c6u)
-#define g16_12c8                   (*(volatile uint16_t *)0x12c8u)
-#define g16_12ca                   (*(volatile uint16_t *)0x12cau)
-#define g16_12cc                   (*(volatile uint16_t *)0x12ccu)
-#define g16_12ce                   (*(volatile uint16_t *)0x12ceu)
-#define g16_12d0                   (*(volatile uint16_t *)0x12d0u)
-#define g16_12d2                   (*(volatile uint16_t *)0x12d2u)
-#define g16_12d4                   (*(volatile uint16_t *)0x12d4u)
-#define g16_12d6                   (*(volatile uint16_t *)0x12d6u)
-#define g16_12d8                   (*(volatile uint16_t *)0x12d8u)
-#define g16_12da                   (*(volatile uint16_t *)0x12dau)
-#define g16_12dc                   (*(volatile uint16_t *)0x12dcu)
-#define g16_12de                   (*(volatile uint16_t *)0x12deu)
-#define g16_12e0                   (*(volatile uint16_t *)0x12e0u)
-#define g16_12e2                   (*(volatile uint16_t *)0x12e2u)
-#define g16_12e4                   (*(volatile uint16_t *)0x12e4u)
-#define g16_13ae                   (*(volatile uint16_t *)0x13aeu)
-#define g16_13b0                   (*(volatile uint16_t *)0x13b0u)
-#define g16_13b2                   (*(volatile uint16_t *)0x13b2u)
-#define g16_13b4                   (*(volatile uint16_t *)0x13b4u)
-#define g16_13b6                   (*(volatile uint16_t *)0x13b6u)
-#define g16_13b8                   (*(volatile uint16_t *)0x13b8u)
-#define g16_13ba                   (*(volatile uint16_t *)0x13bau)
-#define g16_13bc                   (*(volatile uint16_t *)0x13bcu)
-#define g16_13be                   (*(volatile uint16_t *)0x13beu)
-#define g16_13c0                   (*(volatile uint16_t *)0x13c0u)
-#define g16_13c2                   (*(volatile uint16_t *)0x13c2u)
-#define g16_13c4                   (*(volatile uint16_t *)0x13c4u)
-#define g16_13c6                   (*(volatile uint16_t *)0x13c6u)
-#define g16_13c8                   (*(volatile uint16_t *)0x13c8u)
-#define g16_13ca                   (*(volatile uint16_t *)0x13cau)
-#define g16_13cc                   (*(volatile uint16_t *)0x13ccu)
-#define g16_13ce                   (*(volatile uint16_t *)0x13ceu)
-#define g16_13d0                   (*(volatile uint16_t *)0x13d0u)
-#define g16_13d2                   (*(volatile uint16_t *)0x13d2u)
-#define g16_13d4                   (*(volatile uint16_t *)0x13d4u)
-#define g16_13d6                   (*(volatile uint16_t *)0x13d6u)
-#define g16_13d8                   (*(volatile uint16_t *)0x13d8u)
-#define g16_1488                   (*(volatile uint16_t *)0x1488u)
-#define g16_148a                   (*(volatile uint16_t *)0x148au)
-#define g16_148c                   (*(volatile uint16_t *)0x148cu)
-#define g16_148e                   (*(volatile uint16_t *)0x148eu)
-#define g16_1490                   (*(volatile uint16_t *)0x1490u)
-#define g16_1492                   (*(volatile uint16_t *)0x1492u)
-#define g16_1494                   (*(volatile uint16_t *)0x1494u)
-#define g16_1496                   (*(volatile uint16_t *)0x1496u)
-#define g16_1498                   (*(volatile uint16_t *)0x1498u)
-#define g16_149a                   (*(volatile uint16_t *)0x149au)
-#define g16_149c                   (*(volatile uint16_t *)0x149cu)
-#define g16_149e                   (*(volatile uint16_t *)0x149eu)
-#define g16_14a0                   (*(volatile uint16_t *)0x14a0u)
-#define g16_14a2                   (*(volatile uint16_t *)0x14a2u)
-#define g16_14a4                   (*(volatile uint16_t *)0x14a4u)
-#define g16_14a6                   (*(volatile uint16_t *)0x14a6u)
-#define g16_14a8                   (*(volatile uint16_t *)0x14a8u)
-#define g16_14aa                   (*(volatile uint16_t *)0x14aau)
-#define g16_14ac                   (*(volatile uint16_t *)0x14acu)
-#define g16_14ae                   (*(volatile uint16_t *)0x14aeu)
-#define g16_14b0                   (*(volatile uint16_t *)0x14b0u)
-#define g16_14b2                   (*(volatile uint16_t *)0x14b2u)
-#define g16_14b4                   (*(volatile uint16_t *)0x14b4u)
-#define g16_14b6                   (*(volatile uint16_t *)0x14b6u)
-#define g16_14b8                   (*(volatile uint16_t *)0x14b8u)
-#define g16_14ba                   (*(volatile uint16_t *)0x14bau)
-#define g16_14bc                   (*(volatile uint16_t *)0x14bcu)
-#define g16_14be                   (*(volatile uint16_t *)0x14beu)
-#define g16_14c0                   (*(volatile uint16_t *)0x14c0u)
-#define g16_14c2                   (*(volatile uint16_t *)0x14c2u)
-#define g16_14c4                   (*(volatile uint16_t *)0x14c4u)
-#define g16_14c6                   (*(volatile uint16_t *)0x14c6u)
-#define g16_14c8                   (*(volatile uint16_t *)0x14c8u)
-#define g16_14ca                   (*(volatile uint16_t *)0x14cau)
-#define g16_14cc                   (*(volatile uint16_t *)0x14ccu)
-#define g16_14ce                   (*(volatile uint16_t *)0x14ceu)
-#define g16_14d0                   (*(volatile uint16_t *)0x14d0u)
-#define g16_14d2                   (*(volatile uint16_t *)0x14d2u)
-#define g16_14d4                   (*(volatile uint16_t *)0x14d4u)
-#define g16_14d6                   (*(volatile uint16_t *)0x14d6u)
-#define g16_14d8                   (*(volatile uint16_t *)0x14d8u)
-#define g16_14da                   (*(volatile uint16_t *)0x14dau)
-#define g16_14dc                   (*(volatile uint16_t *)0x14dcu)
-#define g16_14de                   (*(volatile uint16_t *)0x14deu)
-#define g16_14e0                   (*(volatile uint16_t *)0x14e0u)
-#define g16_14e2                   (*(volatile uint16_t *)0x14e2u)
-#define g16_14e4                   (*(volatile uint16_t *)0x14e4u)
-#define g16_14e6                   (*(volatile uint16_t *)0x14e6u)
-#define g16_14e8                   (*(volatile uint16_t *)0x14e8u)
-#define g16_14ea                   (*(volatile uint16_t *)0x14eau)
-#define g16_14ec                   (*(volatile uint16_t *)0x14ecu)
-#define g16_14ee                   (*(volatile uint16_t *)0x14eeu)
-#define g16_14f0                   (*(volatile uint16_t *)0x14f0u)
-#define g16_14f2                   (*(volatile uint16_t *)0x14f2u)
-#define g16_14f4                   (*(volatile uint16_t *)0x14f4u)
-#define g16_14f6                   (*(volatile uint16_t *)0x14f6u)
-#define g16_14f8                   (*(volatile uint16_t *)0x14f8u)
-#define g16_14fa                   (*(volatile uint16_t *)0x14fau)
-#define g16_14fc                   (*(volatile uint16_t *)0x14fcu)
-#define g16_14fe                   (*(volatile uint16_t *)0x14feu)
-#define g16_1500                   (*(volatile uint16_t *)0x1500u)
-#define g16_1502                   (*(volatile uint16_t *)0x1502u)
-#define g16_1504                   (*(volatile uint16_t *)0x1504u)
-#define g16_1506                   (*(volatile uint16_t *)0x1506u)
-#define g16_1508                   (*(volatile uint16_t *)0x1508u)
-#define g16_150a                   (*(volatile uint16_t *)0x150au)
-#define g16_150c                   (*(volatile uint16_t *)0x150cu)
-#define g16_150e                   (*(volatile uint16_t *)0x150eu)
-#define g16_1510                   (*(volatile uint16_t *)0x1510u)
-#define g16_1512                   (*(volatile uint16_t *)0x1512u)
-#define g16_1514                   (*(volatile uint16_t *)0x1514u)
-#define g16_1516                   (*(volatile uint16_t *)0x1516u)
-#define g16_1518                   (*(volatile uint16_t *)0x1518u)
-#define g16_151a                   (*(volatile uint16_t *)0x151au)
-#define g16_151c                   (*(volatile uint16_t *)0x151cu)
-#define g16_151e                   (*(volatile uint16_t *)0x151eu)
-#define g16_1520                   (*(volatile uint16_t *)0x1520u)
-#define g16_1522                   (*(volatile uint16_t *)0x1522u)
-#define g16_1524                   (*(volatile uint16_t *)0x1524u)
-#define g16_1526                   (*(volatile uint16_t *)0x1526u)
-#define g16_1528                   (*(volatile uint16_t *)0x1528u)
-#define g16_152a                   (*(volatile uint16_t *)0x152au)
-#define g16_152c                   (*(volatile uint16_t *)0x152cu)
-#define g16_152e                   (*(volatile uint16_t *)0x152eu)
-#define g16_1530                   (*(volatile uint16_t *)0x1530u)
-#define g16_1532                   (*(volatile uint16_t *)0x1532u)
-#define g16_1534                   (*(volatile uint16_t *)0x1534u)
-#define g16_1536                   (*(volatile uint16_t *)0x1536u)
-#define g16_1538                   (*(volatile uint16_t *)0x1538u)
-#define g16_153a                   (*(volatile uint16_t *)0x153au)
-#define g16_153c                   (*(volatile uint16_t *)0x153cu)
-#define g16_153e                   (*(volatile uint16_t *)0x153eu)
-#define g16_1540                   (*(volatile uint16_t *)0x1540u)
-#define g16_1542                   (*(volatile uint16_t *)0x1542u)
-#define g16_1544                   (*(volatile uint16_t *)0x1544u)
-#define g16_1546                   (*(volatile uint16_t *)0x1546u)
-#define g16_1548                   (*(volatile uint16_t *)0x1548u)
-#define g16_154a                   (*(volatile uint16_t *)0x154au)
-#define g16_154c                   (*(volatile uint16_t *)0x154cu)
-#define g16_154e                   (*(volatile uint16_t *)0x154eu)
-#define g16_1550                   (*(volatile uint16_t *)0x1550u)
-#define g16_1552                   (*(volatile uint16_t *)0x1552u)
-#define g16_1554                   (*(volatile uint16_t *)0x1554u)
-#define g16_1556                   (*(volatile uint16_t *)0x1556u)
-#define g16_1558                   (*(volatile uint16_t *)0x1558u)
-#define g16_155a                   (*(volatile uint16_t *)0x155au)
-#define g16_155c                   (*(volatile uint16_t *)0x155cu)
-#define g16_155e                   (*(volatile uint16_t *)0x155eu)
-#define g16_1560                   (*(volatile uint16_t *)0x1560u)
-#define g16_1562                   (*(volatile uint16_t *)0x1562u)
-#define g16_1564                   (*(volatile uint16_t *)0x1564u)
-#define g16_1566                   (*(volatile uint16_t *)0x1566u)
-#define g16_1568                   (*(volatile uint16_t *)0x1568u)
-#define g16_156a                   (*(volatile uint16_t *)0x156au)
-#define g16_156c                   (*(volatile uint16_t *)0x156cu)
-#define g16_156e                   (*(volatile uint16_t *)0x156eu)
-#define g16_1570                   (*(volatile uint16_t *)0x1570u)
-#define g16_1572                   (*(volatile uint16_t *)0x1572u)
-#define g16_1574                   (*(volatile uint16_t *)0x1574u)
-#define g16_1576                   (*(volatile uint16_t *)0x1576u)
-#define g16_1578                   (*(volatile uint16_t *)0x1578u)
-#define g16_157a                   (*(volatile uint16_t *)0x157au)
-#define g16_157c                   (*(volatile uint16_t *)0x157cu)
-#define g16_157e                   (*(volatile uint16_t *)0x157eu)
-#define g16_1580                   (*(volatile uint16_t *)0x1580u)
-#define g16_1582                   (*(volatile uint16_t *)0x1582u)
-#define g16_1584                   (*(volatile uint16_t *)0x1584u)
-#define g16_1586                   (*(volatile uint16_t *)0x1586u)
-#define g16_1588                   (*(volatile uint16_t *)0x1588u)
-#define g16_158a                   (*(volatile uint16_t *)0x158au)
-#define g16_158c                   (*(volatile uint16_t *)0x158cu)
-#define g16_158e                   (*(volatile uint16_t *)0x158eu)
-#define g16_1590                   (*(volatile uint16_t *)0x1590u)
-#define g16_1592                   (*(volatile uint16_t *)0x1592u)
-#define g16_1594                   (*(volatile uint16_t *)0x1594u)
-#define g16_1596                   (*(volatile uint16_t *)0x1596u)
-#define g16_1598                   (*(volatile uint16_t *)0x1598u)
-#define g16_159a                   (*(volatile uint16_t *)0x159au)
-#define g16_159c                   (*(volatile uint16_t *)0x159cu)
-#define g16_159e                   (*(volatile uint16_t *)0x159eu)
-#define g16_15a0                   (*(volatile uint16_t *)0x15a0u)
-#define g16_15a2                   (*(volatile uint16_t *)0x15a2u)
-#define g16_15a4                   (*(volatile uint16_t *)0x15a4u)
-#define g16_15a6                   (*(volatile uint16_t *)0x15a6u)
-#define g16_15a8                   (*(volatile uint16_t *)0x15a8u)
-#define g16_15aa                   (*(volatile uint16_t *)0x15aau)
-#define g16_15ac                   (*(volatile uint16_t *)0x15acu)
-#define g16_15ae                   (*(volatile uint16_t *)0x15aeu)
-#define g16_15b0                   (*(volatile uint16_t *)0x15b0u)
-#define g16_15b2                   (*(volatile uint16_t *)0x15b2u)
-#define g16_15b4                   (*(volatile uint16_t *)0x15b4u)
-#define g16_15b6                   (*(volatile uint16_t *)0x15b6u)
-#define g16_15b8                   (*(volatile uint16_t *)0x15b8u)
-#define g16_15ba                   (*(volatile uint16_t *)0x15bau)
-#define g16_15bc                   (*(volatile uint16_t *)0x15bcu)
-#define g16_15be                   (*(volatile uint16_t *)0x15beu)
-#define g16_15c0                   (*(volatile uint16_t *)0x15c0u)
-#define g16_15c2                   (*(volatile uint16_t *)0x15c2u)
-#define g16_15c4                   (*(volatile uint16_t *)0x15c4u)
-#define g16_15c6                   (*(volatile uint16_t *)0x15c6u)
-#define g16_15c8                   (*(volatile uint16_t *)0x15c8u)
-#define g16_15ca                   (*(volatile uint16_t *)0x15cau)
-#define g16_15cc                   (*(volatile uint16_t *)0x15ccu)
-#define g16_15ce                   (*(volatile uint16_t *)0x15ceu)
-#define g16_15d0                   (*(volatile uint16_t *)0x15d0u)
-#define g16_15d2                   (*(volatile uint16_t *)0x15d2u)
-#define g16_15d4                   (*(volatile uint16_t *)0x15d4u)
-#define g16_15d6                   (*(volatile uint16_t *)0x15d6u)
-#define g16_15d8                   (*(volatile uint16_t *)0x15d8u)
-#define g16_15da                   (*(volatile uint16_t *)0x15dau)
-#define g16_15dc                   (*(volatile uint16_t *)0x15dcu)
-#define g16_15de                   (*(volatile uint16_t *)0x15deu)
-#define g16_15e0                   (*(volatile uint16_t *)0x15e0u)
-#define g16_15e2                   (*(volatile uint16_t *)0x15e2u)
-#define g16_15e4                   (*(volatile uint16_t *)0x15e4u)
-#define g16_15e6                   (*(volatile uint16_t *)0x15e6u)
-#define g16_15e8                   (*(volatile uint16_t *)0x15e8u)
-#define g16_15ea                   (*(volatile uint16_t *)0x15eau)
-#define g16_15ec                   (*(volatile uint16_t *)0x15ecu)
-#define g16_15ee                   (*(volatile uint16_t *)0x15eeu)
-#define g16_15f0                   (*(volatile uint16_t *)0x15f0u)
-#define g16_15f2                   (*(volatile uint16_t *)0x15f2u)
-#define g16_15f4                   (*(volatile uint16_t *)0x15f4u)
-#define g16_15f6                   (*(volatile uint16_t *)0x15f6u)
-#define g16_15f8                   (*(volatile uint16_t *)0x15f8u)
-#define g16_15fa                   (*(volatile uint16_t *)0x15fau)
-#define g16_15fc                   (*(volatile uint16_t *)0x15fcu)
-#define g16_15fe                   (*(volatile uint16_t *)0x15feu)
-#define g16_1600                   (*(volatile uint16_t *)0x1600u)
-#define g16_1602                   (*(volatile uint16_t *)0x1602u)
-#define g16_1604                   (*(volatile uint16_t *)0x1604u)
-#define g16_1606                   (*(volatile uint16_t *)0x1606u)
-#define g16_1608                   (*(volatile uint16_t *)0x1608u)
-#define g16_160a                   (*(volatile uint16_t *)0x160au)
-#define g16_160c                   (*(volatile uint16_t *)0x160cu)
-#define g16_160e                   (*(volatile uint16_t *)0x160eu)
-#define g16_1610                   (*(volatile uint16_t *)0x1610u)
-#define g16_1612                   (*(volatile uint16_t *)0x1612u)
-#define g16_1614                   (*(volatile uint16_t *)0x1614u)
-#define g16_1616                   (*(volatile uint16_t *)0x1616u)
-#define g16_1618                   (*(volatile uint16_t *)0x1618u)
-#define g16_161a                   (*(volatile uint16_t *)0x161au)
-#define g16_161c                   (*(volatile uint16_t *)0x161cu)
-#define g16_161e                   (*(volatile uint16_t *)0x161eu)
-#define g16_1620                   (*(volatile uint16_t *)0x1620u)
-#define g16_1622                   (*(volatile uint16_t *)0x1622u)
-#define g16_1624                   (*(volatile uint16_t *)0x1624u)
-#define g16_1626                   (*(volatile uint16_t *)0x1626u)
-#define g16_1628                   (*(volatile uint16_t *)0x1628u)
-#define g16_162a                   (*(volatile uint16_t *)0x162au)
-#define g16_162c                   (*(volatile uint16_t *)0x162cu)
-#define g16_162e                   (*(volatile uint16_t *)0x162eu)
-#define g16_1630                   (*(volatile uint16_t *)0x1630u)
-#define g16_1632                   (*(volatile uint16_t *)0x1632u)
-#define g16_1634                   (*(volatile uint16_t *)0x1634u)
-#define g16_1636                   (*(volatile uint16_t *)0x1636u)
-#define g16_1638                   (*(volatile uint16_t *)0x1638u)
-#define g16_163a                   (*(volatile uint16_t *)0x163au)
-#define g16_183c                   (*(volatile uint16_t *)0x183cu)
-#define g16_183e                   (*(volatile uint16_t *)0x183eu)
-#define g16_1840                   (*(volatile uint16_t *)0x1840u)
-#define g16_1842                   (*(volatile uint16_t *)0x1842u)
-#define g16_1844                   (*(volatile uint16_t *)0x1844u)
-#define g16_1846                   (*(volatile uint16_t *)0x1846u)
-#define g16_1848                   (*(volatile uint16_t *)0x1848u)
-#define g16_184a                   (*(volatile uint16_t *)0x184au)
-#define g16_184c                   (*(volatile uint16_t *)0x184cu)
-#define g16_184e                   (*(volatile uint16_t *)0x184eu)
-#define g16_1850                   (*(volatile uint16_t *)0x1850u)
-#define g16_1852                   (*(volatile uint16_t *)0x1852u)
-#define g16_1854                   (*(volatile uint16_t *)0x1854u)
-#define g16_1856                   (*(volatile uint16_t *)0x1856u)
-#define g16_1858                   (*(volatile uint16_t *)0x1858u)
-#define g16_185a                   (*(volatile uint16_t *)0x185au)
-#define g16_185c                   (*(volatile uint16_t *)0x185cu)
-#define g16_185e                   (*(volatile uint16_t *)0x185eu)
-#define g16_1860                   (*(volatile uint16_t *)0x1860u)
-#define g16_1862                   (*(volatile uint16_t *)0x1862u)
+extern volatile uint16_t g16_0c7c                 RAM_AT(0x0c7c);
+extern volatile uint16_t g16_0c7e                 RAM_AT(0x0c7e);
+extern volatile uint16_t g16_0c80                 RAM_AT(0x0c80);
+extern volatile uint16_t g16_0c82                 RAM_AT(0x0c82);
+extern volatile uint16_t g16_0c84                 RAM_AT(0x0c84);
+extern volatile uint16_t g16_0c86                 RAM_AT(0x0c86);
+extern volatile uint16_t g16_0c88                 RAM_AT(0x0c88);
+extern volatile uint16_t g16_0c8a                 RAM_AT(0x0c8a);
+extern volatile uint16_t g16_0c8c                 RAM_AT(0x0c8c);
+extern volatile uint16_t g16_0c8e                 RAM_AT(0x0c8e);
+extern volatile uint16_t g16_0c90                 RAM_AT(0x0c90);
+extern volatile uint16_t g16_0c92                 RAM_AT(0x0c92);
+extern volatile uint16_t g16_0c94                 RAM_AT(0x0c94);
+extern volatile uint16_t g16_0c96                 RAM_AT(0x0c96);
+extern volatile uint16_t g16_0c98                 RAM_AT(0x0c98);
+extern volatile uint16_t g16_0c9a                 RAM_AT(0x0c9a);
+extern volatile uint16_t g16_0c9c                 RAM_AT(0x0c9c);
+extern volatile uint16_t g16_0c9e                 RAM_AT(0x0c9e);
+extern volatile uint16_t g16_0ca0                 RAM_AT(0x0ca0);
+extern volatile uint16_t g16_0ca2                 RAM_AT(0x0ca2);
+extern volatile uint16_t g16_0ca4                 RAM_AT(0x0ca4);
+extern volatile uint16_t g16_0ca6                 RAM_AT(0x0ca6);
+extern volatile uint16_t g16_0ca8                 RAM_AT(0x0ca8);
+extern volatile uint16_t g16_0caa                 RAM_AT(0x0caa);
+extern volatile uint16_t g16_0cac                 RAM_AT(0x0cac);
+extern volatile uint16_t g16_0cae                 RAM_AT(0x0cae);
+extern volatile uint16_t g16_0cb0                 RAM_AT(0x0cb0);
+extern volatile uint16_t g16_0cb2                 RAM_AT(0x0cb2);
+extern volatile uint16_t g16_0cb4                 RAM_AT(0x0cb4);
+extern volatile uint16_t g16_0cb6                 RAM_AT(0x0cb6);
+extern volatile uint16_t g16_0cb8                 RAM_AT(0x0cb8);
+extern volatile uint16_t g16_0cba                 RAM_AT(0x0cba);
+extern volatile uint16_t g16_0cbc                 RAM_AT(0x0cbc);
+extern volatile uint16_t g16_0cbe                 RAM_AT(0x0cbe);
+extern volatile uint16_t g16_0cc0                 RAM_AT(0x0cc0);
+extern volatile uint16_t g16_0cc2                 RAM_AT(0x0cc2);
+extern volatile uint16_t g16_0cc4                 RAM_AT(0x0cc4);
+extern volatile uint16_t g16_0cc6                 RAM_AT(0x0cc6);
+extern volatile uint16_t g16_0cc8                 RAM_AT(0x0cc8);
+extern volatile uint16_t g16_0cca                 RAM_AT(0x0cca);
+extern volatile uint16_t g16_0ccc                 RAM_AT(0x0ccc);
+extern volatile uint16_t g16_0cce                 RAM_AT(0x0cce);
+extern volatile uint16_t g16_0cd0                 RAM_AT(0x0cd0);
+extern volatile uint16_t g16_0cd2                 RAM_AT(0x0cd2);
+extern volatile uint16_t g16_0cd4                 RAM_AT(0x0cd4);
+extern volatile uint16_t g16_0cd6                 RAM_AT(0x0cd6);
+extern volatile uint16_t g16_0cd8                 RAM_AT(0x0cd8);
+extern volatile uint16_t g16_0cda                 RAM_AT(0x0cda);
+extern volatile uint16_t g16_0cdc                 RAM_AT(0x0cdc);
+extern volatile uint16_t g16_0cde                 RAM_AT(0x0cde);
+extern volatile uint16_t g16_0ce0                 RAM_AT(0x0ce0);
+extern volatile uint16_t g16_0ce2                 RAM_AT(0x0ce2);
+extern volatile uint16_t g16_0ce4                 RAM_AT(0x0ce4);
+extern volatile uint16_t g16_0ce6                 RAM_AT(0x0ce6);
+extern volatile uint16_t g16_0ce8                 RAM_AT(0x0ce8);
+extern volatile uint16_t g16_0cea                 RAM_AT(0x0cea);
+extern volatile uint16_t g16_0cec                 RAM_AT(0x0cec);
+extern volatile uint16_t g16_0cee                 RAM_AT(0x0cee);
+extern volatile uint16_t g16_0cf0                 RAM_AT(0x0cf0);
+extern volatile uint16_t g16_0cf2                 RAM_AT(0x0cf2);
+extern volatile uint16_t g16_0cf4                 RAM_AT(0x0cf4);
+extern volatile uint16_t g16_0cf6                 RAM_AT(0x0cf6);
+extern volatile uint16_t g16_0cf8                 RAM_AT(0x0cf8);
+extern volatile uint16_t g16_0cfa                 RAM_AT(0x0cfa);
+extern volatile uint16_t g16_0cfc                 RAM_AT(0x0cfc);
+extern volatile uint16_t g16_0cfe                 RAM_AT(0x0cfe);
+extern volatile uint16_t g16_0d00                 RAM_AT(0x0d00);
+extern volatile uint16_t g16_0d02                 RAM_AT(0x0d02);
+extern volatile uint16_t g16_0d04                 RAM_AT(0x0d04);
+extern volatile uint16_t g16_0d06                 RAM_AT(0x0d06);
+extern volatile uint16_t g16_0d08                 RAM_AT(0x0d08);
+extern volatile uint16_t g16_0d0a                 RAM_AT(0x0d0a);
+extern volatile uint16_t g16_0d0c                 RAM_AT(0x0d0c);
+extern volatile uint16_t g16_0d0e                 RAM_AT(0x0d0e);
+extern volatile uint16_t g16_0d10                 RAM_AT(0x0d10);
+extern volatile uint16_t g16_0d12                 RAM_AT(0x0d12);
+extern volatile uint16_t g16_0d14                 RAM_AT(0x0d14);
+extern volatile uint16_t g16_0d16                 RAM_AT(0x0d16);
+extern volatile uint16_t g16_0d18                 RAM_AT(0x0d18);
+extern volatile uint16_t g16_0d1a                 RAM_AT(0x0d1a);
+extern volatile uint16_t g16_0d1c                 RAM_AT(0x0d1c);
+extern volatile uint16_t g16_0d1e                 RAM_AT(0x0d1e);
+extern volatile uint16_t g16_0d20                 RAM_AT(0x0d20);
+extern volatile uint16_t g16_0d22                 RAM_AT(0x0d22);
+extern volatile uint16_t g16_0d24                 RAM_AT(0x0d24);
+extern volatile uint16_t g16_0d26                 RAM_AT(0x0d26);
+extern volatile uint16_t g16_0d28                 RAM_AT(0x0d28);
+extern volatile uint16_t g16_0d2a                 RAM_AT(0x0d2a);
+extern volatile uint16_t g16_0d2c                 RAM_AT(0x0d2c);
+extern volatile uint16_t g16_0d2e                 RAM_AT(0x0d2e);
+extern volatile uint16_t g16_0d30                 RAM_AT(0x0d30);
+extern volatile uint16_t g16_0d32                 RAM_AT(0x0d32);
+extern volatile uint16_t g16_0d34                 RAM_AT(0x0d34);
+extern volatile uint16_t g16_0d36                 RAM_AT(0x0d36);
+extern volatile uint16_t g16_0d38                 RAM_AT(0x0d38);
+extern volatile uint16_t g16_0d3a                 RAM_AT(0x0d3a);
+extern volatile uint16_t g16_0d3c                 RAM_AT(0x0d3c);
+extern volatile uint16_t g16_0d3e                 RAM_AT(0x0d3e);
+extern volatile uint16_t g16_0d40                 RAM_AT(0x0d40);
+extern volatile uint16_t g16_0d42                 RAM_AT(0x0d42);
+extern volatile uint16_t g16_0d44                 RAM_AT(0x0d44);
+extern volatile uint16_t g16_0d46                 RAM_AT(0x0d46);
+extern volatile uint16_t g16_0d48                 RAM_AT(0x0d48);
+extern volatile uint16_t g16_0d4a                 RAM_AT(0x0d4a);
+extern volatile uint16_t g16_0d4c                 RAM_AT(0x0d4c);
+extern volatile uint16_t g16_0d4e                 RAM_AT(0x0d4e);
+extern volatile uint16_t g16_0d50                 RAM_AT(0x0d50);
+extern volatile uint16_t g16_0d52                 RAM_AT(0x0d52);
+extern volatile uint16_t g16_0d54                 RAM_AT(0x0d54);
+extern volatile uint16_t g16_0d56                 RAM_AT(0x0d56);
+extern volatile uint16_t g16_0d58                 RAM_AT(0x0d58);
+extern volatile uint16_t g16_0d5a                 RAM_AT(0x0d5a);
+extern volatile uint16_t g16_0d5c                 RAM_AT(0x0d5c);
+extern volatile uint16_t g16_0d5e                 RAM_AT(0x0d5e);
+extern volatile uint16_t g16_0d60                 RAM_AT(0x0d60);
+extern volatile uint16_t g16_0d62                 RAM_AT(0x0d62);
+extern volatile uint16_t g16_0d64                 RAM_AT(0x0d64);
+extern volatile uint16_t g16_0d66                 RAM_AT(0x0d66);
+extern volatile uint16_t g16_0d68                 RAM_AT(0x0d68);
+extern volatile uint16_t g16_0d6a                 RAM_AT(0x0d6a);
+extern volatile uint16_t g16_0d6c                 RAM_AT(0x0d6c);
+extern volatile uint16_t g16_0d6e                 RAM_AT(0x0d6e);
+extern volatile uint16_t g16_0d70                 RAM_AT(0x0d70);
+extern volatile uint16_t g16_0d72                 RAM_AT(0x0d72);
+extern volatile uint16_t g16_0d74                 RAM_AT(0x0d74);
+extern volatile uint16_t g16_0d76                 RAM_AT(0x0d76);
+extern volatile uint16_t g16_0d78                 RAM_AT(0x0d78);
+extern volatile uint16_t g16_0d7a                 RAM_AT(0x0d7a);
+extern volatile uint16_t g16_0d7c                 RAM_AT(0x0d7c);
+extern volatile uint16_t g16_0d7e                 RAM_AT(0x0d7e);
+extern volatile uint16_t g16_0d80                 RAM_AT(0x0d80);
+extern volatile uint16_t g16_0d82                 RAM_AT(0x0d82);
+extern volatile uint16_t g16_0d84                 RAM_AT(0x0d84);
+extern volatile uint16_t g16_0d86                 RAM_AT(0x0d86);
+extern volatile uint16_t g16_0d88                 RAM_AT(0x0d88);
+extern volatile uint16_t g16_0d8a                 RAM_AT(0x0d8a);
+extern volatile uint16_t g16_0d8c                 RAM_AT(0x0d8c);
+extern volatile uint16_t g16_0d8e                 RAM_AT(0x0d8e);
+extern volatile uint16_t g16_0e70                 RAM_AT(0x0e70);
+extern volatile uint16_t g16_0e72                 RAM_AT(0x0e72);
+extern volatile uint16_t g16_0e74                 RAM_AT(0x0e74);
+extern volatile uint16_t g16_0e76                 RAM_AT(0x0e76);
+extern volatile uint16_t g16_0e78                 RAM_AT(0x0e78);
+extern volatile uint16_t g16_0e7a                 RAM_AT(0x0e7a);
+extern volatile uint16_t g16_0e7c                 RAM_AT(0x0e7c);
+extern volatile uint16_t g16_0e7e                 RAM_AT(0x0e7e);
+extern volatile uint16_t g16_0e80                 RAM_AT(0x0e80);
+extern volatile uint16_t g16_0e82                 RAM_AT(0x0e82);
+extern volatile uint16_t g16_0e84                 RAM_AT(0x0e84);
+extern volatile uint16_t g16_0e86                 RAM_AT(0x0e86);
+extern volatile uint16_t g16_0e88                 RAM_AT(0x0e88);
+extern volatile uint16_t g16_0e8a                 RAM_AT(0x0e8a);
+extern volatile uint16_t g16_0e8c                 RAM_AT(0x0e8c);
+extern volatile uint16_t g16_0e8e                 RAM_AT(0x0e8e);
+extern volatile uint16_t g16_0e90                 RAM_AT(0x0e90);
+extern volatile uint16_t g16_0e92                 RAM_AT(0x0e92);
+extern volatile uint16_t g16_0e94                 RAM_AT(0x0e94);
+extern volatile uint16_t g16_1078                 RAM_AT(0x1078);
+extern volatile uint16_t g16_107a                 RAM_AT(0x107a);
+extern volatile uint16_t g16_107c                 RAM_AT(0x107c);
+extern volatile uint16_t g16_107e                 RAM_AT(0x107e);
+extern volatile uint16_t g16_1080                 RAM_AT(0x1080);
+extern volatile uint16_t g16_1082                 RAM_AT(0x1082);
+extern volatile uint16_t g16_1084                 RAM_AT(0x1084);
+extern volatile uint16_t g16_1086                 RAM_AT(0x1086);
+extern volatile uint16_t g16_1088                 RAM_AT(0x1088);
+extern volatile uint16_t g16_108a                 RAM_AT(0x108a);
+extern volatile uint16_t g16_108c                 RAM_AT(0x108c);
+extern volatile uint16_t g16_108e                 RAM_AT(0x108e);
+extern volatile uint16_t g16_1090                 RAM_AT(0x1090);
+extern volatile uint16_t g16_1092                 RAM_AT(0x1092);
+extern volatile uint16_t g16_1094                 RAM_AT(0x1094);
+extern volatile uint16_t g16_1096                 RAM_AT(0x1096);
+extern volatile uint16_t g16_1098                 RAM_AT(0x1098);
+extern volatile uint16_t g16_109a                 RAM_AT(0x109a);
+extern volatile uint16_t g16_109c                 RAM_AT(0x109c);
+extern volatile uint16_t g16_109e                 RAM_AT(0x109e);
+extern volatile uint16_t g16_10a0                 RAM_AT(0x10a0);
+extern volatile uint16_t g16_10a2                 RAM_AT(0x10a2);
+extern volatile uint16_t g16_10a4                 RAM_AT(0x10a4);
+extern volatile uint16_t g16_10a6                 RAM_AT(0x10a6);
+extern volatile uint16_t g16_10a8                 RAM_AT(0x10a8);
+extern volatile uint16_t g16_10aa                 RAM_AT(0x10aa);
+extern volatile uint16_t g16_10ac                 RAM_AT(0x10ac);
+extern volatile uint16_t g16_10ae                 RAM_AT(0x10ae);
+extern volatile uint16_t g16_10b0                 RAM_AT(0x10b0);
+extern volatile uint16_t g16_10b2                 RAM_AT(0x10b2);
+extern volatile uint16_t g16_10b4                 RAM_AT(0x10b4);
+extern volatile uint16_t g16_10b6                 RAM_AT(0x10b6);
+extern volatile uint16_t g16_10b8                 RAM_AT(0x10b8);
+extern volatile uint16_t g16_10ba                 RAM_AT(0x10ba);
+extern volatile uint16_t g16_10bc                 RAM_AT(0x10bc);
+extern volatile uint16_t g16_10be                 RAM_AT(0x10be);
+extern volatile uint16_t g16_10c0                 RAM_AT(0x10c0);
+extern volatile uint16_t g16_10c2                 RAM_AT(0x10c2);
+extern volatile uint16_t g16_10c4                 RAM_AT(0x10c4);
+extern volatile uint16_t g16_10c6                 RAM_AT(0x10c6);
+extern volatile uint16_t g16_10c8                 RAM_AT(0x10c8);
+extern volatile uint16_t g16_10ca                 RAM_AT(0x10ca);
+extern volatile uint16_t g16_10cc                 RAM_AT(0x10cc);
+extern volatile uint16_t g16_10ce                 RAM_AT(0x10ce);
+extern volatile uint16_t g16_10d0                 RAM_AT(0x10d0);
+extern volatile uint16_t g16_10d2                 RAM_AT(0x10d2);
+extern volatile uint16_t g16_10d4                 RAM_AT(0x10d4);
+extern volatile uint16_t g16_112a                 RAM_AT(0x112a);
+extern volatile uint16_t g16_112c                 RAM_AT(0x112c);
+extern volatile uint16_t g16_112e                 RAM_AT(0x112e);
+extern volatile uint16_t g16_1130                 RAM_AT(0x1130);
+extern volatile uint16_t g16_1132                 RAM_AT(0x1132);
+extern volatile uint16_t g16_1134                 RAM_AT(0x1134);
+extern volatile uint16_t g16_1136                 RAM_AT(0x1136);
+extern volatile uint16_t g16_1138                 RAM_AT(0x1138);
+extern volatile uint16_t g16_113a                 RAM_AT(0x113a);
+extern volatile uint16_t g16_113c                 RAM_AT(0x113c);
+extern volatile uint16_t g16_113e                 RAM_AT(0x113e);
+extern volatile uint16_t g16_1140                 RAM_AT(0x1140);
+extern volatile uint16_t g16_1142                 RAM_AT(0x1142);
+extern volatile uint16_t g16_1144                 RAM_AT(0x1144);
+extern volatile uint16_t g16_1146                 RAM_AT(0x1146);
+extern volatile uint16_t g16_1148                 RAM_AT(0x1148);
+extern volatile uint16_t g16_114a                 RAM_AT(0x114a);
+extern volatile uint16_t g16_114c                 RAM_AT(0x114c);
+extern volatile uint16_t g16_114e                 RAM_AT(0x114e);
+extern volatile uint16_t g16_1150                 RAM_AT(0x1150);
+extern volatile uint16_t g16_1152                 RAM_AT(0x1152);
+extern volatile uint16_t g16_1154                 RAM_AT(0x1154);
+extern volatile uint16_t g16_1156                 RAM_AT(0x1156);
+extern volatile uint16_t g16_1158                 RAM_AT(0x1158);
+extern volatile uint16_t g16_115a                 RAM_AT(0x115a);
+extern volatile uint16_t g16_115c                 RAM_AT(0x115c);
+extern volatile uint16_t g16_115e                 RAM_AT(0x115e);
+extern volatile uint16_t g16_1160                 RAM_AT(0x1160);
+extern volatile uint16_t g16_1162                 RAM_AT(0x1162);
+extern volatile uint16_t g16_1164                 RAM_AT(0x1164);
+extern volatile uint16_t g16_1166                 RAM_AT(0x1166);
+extern volatile uint16_t g16_1168                 RAM_AT(0x1168);
+extern volatile uint16_t g16_116a                 RAM_AT(0x116a);
+extern volatile uint16_t g16_116c                 RAM_AT(0x116c);
+extern volatile uint16_t g16_116e                 RAM_AT(0x116e);
+extern volatile uint16_t g16_1170                 RAM_AT(0x1170);
+extern volatile uint16_t g16_1172                 RAM_AT(0x1172);
+extern volatile uint16_t g16_1174                 RAM_AT(0x1174);
+extern volatile uint16_t g16_1176                 RAM_AT(0x1176);
+extern volatile uint16_t g16_1178                 RAM_AT(0x1178);
+extern volatile uint16_t g16_117a                 RAM_AT(0x117a);
+extern volatile uint16_t g16_117c                 RAM_AT(0x117c);
+extern volatile uint16_t g16_117e                 RAM_AT(0x117e);
+extern volatile uint16_t g16_1180                 RAM_AT(0x1180);
+extern volatile uint16_t g16_1182                 RAM_AT(0x1182);
+extern volatile uint16_t g16_1184                 RAM_AT(0x1184);
+extern volatile uint16_t g16_1186                 RAM_AT(0x1186);
+extern volatile uint16_t g16_1188                 RAM_AT(0x1188);
+extern volatile uint16_t g16_118a                 RAM_AT(0x118a);
+extern volatile uint16_t g16_118c                 RAM_AT(0x118c);
+extern volatile uint16_t g16_118e                 RAM_AT(0x118e);
+extern volatile uint16_t g16_1190                 RAM_AT(0x1190);
+extern volatile uint16_t g16_1192                 RAM_AT(0x1192);
+extern volatile uint16_t g16_1194                 RAM_AT(0x1194);
+extern volatile uint16_t g16_1196                 RAM_AT(0x1196);
+extern volatile uint16_t g16_1198                 RAM_AT(0x1198);
+extern volatile uint16_t g16_119a                 RAM_AT(0x119a);
+extern volatile uint16_t g16_119c                 RAM_AT(0x119c);
+extern volatile uint16_t g16_119e                 RAM_AT(0x119e);
+extern volatile uint16_t g16_11a0                 RAM_AT(0x11a0);
+extern volatile uint16_t g16_11a2                 RAM_AT(0x11a2);
+extern volatile uint16_t g16_11a4                 RAM_AT(0x11a4);
+extern volatile uint16_t g16_11a6                 RAM_AT(0x11a6);
+extern volatile uint16_t g16_1236                 RAM_AT(0x1236);
+extern volatile uint16_t g16_1238                 RAM_AT(0x1238);
+extern volatile uint16_t g16_123a                 RAM_AT(0x123a);
+extern volatile uint16_t g16_123c                 RAM_AT(0x123c);
+extern volatile uint16_t g16_123e                 RAM_AT(0x123e);
+extern volatile uint16_t g16_1240                 RAM_AT(0x1240);
+extern volatile uint16_t g16_1242                 RAM_AT(0x1242);
+extern volatile uint16_t g16_1244                 RAM_AT(0x1244);
+extern volatile uint16_t g16_1246                 RAM_AT(0x1246);
+extern volatile uint16_t g16_1248                 RAM_AT(0x1248);
+extern volatile uint16_t g16_124a                 RAM_AT(0x124a);
+extern volatile uint16_t g16_124c                 RAM_AT(0x124c);
+extern volatile uint16_t g16_124e                 RAM_AT(0x124e);
+extern volatile uint16_t g16_1250                 RAM_AT(0x1250);
+extern volatile uint16_t g16_1252                 RAM_AT(0x1252);
+extern volatile uint16_t g16_1254                 RAM_AT(0x1254);
+extern volatile uint16_t g16_1256                 RAM_AT(0x1256);
+extern volatile uint16_t g16_1258                 RAM_AT(0x1258);
+extern volatile uint16_t g16_125a                 RAM_AT(0x125a);
+extern volatile uint16_t g16_125c                 RAM_AT(0x125c);
+extern volatile uint16_t g16_125e                 RAM_AT(0x125e);
+extern volatile uint16_t g16_1260                 RAM_AT(0x1260);
+extern volatile uint16_t g16_1262                 RAM_AT(0x1262);
+extern volatile uint16_t g16_1264                 RAM_AT(0x1264);
+extern volatile uint16_t g16_1266                 RAM_AT(0x1266);
+extern volatile uint16_t g16_1268                 RAM_AT(0x1268);
+extern volatile uint16_t g16_126a                 RAM_AT(0x126a);
+extern volatile uint16_t g16_126c                 RAM_AT(0x126c);
+extern volatile uint16_t g16_126e                 RAM_AT(0x126e);
+extern volatile uint16_t g16_1270                 RAM_AT(0x1270);
+extern volatile uint16_t g16_1272                 RAM_AT(0x1272);
+extern volatile uint16_t g16_1274                 RAM_AT(0x1274);
+extern volatile uint16_t g16_1276                 RAM_AT(0x1276);
+extern volatile uint16_t g16_1278                 RAM_AT(0x1278);
+extern volatile uint16_t g16_127a                 RAM_AT(0x127a);
+extern volatile uint16_t g16_127c                 RAM_AT(0x127c);
+extern volatile uint16_t g16_127e                 RAM_AT(0x127e);
+extern volatile uint16_t g16_1280                 RAM_AT(0x1280);
+extern volatile uint16_t g16_1282                 RAM_AT(0x1282);
+extern volatile uint16_t g16_1284                 RAM_AT(0x1284);
+extern volatile uint16_t g16_1286                 RAM_AT(0x1286);
+extern volatile uint16_t g16_1288                 RAM_AT(0x1288);
+extern volatile uint16_t g16_128a                 RAM_AT(0x128a);
+extern volatile uint16_t g16_128c                 RAM_AT(0x128c);
+extern volatile uint16_t g16_128e                 RAM_AT(0x128e);
+extern volatile uint16_t g16_1290                 RAM_AT(0x1290);
+extern volatile uint16_t g16_1292                 RAM_AT(0x1292);
+extern volatile uint16_t g16_1294                 RAM_AT(0x1294);
+extern volatile uint16_t g16_1296                 RAM_AT(0x1296);
+extern volatile uint16_t g16_1298                 RAM_AT(0x1298);
+extern volatile uint16_t g16_129a                 RAM_AT(0x129a);
+extern volatile uint16_t g16_129c                 RAM_AT(0x129c);
+extern volatile uint16_t g16_129e                 RAM_AT(0x129e);
+extern volatile uint16_t g16_12a0                 RAM_AT(0x12a0);
+extern volatile uint16_t g16_12a2                 RAM_AT(0x12a2);
+extern volatile uint16_t g16_12a4                 RAM_AT(0x12a4);
+extern volatile uint16_t g16_12a6                 RAM_AT(0x12a6);
+extern volatile uint16_t g16_12a8                 RAM_AT(0x12a8);
+extern volatile uint16_t g16_12aa                 RAM_AT(0x12aa);
+extern volatile uint16_t g16_12ac                 RAM_AT(0x12ac);
+extern volatile uint16_t g16_12ae                 RAM_AT(0x12ae);
+extern volatile uint16_t g16_12b0                 RAM_AT(0x12b0);
+extern volatile uint16_t g16_12b2                 RAM_AT(0x12b2);
+extern volatile uint16_t g16_12b4                 RAM_AT(0x12b4);
+extern volatile uint16_t g16_12b6                 RAM_AT(0x12b6);
+extern volatile uint16_t g16_12b8                 RAM_AT(0x12b8);
+extern volatile uint16_t g16_12ba                 RAM_AT(0x12ba);
+extern volatile uint16_t g16_12bc                 RAM_AT(0x12bc);
+extern volatile uint16_t g16_12be                 RAM_AT(0x12be);
+extern volatile uint16_t g16_12c0                 RAM_AT(0x12c0);
+extern volatile uint16_t g16_12c2                 RAM_AT(0x12c2);
+extern volatile uint16_t g16_12c4                 RAM_AT(0x12c4);
+extern volatile uint16_t g16_12c6                 RAM_AT(0x12c6);
+extern volatile uint16_t g16_12c8                 RAM_AT(0x12c8);
+extern volatile uint16_t g16_12ca                 RAM_AT(0x12ca);
+extern volatile uint16_t g16_12cc                 RAM_AT(0x12cc);
+extern volatile uint16_t g16_12ce                 RAM_AT(0x12ce);
+extern volatile uint16_t g16_12d0                 RAM_AT(0x12d0);
+extern volatile uint16_t g16_12d2                 RAM_AT(0x12d2);
+extern volatile uint16_t g16_12d4                 RAM_AT(0x12d4);
+extern volatile uint16_t g16_12d6                 RAM_AT(0x12d6);
+extern volatile uint16_t g16_12d8                 RAM_AT(0x12d8);
+extern volatile uint16_t g16_12da                 RAM_AT(0x12da);
+extern volatile uint16_t g16_12dc                 RAM_AT(0x12dc);
+extern volatile uint16_t g16_12de                 RAM_AT(0x12de);
+extern volatile uint16_t g16_12e0                 RAM_AT(0x12e0);
+extern volatile uint16_t g16_12e2                 RAM_AT(0x12e2);
+extern volatile uint16_t g16_12e4                 RAM_AT(0x12e4);
+extern volatile uint16_t g16_13ae                 RAM_AT(0x13ae);
+extern volatile uint16_t g16_13b0                 RAM_AT(0x13b0);
+extern volatile uint16_t g16_13b2                 RAM_AT(0x13b2);
+extern volatile uint16_t g16_13b4                 RAM_AT(0x13b4);
+extern volatile uint16_t g16_13b6                 RAM_AT(0x13b6);
+extern volatile uint16_t g16_13b8                 RAM_AT(0x13b8);
+extern volatile uint16_t g16_13ba                 RAM_AT(0x13ba);
+extern volatile uint16_t g16_13bc                 RAM_AT(0x13bc);
+extern volatile uint16_t g16_13be                 RAM_AT(0x13be);
+extern volatile uint16_t g16_13c0                 RAM_AT(0x13c0);
+extern volatile uint16_t g16_13c2                 RAM_AT(0x13c2);
+extern volatile uint16_t g16_13c4                 RAM_AT(0x13c4);
+extern volatile uint16_t g16_13c6                 RAM_AT(0x13c6);
+extern volatile uint16_t g16_13c8                 RAM_AT(0x13c8);
+extern volatile uint16_t g16_13ca                 RAM_AT(0x13ca);
+extern volatile uint16_t g16_13cc                 RAM_AT(0x13cc);
+extern volatile uint16_t g16_13ce                 RAM_AT(0x13ce);
+extern volatile uint16_t g16_13d0                 RAM_AT(0x13d0);
+extern volatile uint16_t g16_13d2                 RAM_AT(0x13d2);
+extern volatile uint16_t g16_13d4                 RAM_AT(0x13d4);
+extern volatile uint16_t g16_13d6                 RAM_AT(0x13d6);
+extern volatile uint16_t g16_13d8                 RAM_AT(0x13d8);
+extern volatile uint16_t g16_1488                 RAM_AT(0x1488);
+extern volatile uint16_t g16_148a                 RAM_AT(0x148a);
+extern volatile uint16_t g16_148c                 RAM_AT(0x148c);
+extern volatile uint16_t g16_148e                 RAM_AT(0x148e);
+extern volatile uint16_t g16_1490                 RAM_AT(0x1490);
+extern volatile uint16_t g16_1492                 RAM_AT(0x1492);
+extern volatile uint16_t g16_1494                 RAM_AT(0x1494);
+extern volatile uint16_t g16_1496                 RAM_AT(0x1496);
+extern volatile uint16_t g16_1498                 RAM_AT(0x1498);
+extern volatile uint16_t g16_149a                 RAM_AT(0x149a);
+extern volatile uint16_t g16_149c                 RAM_AT(0x149c);
+extern volatile uint16_t g16_149e                 RAM_AT(0x149e);
+extern volatile uint16_t g16_14a0                 RAM_AT(0x14a0);
+extern volatile uint16_t g16_14a2                 RAM_AT(0x14a2);
+extern volatile uint16_t g16_14a4                 RAM_AT(0x14a4);
+extern volatile uint16_t g16_14a6                 RAM_AT(0x14a6);
+extern volatile uint16_t g16_14a8                 RAM_AT(0x14a8);
+extern volatile uint16_t g16_14aa                 RAM_AT(0x14aa);
+extern volatile uint16_t g16_14ac                 RAM_AT(0x14ac);
+extern volatile uint16_t g16_14ae                 RAM_AT(0x14ae);
+extern volatile uint16_t g16_14b0                 RAM_AT(0x14b0);
+extern volatile uint16_t g16_14b2                 RAM_AT(0x14b2);
+extern volatile uint16_t g16_14b4                 RAM_AT(0x14b4);
+extern volatile uint16_t g16_14b6                 RAM_AT(0x14b6);
+extern volatile uint16_t g16_14b8                 RAM_AT(0x14b8);
+extern volatile uint16_t g16_14ba                 RAM_AT(0x14ba);
+extern volatile uint16_t g16_14bc                 RAM_AT(0x14bc);
+extern volatile uint16_t g16_14be                 RAM_AT(0x14be);
+extern volatile uint16_t g16_14c0                 RAM_AT(0x14c0);
+extern volatile uint16_t g16_14c2                 RAM_AT(0x14c2);
+extern volatile uint16_t g16_14c4                 RAM_AT(0x14c4);
+extern volatile uint16_t g16_14c6                 RAM_AT(0x14c6);
+extern volatile uint16_t g16_14c8                 RAM_AT(0x14c8);
+extern volatile uint16_t g16_14ca                 RAM_AT(0x14ca);
+extern volatile uint16_t g16_14cc                 RAM_AT(0x14cc);
+extern volatile uint16_t g16_14ce                 RAM_AT(0x14ce);
+extern volatile uint16_t g16_14d0                 RAM_AT(0x14d0);
+extern volatile uint16_t g16_14d2                 RAM_AT(0x14d2);
+extern volatile uint16_t g16_14d4                 RAM_AT(0x14d4);
+extern volatile uint16_t g16_14d6                 RAM_AT(0x14d6);
+extern volatile uint16_t g16_14d8                 RAM_AT(0x14d8);
+extern volatile uint16_t g16_14da                 RAM_AT(0x14da);
+extern volatile uint16_t g16_14dc                 RAM_AT(0x14dc);
+extern volatile uint16_t g16_14de                 RAM_AT(0x14de);
+extern volatile uint16_t g16_14e0                 RAM_AT(0x14e0);
+extern volatile uint16_t g16_14e2                 RAM_AT(0x14e2);
+extern volatile uint16_t g16_14e4                 RAM_AT(0x14e4);
+extern volatile uint16_t g16_14e6                 RAM_AT(0x14e6);
+extern volatile uint16_t g16_14e8                 RAM_AT(0x14e8);
+extern volatile uint16_t g16_14ea                 RAM_AT(0x14ea);
+extern volatile uint16_t g16_14ec                 RAM_AT(0x14ec);
+extern volatile uint16_t g16_14ee                 RAM_AT(0x14ee);
+extern volatile uint16_t g16_14f0                 RAM_AT(0x14f0);
+extern volatile uint16_t g16_14f2                 RAM_AT(0x14f2);
+extern volatile uint16_t g16_14f4                 RAM_AT(0x14f4);
+extern volatile uint16_t g16_14f6                 RAM_AT(0x14f6);
+extern volatile uint16_t g16_14f8                 RAM_AT(0x14f8);
+extern volatile uint16_t g16_14fa                 RAM_AT(0x14fa);
+extern volatile uint16_t g16_14fc                 RAM_AT(0x14fc);
+extern volatile uint16_t g16_14fe                 RAM_AT(0x14fe);
+extern volatile uint16_t g16_1500                 RAM_AT(0x1500);
+extern volatile uint16_t g16_1502                 RAM_AT(0x1502);
+extern volatile uint16_t g16_1504                 RAM_AT(0x1504);
+extern volatile uint16_t g16_1506                 RAM_AT(0x1506);
+extern volatile uint16_t g16_1508                 RAM_AT(0x1508);
+extern volatile uint16_t g16_150a                 RAM_AT(0x150a);
+extern volatile uint16_t g16_150c                 RAM_AT(0x150c);
+extern volatile uint16_t g16_150e                 RAM_AT(0x150e);
+extern volatile uint16_t g16_1510                 RAM_AT(0x1510);
+extern volatile uint16_t g16_1512                 RAM_AT(0x1512);
+extern volatile uint16_t g16_1514                 RAM_AT(0x1514);
+extern volatile uint16_t g16_1516                 RAM_AT(0x1516);
+extern volatile uint16_t g16_1518                 RAM_AT(0x1518);
+extern volatile uint16_t g16_151a                 RAM_AT(0x151a);
+extern volatile uint16_t g16_151c                 RAM_AT(0x151c);
+extern volatile uint16_t g16_151e                 RAM_AT(0x151e);
+extern volatile uint16_t g16_1520                 RAM_AT(0x1520);
+extern volatile uint16_t g16_1522                 RAM_AT(0x1522);
+extern volatile uint16_t g16_1524                 RAM_AT(0x1524);
+extern volatile uint16_t g16_1526                 RAM_AT(0x1526);
+extern volatile uint16_t g16_1528                 RAM_AT(0x1528);
+extern volatile uint16_t g16_152a                 RAM_AT(0x152a);
+extern volatile uint16_t g16_152c                 RAM_AT(0x152c);
+extern volatile uint16_t g16_152e                 RAM_AT(0x152e);
+extern volatile uint16_t g16_1530                 RAM_AT(0x1530);
+extern volatile uint16_t g16_1532                 RAM_AT(0x1532);
+extern volatile uint16_t g16_1534                 RAM_AT(0x1534);
+extern volatile uint16_t g16_1536                 RAM_AT(0x1536);
+extern volatile uint16_t g16_1538                 RAM_AT(0x1538);
+extern volatile uint16_t g16_153a                 RAM_AT(0x153a);
+extern volatile uint16_t g16_153c                 RAM_AT(0x153c);
+extern volatile uint16_t g16_153e                 RAM_AT(0x153e);
+extern volatile uint16_t g16_1540                 RAM_AT(0x1540);
+extern volatile uint16_t g16_1542                 RAM_AT(0x1542);
+extern volatile uint16_t g16_1544                 RAM_AT(0x1544);
+extern volatile uint16_t g16_1546                 RAM_AT(0x1546);
+extern volatile uint16_t g16_1548                 RAM_AT(0x1548);
+extern volatile uint16_t g16_154a                 RAM_AT(0x154a);
+extern volatile uint16_t g16_154c                 RAM_AT(0x154c);
+extern volatile uint16_t g16_154e                 RAM_AT(0x154e);
+extern volatile uint16_t g16_1550                 RAM_AT(0x1550);
+extern volatile uint16_t g16_1552                 RAM_AT(0x1552);
+extern volatile uint16_t g16_1554                 RAM_AT(0x1554);
+extern volatile uint16_t g16_1556                 RAM_AT(0x1556);
+extern volatile uint16_t g16_1558                 RAM_AT(0x1558);
+extern volatile uint16_t g16_155a                 RAM_AT(0x155a);
+extern volatile uint16_t g16_155c                 RAM_AT(0x155c);
+extern volatile uint16_t g16_155e                 RAM_AT(0x155e);
+extern volatile uint16_t g16_1560                 RAM_AT(0x1560);
+extern volatile uint16_t g16_1562                 RAM_AT(0x1562);
+extern volatile uint16_t g16_1564                 RAM_AT(0x1564);
+extern volatile uint16_t g16_1566                 RAM_AT(0x1566);
+extern volatile uint16_t g16_1568                 RAM_AT(0x1568);
+extern volatile uint16_t g16_156a                 RAM_AT(0x156a);
+extern volatile uint16_t g16_156c                 RAM_AT(0x156c);
+extern volatile uint16_t g16_156e                 RAM_AT(0x156e);
+extern volatile uint16_t g16_1570                 RAM_AT(0x1570);
+extern volatile uint16_t g16_1572                 RAM_AT(0x1572);
+extern volatile uint16_t g16_1574                 RAM_AT(0x1574);
+extern volatile uint16_t g16_1576                 RAM_AT(0x1576);
+extern volatile uint16_t g16_1578                 RAM_AT(0x1578);
+extern volatile uint16_t g16_157a                 RAM_AT(0x157a);
+extern volatile uint16_t g16_157c                 RAM_AT(0x157c);
+extern volatile uint16_t g16_157e                 RAM_AT(0x157e);
+extern volatile uint16_t g16_1580                 RAM_AT(0x1580);
+extern volatile uint16_t g16_1582                 RAM_AT(0x1582);
+extern volatile uint16_t g16_1584                 RAM_AT(0x1584);
+extern volatile uint16_t g16_1586                 RAM_AT(0x1586);
+extern volatile uint16_t g16_1588                 RAM_AT(0x1588);
+extern volatile uint16_t g16_158a                 RAM_AT(0x158a);
+extern volatile uint16_t g16_158c                 RAM_AT(0x158c);
+extern volatile uint16_t g16_158e                 RAM_AT(0x158e);
+extern volatile uint16_t g16_1590                 RAM_AT(0x1590);
+extern volatile uint16_t g16_1592                 RAM_AT(0x1592);
+extern volatile uint16_t g16_1594                 RAM_AT(0x1594);
+extern volatile uint16_t g16_1596                 RAM_AT(0x1596);
+extern volatile uint16_t g16_1598                 RAM_AT(0x1598);
+extern volatile uint16_t g16_159a                 RAM_AT(0x159a);
+extern volatile uint16_t g16_159c                 RAM_AT(0x159c);
+extern volatile uint16_t g16_159e                 RAM_AT(0x159e);
+extern volatile uint16_t g16_15a0                 RAM_AT(0x15a0);
+extern volatile uint16_t g16_15a2                 RAM_AT(0x15a2);
+extern volatile uint16_t g16_15a4                 RAM_AT(0x15a4);
+extern volatile uint16_t g16_15a6                 RAM_AT(0x15a6);
+extern volatile uint16_t g16_15a8                 RAM_AT(0x15a8);
+extern volatile uint16_t g16_15aa                 RAM_AT(0x15aa);
+extern volatile uint16_t g16_15ac                 RAM_AT(0x15ac);
+extern volatile uint16_t g16_15ae                 RAM_AT(0x15ae);
+extern volatile uint16_t g16_15b0                 RAM_AT(0x15b0);
+extern volatile uint16_t g16_15b2                 RAM_AT(0x15b2);
+extern volatile uint16_t g16_15b4                 RAM_AT(0x15b4);
+extern volatile uint16_t g16_15b6                 RAM_AT(0x15b6);
+extern volatile uint16_t g16_15b8                 RAM_AT(0x15b8);
+extern volatile uint16_t g16_15ba                 RAM_AT(0x15ba);
+extern volatile uint16_t g16_15bc                 RAM_AT(0x15bc);
+extern volatile uint16_t g16_15be                 RAM_AT(0x15be);
+extern volatile uint16_t g16_15c0                 RAM_AT(0x15c0);
+extern volatile uint16_t g16_15c2                 RAM_AT(0x15c2);
+extern volatile uint16_t g16_15c4                 RAM_AT(0x15c4);
+extern volatile uint16_t g16_15c6                 RAM_AT(0x15c6);
+extern volatile uint16_t g16_15c8                 RAM_AT(0x15c8);
+extern volatile uint16_t g16_15ca                 RAM_AT(0x15ca);
+extern volatile uint16_t g16_15cc                 RAM_AT(0x15cc);
+extern volatile uint16_t g16_15ce                 RAM_AT(0x15ce);
+extern volatile uint16_t g16_15d0                 RAM_AT(0x15d0);
+extern volatile uint16_t g16_15d2                 RAM_AT(0x15d2);
+extern volatile uint16_t g16_15d4                 RAM_AT(0x15d4);
+extern volatile uint16_t g16_15d6                 RAM_AT(0x15d6);
+extern volatile uint16_t g16_15d8                 RAM_AT(0x15d8);
+extern volatile uint16_t g16_15da                 RAM_AT(0x15da);
+extern volatile uint16_t g16_15dc                 RAM_AT(0x15dc);
+extern volatile uint16_t g16_15de                 RAM_AT(0x15de);
+extern volatile uint16_t g16_15e0                 RAM_AT(0x15e0);
+extern volatile uint16_t g16_15e2                 RAM_AT(0x15e2);
+extern volatile uint16_t g16_15e4                 RAM_AT(0x15e4);
+extern volatile uint16_t g16_15e6                 RAM_AT(0x15e6);
+extern volatile uint16_t g16_15e8                 RAM_AT(0x15e8);
+extern volatile uint16_t g16_15ea                 RAM_AT(0x15ea);
+extern volatile uint16_t g16_15ec                 RAM_AT(0x15ec);
+extern volatile uint16_t g16_15ee                 RAM_AT(0x15ee);
+extern volatile uint16_t g16_15f0                 RAM_AT(0x15f0);
+extern volatile uint16_t g16_15f2                 RAM_AT(0x15f2);
+extern volatile uint16_t g16_15f4                 RAM_AT(0x15f4);
+extern volatile uint16_t g16_15f6                 RAM_AT(0x15f6);
+extern volatile uint16_t g16_15f8                 RAM_AT(0x15f8);
+extern volatile uint16_t g16_15fa                 RAM_AT(0x15fa);
+extern volatile uint16_t g16_15fc                 RAM_AT(0x15fc);
+extern volatile uint16_t g16_15fe                 RAM_AT(0x15fe);
+extern volatile uint16_t g16_1600                 RAM_AT(0x1600);
+extern volatile uint16_t g16_1602                 RAM_AT(0x1602);
+extern volatile uint16_t g16_1604                 RAM_AT(0x1604);
+extern volatile uint16_t g16_1606                 RAM_AT(0x1606);
+extern volatile uint16_t g16_1608                 RAM_AT(0x1608);
+extern volatile uint16_t g16_160a                 RAM_AT(0x160a);
+extern volatile uint16_t g16_160c                 RAM_AT(0x160c);
+extern volatile uint16_t g16_160e                 RAM_AT(0x160e);
+extern volatile uint16_t g16_1610                 RAM_AT(0x1610);
+extern volatile uint16_t g16_1612                 RAM_AT(0x1612);
+extern volatile uint16_t g16_1614                 RAM_AT(0x1614);
+extern volatile uint16_t g16_1616                 RAM_AT(0x1616);
+extern volatile uint16_t g16_1618                 RAM_AT(0x1618);
+extern volatile uint16_t g16_161a                 RAM_AT(0x161a);
+extern volatile uint16_t g16_161c                 RAM_AT(0x161c);
+extern volatile uint16_t g16_161e                 RAM_AT(0x161e);
+extern volatile uint16_t g16_1620                 RAM_AT(0x1620);
+extern volatile uint16_t g16_1622                 RAM_AT(0x1622);
+extern volatile uint16_t g16_1624                 RAM_AT(0x1624);
+extern volatile uint16_t g16_1626                 RAM_AT(0x1626);
+extern volatile uint16_t g16_1628                 RAM_AT(0x1628);
+extern volatile uint16_t g16_162a                 RAM_AT(0x162a);
+extern volatile uint16_t g16_162c                 RAM_AT(0x162c);
+extern volatile uint16_t g16_162e                 RAM_AT(0x162e);
+extern volatile uint16_t g16_1630                 RAM_AT(0x1630);
+extern volatile uint16_t g16_1632                 RAM_AT(0x1632);
+extern volatile uint16_t g16_1634                 RAM_AT(0x1634);
+extern volatile uint16_t g16_1636                 RAM_AT(0x1636);
+extern volatile uint16_t g16_1638                 RAM_AT(0x1638);
+extern volatile uint16_t g16_163a                 RAM_AT(0x163a);
+extern volatile uint16_t g16_183c                 RAM_AT(0x183c);
+extern volatile uint16_t g16_183e                 RAM_AT(0x183e);
+extern volatile uint16_t g16_1840                 RAM_AT(0x1840);
+extern volatile uint16_t g16_1842                 RAM_AT(0x1842);
+extern volatile uint16_t g16_1844                 RAM_AT(0x1844);
+extern volatile uint16_t g16_1846                 RAM_AT(0x1846);
+extern volatile uint16_t g16_1848                 RAM_AT(0x1848);
+extern volatile uint16_t g16_184a                 RAM_AT(0x184a);
+extern volatile uint16_t g16_184c                 RAM_AT(0x184c);
+extern volatile uint16_t g16_184e                 RAM_AT(0x184e);
+extern volatile uint16_t g16_1850                 RAM_AT(0x1850);
+extern volatile uint16_t g16_1852                 RAM_AT(0x1852);
+extern volatile uint16_t g16_1854                 RAM_AT(0x1854);
+extern volatile uint16_t g16_1856                 RAM_AT(0x1856);
+extern volatile uint16_t g16_1858                 RAM_AT(0x1858);
+extern volatile uint16_t g16_185a                 RAM_AT(0x185a);
+extern volatile uint16_t g16_185c                 RAM_AT(0x185c);
+extern volatile uint16_t g16_185e                 RAM_AT(0x185e);
+extern volatile uint16_t g16_1860                 RAM_AT(0x1860);
+extern volatile uint16_t g16_1862                 RAM_AT(0x1862);
 #define g8_18e8                    (*(volatile uint8_t *)0x18e8u)
 #define g8_18e9                    (*(volatile uint8_t *)0x18e9u)
-#define g16_18ea                   (*(volatile uint16_t *)0x18eau)
+extern volatile uint16_t g16_18ea                 RAM_AT(0x18ea);
 #define g8_18ec                    (*(volatile uint8_t *)0x18ecu)
 #define g8_190b                    (*(volatile uint8_t *)0x190bu)
 #define g8_193e                    (*(volatile uint8_t *)0x193eu)
@@ -691,47 +696,47 @@
 #define g8_195d                    (*(volatile uint8_t *)0x195du)
 #define g8_195e                    (*(volatile uint8_t *)0x195eu)
 #define g8_195f                    (*(volatile uint8_t *)0x195fu)
-#define g_link_flags               (*(volatile uint16_t *)0x1a76u)   /* Zustandsbits des Modul-Links */
-#define g16_1dd0                   (*(volatile uint16_t *)0x1dd0u)
-#define g16_20ce                   (*(volatile uint16_t *)0x20ceu)
-#define g16_20d0                   (*(volatile uint16_t *)0x20d0u)
-#define g_scroll_text              (*(volatile uint16_t *)0x20dau)   /* Adresse des Lauftexts */
+extern volatile uint16_t g_link_flags             RAM_AT(0x1a76);   /* Zustandsbits des Modul-Links */
+extern volatile uint16_t g16_1dd0                 RAM_AT(0x1dd0);
+extern volatile uint16_t g16_20ce                 RAM_AT(0x20ce);
+extern volatile uint16_t g16_20d0                 RAM_AT(0x20d0);
+extern volatile uint16_t g_scroll_text            RAM_AT(0x20da);   /* Adresse des Lauftexts */
 #define g8_210e                    (*(volatile uint8_t *)0x210eu)
 #define g_contrast                 (*(volatile uint8_t *)0x2228u)   /* cneDeron/Contrast */
 #define g8_2229                    (*(volatile uint8_t *)0x2229u)
-#define g_anim_timer               (*(volatile uint16_t *)0x22aau)   /* Zaehler: Animation der Fortschrittsanzeige */
-#define g_anim_frame               (*(volatile uint16_t *)0x22acu)   /* Bild der Fortschrittsanimation */
+extern volatile uint16_t g_anim_timer             RAM_AT(0x22aa);   /* Zaehler: Animation der Fortschrittsanzeige */
+extern volatile uint16_t g_anim_frame             RAM_AT(0x22ac);   /* Bild der Fortschrittsanimation */
 #define source_names               0x22ae   /* Feld: Anzeigenamen der Quellen (0x24 Bytes je Quelle) */
 #define g8_2381                    (*(volatile uint8_t *)0x2381u)
-#define g16_2436                   (*(volatile uint16_t *)0x2436u)
-#define g16_2438                   (*(volatile uint16_t *)0x2438u)
-#define g16_245a                   (*(volatile uint16_t *)0x245au)
-#define g16_245c                   (*(volatile uint16_t *)0x245cu)
-#define g16_247e                   (*(volatile uint16_t *)0x247eu)
-#define g16_2480                   (*(volatile uint16_t *)0x2480u)
-#define g16_24a2                   (*(volatile uint16_t *)0x24a2u)
-#define g16_24a4                   (*(volatile uint16_t *)0x24a4u)
-#define g16_24c6                   (*(volatile uint16_t *)0x24c6u)
-#define g16_24c8                   (*(volatile uint16_t *)0x24c8u)
-#define g16_250e                   (*(volatile uint16_t *)0x250eu)
-#define g16_2510                   (*(volatile uint16_t *)0x2510u)
-#define g16_2532                   (*(volatile uint16_t *)0x2532u)
-#define g16_2534                   (*(volatile uint16_t *)0x2534u)
-#define g16_2556                   (*(volatile uint16_t *)0x2556u)
-#define g16_2558                   (*(volatile uint16_t *)0x2558u)
-#define g16_257a                   (*(volatile uint16_t *)0x257au)
-#define g16_257c                   (*(volatile uint16_t *)0x257cu)
-#define g16_259e                   (*(volatile uint16_t *)0x259eu)
-#define g16_25a0                   (*(volatile uint16_t *)0x25a0u)
-#define g16_25c2                   (*(volatile uint16_t *)0x25c2u)
-#define g16_260a                   (*(volatile uint16_t *)0x260au)
-#define g16_262e                   (*(volatile uint16_t *)0x262eu)
-#define g16_2652                   (*(volatile uint16_t *)0x2652u)
-#define g16_2676                   (*(volatile uint16_t *)0x2676u)
-#define g_u2_packet_ready          (*(volatile uint16_t *)0x2776u)   /* UART2: Paket vollstaendig */
+extern volatile uint16_t g16_2436                 RAM_AT(0x2436);
+extern volatile uint16_t g16_2438                 RAM_AT(0x2438);
+extern volatile uint16_t g16_245a                 RAM_AT(0x245a);
+extern volatile uint16_t g16_245c                 RAM_AT(0x245c);
+extern volatile uint16_t g16_247e                 RAM_AT(0x247e);
+extern volatile uint16_t g16_2480                 RAM_AT(0x2480);
+extern volatile uint16_t g16_24a2                 RAM_AT(0x24a2);
+extern volatile uint16_t g16_24a4                 RAM_AT(0x24a4);
+extern volatile uint16_t g16_24c6                 RAM_AT(0x24c6);
+extern volatile uint16_t g16_24c8                 RAM_AT(0x24c8);
+extern volatile uint16_t g16_250e                 RAM_AT(0x250e);
+extern volatile uint16_t g16_2510                 RAM_AT(0x2510);
+extern volatile uint16_t g16_2532                 RAM_AT(0x2532);
+extern volatile uint16_t g16_2534                 RAM_AT(0x2534);
+extern volatile uint16_t g16_2556                 RAM_AT(0x2556);
+extern volatile uint16_t g16_2558                 RAM_AT(0x2558);
+extern volatile uint16_t g16_257a                 RAM_AT(0x257a);
+extern volatile uint16_t g16_257c                 RAM_AT(0x257c);
+extern volatile uint16_t g16_259e                 RAM_AT(0x259e);
+extern volatile uint16_t g16_25a0                 RAM_AT(0x25a0);
+extern volatile uint16_t g16_25c2                 RAM_AT(0x25c2);
+extern volatile uint16_t g16_260a                 RAM_AT(0x260a);
+extern volatile uint16_t g16_262e                 RAM_AT(0x262e);
+extern volatile uint16_t g16_2652                 RAM_AT(0x2652);
+extern volatile uint16_t g16_2676                 RAM_AT(0x2676);
+extern volatile uint16_t g_u2_packet_ready        RAM_AT(0x2776);   /* UART2: Paket vollstaendig */
 #define console_line               0x2778   /* Feld: Eingabezeile der Debug-Konsole */
 #define g8_2778                    (*(volatile uint8_t *)0x2778u)
-#define g_u2_count                 (*(volatile uint16_t *)0x27b8u)   /* UART2: empfangene Bytes */
+extern volatile uint16_t g_u2_count               RAM_AT(0x27b8);   /* UART2: empfangene Bytes */
 #define g8_27ba                    (*(volatile uint8_t *)0x27bau)
 #define g8_27bb                    (*(volatile uint8_t *)0x27bbu)
 #define u2_packet                  0x27bb   /* Feld: Empfangenes UART2-Paket */
@@ -741,8 +746,8 @@
 #define g8_27bf                    (*(volatile uint8_t *)0x27bfu)
 #define g8_27c0                    (*(volatile uint8_t *)0x27c0u)
 #define g8_27c1                    (*(volatile uint8_t *)0x27c1u)
-#define g_u2_expected              (*(volatile uint16_t *)0x2bccu)   /* UART2: erwartete Paketlaenge */
-#define g16_2bce                   (*(volatile uint16_t *)0x2bceu)
+extern volatile uint16_t g_u2_expected            RAM_AT(0x2bcc);   /* UART2: erwartete Paketlaenge */
+extern volatile uint16_t g16_2bce                 RAM_AT(0x2bce);
 #define g_saved_volume_max         (*(volatile uint8_t *)0x2eaeu)   /* zuletzt gespeicherter Wert */
 #define g_saved_volume             (*(volatile uint8_t *)0x2eafu)   /* zuletzt gespeicherter Wert */
 #define g8_2eb0                    (*(volatile uint8_t *)0x2eb0u)
@@ -758,7 +763,7 @@
 #define g_saved_language_setup     (*(volatile uint8_t *)0x2ebau)   /* zuletzt gespeicherter Wert */
 #define saved_friendly_name        0x2ebb   /* Feld: zuletzt gespeicherter Geraetename */
 #define saved_source_names         0x2efc   /* Feld: zuletzt gespeicherte Quellennamen */
-#define g_net_state                   (*(volatile uint16_t *)0x2fbau)   /* Zustand der Verbindung zum Update-Server */
+extern volatile uint16_t g_net_state              RAM_AT(0x2fba);   /* Zustand der Verbindung zum Update-Server */
 #define g8_2fcb                    (*(volatile uint8_t *)0x2fcbu)
 #define g8_2fcc                    (*(volatile uint8_t *)0x2fccu)
 #define g8_2fce                    (*(volatile uint8_t *)0x2fceu)
@@ -766,15 +771,15 @@
 #define g_ir_state                 (*(volatile uint8_t *)0x332au)   /* IR-Dekoder: Zustand */
 #define g_ir_byte                  (*(volatile uint8_t *)0x332bu)   /* IR-Dekoder: Byteindex */
 #define g_ir_bit                   (*(volatile uint8_t *)0x332cu)   /* IR-Dekoder: Bitindex */
-#define g_ir_hold_count                   (*(volatile uint16_t *)0x332eu)   /* IR: Haltedauer */
+extern volatile uint16_t g_ir_hold_count          RAM_AT(0x332e);   /* IR: Haltedauer */
 #define g8_3330                    (*(volatile uint8_t *)0x3330u)
 #define g8_3430                    (*(volatile uint8_t *)0x3430u)
 #define g8_3630                    (*(volatile uint8_t *)0x3630u)
-#define g16_3632                   (*(volatile uint16_t *)0x3632u)
+extern volatile uint16_t g16_3632                 RAM_AT(0x3632);
 #define g8_3634                    (*(volatile uint8_t *)0x3634u)
-#define g_play_state               (*(volatile uint16_t *)0x3636u)   /* 0 = Pause / 1 = Wiedergabe / 2 = leer */
-#define g16_36b6                   (*(volatile uint16_t *)0x36b6u)
-#define g16_36b8                   (*(volatile uint16_t *)0x36b8u)
+extern volatile uint16_t g_play_state             RAM_AT(0x3636);   /* 0 = Pause / 1 = Wiedergabe / 2 = leer */
+extern volatile uint16_t g16_36b6                 RAM_AT(0x36b6);
+extern volatile uint16_t g16_36b8                 RAM_AT(0x36b8);
 #define g8_36ba                    (*(volatile uint8_t *)0x36bau)
 #define ctl_reply                  0x36bb   /* Feld: Antwortpuffer fuer Register 0xF1 */
 #define g_ctl_reply0               (*(volatile uint8_t *)0x36bbu)   /* Antwort Register 0xF1 */
@@ -783,27 +788,27 @@
 #define g_ctl_reply3               (*(volatile uint8_t *)0x36beu)   /* Antwort Register 0xF1 */
 #define g8_36bf                    (*(volatile uint8_t *)0x36bfu)
 #define g8_36c0                    (*(volatile uint8_t *)0x36c0u)
-#define g16_36c2                   (*(volatile uint16_t *)0x36c2u)
-#define g16_36c4                   (*(volatile uint16_t *)0x36c4u)
-#define g16_36c6                   (*(volatile uint16_t *)0x36c6u)
-#define g16_36c8                   (*(volatile uint16_t *)0x36c8u)
-#define g16_36ca                   (*(volatile uint16_t *)0x36cau)
-#define g16_36cc                   (*(volatile uint16_t *)0x36ccu)
-#define g16_36ce                   (*(volatile uint16_t *)0x36ceu)
-#define g_module_ready             (*(volatile uint16_t *)0x36d0u)   /* Modul betriebsbereit */
-#define g_unit_on                   (*(volatile uint16_t *)0x36d2u)   /* Geraet eingeschaltet */
+extern volatile uint16_t g16_36c2                 RAM_AT(0x36c2);
+extern volatile uint16_t g16_36c4                 RAM_AT(0x36c4);
+extern volatile uint16_t g16_36c6                 RAM_AT(0x36c6);
+extern volatile uint16_t g16_36c8                 RAM_AT(0x36c8);
+extern volatile uint16_t g16_36ca                 RAM_AT(0x36ca);
+extern volatile uint16_t g16_36cc                 RAM_AT(0x36cc);
+extern volatile uint16_t g16_36ce                 RAM_AT(0x36ce);
+extern volatile uint16_t g_module_ready           RAM_AT(0x36d0);   /* Modul betriebsbereit */
+extern volatile uint16_t g_unit_on                RAM_AT(0x36d2);   /* Geraet eingeschaltet */
 #define g8_36d5                    (*(volatile uint8_t *)0x36d5u)
 #define g_volume                   (*(volatile int8_t *)0x36d6u)   /* Lautstaerke 0..99 */
 #define g_volume_max               (*(volatile int8_t *)0x36d7u)   /* Eingestellte Maximallautstaerke */
 #define g_volume_max_edit                    (*(volatile uint8_t *)0x36d8u)   /* Maximallautstaerke waehrend der Einstellung */
-#define g16_36da                   (*(volatile uint16_t *)0x36dau)
-#define g16_36dc                   (*(volatile uint16_t *)0x36dcu)
+extern volatile uint16_t g16_36da                 RAM_AT(0x36da);
+extern volatile uint16_t g16_36dc                 RAM_AT(0x36dc);
 #define g8_36de                    (*(volatile uint8_t *)0x36deu)
-#define g16_36e0                   (*(volatile uint16_t *)0x36e0u)
-#define g16_36e2                   (*(volatile uint16_t *)0x36e2u)
+extern volatile uint16_t g16_36e0                 RAM_AT(0x36e0);
+extern volatile uint16_t g16_36e2                 RAM_AT(0x36e2);
 #define g_ui_page                  (*(volatile uint8_t *)0x36e8u)   /* Angezeigte Seite (PAGE_*) */
 #define g_prev_source              (*(volatile uint8_t *)0x36e9u)   /* Vorherige Quelle */
-#define g16_36ea                   (*(volatile uint16_t *)0x36eau)
+extern volatile uint16_t g16_36ea                 RAM_AT(0x36ea);
 #define g_redraw_home                    (*(volatile uint8_t *)0x36ecu)   /* Startseite neu zeichnen */
 #define g_redraw_menu                    (*(volatile uint8_t *)0x36edu)   /* Menueeintrag neu zeichnen */
 #define g8_36ee                    (*(volatile uint8_t *)0x36eeu)
@@ -813,28 +818,28 @@
 #define g8_36f2                    (*(volatile uint8_t *)0x36f2u)
 #define g8_36f3                    (*(volatile uint8_t *)0x36f3u)
 #define g8_36f4                    (*(volatile uint8_t *)0x36f4u)
-#define g16_36f6                   (*(volatile uint16_t *)0x36f6u)
+extern volatile uint16_t g16_36f6                 RAM_AT(0x36f6);
 #define g8_36f8                    (*(volatile uint8_t *)0x36f8u)
 #define g8_36f9                    (*(volatile uint8_t *)0x36f9u)
 #define g8_36fa                    (*(volatile uint8_t *)0x36fau)
 #define g8_36fb                    (*(volatile uint8_t *)0x36fbu)
-#define g16_36fc                   (*(volatile uint16_t *)0x36fcu)
-#define g16_3700                   (*(volatile uint16_t *)0x3700u)
-#define g16_3702                   (*(volatile uint16_t *)0x3702u)
-#define g16_3704                   (*(volatile uint16_t *)0x3704u)
-#define g_ipod_docked              (*(volatile uint16_t *)0x370au)   /* iPod angeschlossen */
-#define g16_370c                   (*(volatile uint16_t *)0x370cu)
-#define g16_370e                   (*(volatile uint16_t *)0x370eu)
+extern volatile uint16_t g16_36fc                 RAM_AT(0x36fc);
+extern volatile uint16_t g16_3700                 RAM_AT(0x3700);
+extern volatile uint16_t g16_3702                 RAM_AT(0x3702);
+extern volatile uint16_t g16_3704                 RAM_AT(0x3704);
+extern volatile uint16_t g_ipod_docked            RAM_AT(0x370a);   /* iPod angeschlossen */
+extern volatile uint16_t g16_370c                 RAM_AT(0x370c);
+extern volatile uint16_t g16_370e                 RAM_AT(0x370e);
 #define g_display_text_shown                    (*(volatile uint8_t *)0x3710u)   /* Statustext wird angezeigt */
-#define g_scroll_pos                   (*(volatile uint16_t *)0x3712u)   /* Position des Lauftexts */
-#define g_scroll_timer                   (*(volatile uint32_t *)0x3716u)   /* Takt des Lauftexts */
-#define g16_3716                   (*(volatile uint16_t *)0x3716u)
-#define g16_3718                   (*(volatile uint16_t *)0x3718u)
-#define g16_371a                   (*(volatile uint16_t *)0x371au)
-#define g16_371c                   (*(volatile uint16_t *)0x371cu)
+extern volatile uint16_t g_scroll_pos             RAM_AT(0x3712);   /* Position des Lauftexts */
+extern volatile uint32_t g_scroll_timer           RAM_AT(0x3716);   /* Takt des Lauftexts */
+extern volatile uint16_t g16_3716                 RAM_AT(0x3716);
+extern volatile uint16_t g16_3718                 RAM_AT(0x3718);
+extern volatile uint16_t g16_371a                 RAM_AT(0x371a);
+extern volatile uint16_t g16_371c                 RAM_AT(0x371c);
 #define g_menu_exit                    (*(volatile uint8_t *)0x371eu)   /* Aktuelle Menueseite verlassen */
 #define g8_371f                    (*(volatile uint8_t *)0x371fu)
-#define g16_3720                   (*(volatile uint16_t *)0x3720u)
+extern volatile uint16_t g16_3720                 RAM_AT(0x3720);
 #define g8_3722                    (*(volatile uint8_t *)0x3722u)
 #define g8_3729                    (*(volatile uint8_t *)0x3729u)
 #define g8_372a                    (*(volatile uint8_t *)0x372au)
@@ -842,39 +847,39 @@
 #define g8_372c                    (*(volatile uint8_t *)0x372cu)
 #define g8_372d                    (*(volatile uint8_t *)0x372du)
 #define friendly_name              0x3781   /* Feld: Geraetename */
-#define g_clock_seconds            (*(volatile uint32_t *)0x37c2u)   /* Uhrzeit in Sekunden seit Mitternacht */
-#define g16_37c2                   (*(volatile uint16_t *)0x37c2u)
-#define g16_37c4                   (*(volatile uint16_t *)0x37c4u)
+extern volatile uint32_t g_clock_seconds          RAM_AT(0x37c2);   /* Uhrzeit in Sekunden seit Mitternacht */
+extern volatile uint16_t g16_37c2                 RAM_AT(0x37c2);
+extern volatile uint16_t g16_37c4                 RAM_AT(0x37c4);
 #define g8_37e7                    (*(volatile uint8_t *)0x37e7u)
-#define g_screen_timer             (*(volatile uint16_t *)0x37e8u)   /* Zaehler: Anzeigezeit */
-#define g16_37ea                   (*(volatile uint16_t *)0x37eau)
+extern volatile uint16_t g_screen_timer           RAM_AT(0x37e8);   /* Zaehler: Anzeigezeit */
+extern volatile uint16_t g16_37ea                 RAM_AT(0x37ea);
 #define g_wifi_strength                    (*(volatile uint8_t *)0x37ecu)   /* Signalstaerke 0..3 */
-#define g16_37ee                   (*(volatile uint16_t *)0x37eeu)
+extern volatile uint16_t g16_37ee                 RAM_AT(0x37ee);
 #define g_net_muted                    (*(volatile uint8_t *)0x37f0u)   /* Netzwerkquelle stummgeschaltet */
 #define g_aux_muted                    (*(volatile uint8_t *)0x37f1u)   /* AUX stummgeschaltet */
 #define g8_37f2                    (*(volatile uint8_t *)0x37f2u)
-#define g16_37f4                   (*(volatile uint16_t *)0x37f4u)
-#define g16_37f6                   (*(volatile uint16_t *)0x37f6u)
-#define g16_37f8                   (*(volatile uint16_t *)0x37f8u)
+extern volatile uint16_t g16_37f4                 RAM_AT(0x37f4);
+extern volatile uint16_t g16_37f6                 RAM_AT(0x37f6);
+extern volatile uint16_t g16_37f8                 RAM_AT(0x37f8);
 #define g_language                 (*(volatile uint8_t *)0x37fau)   /* Sprache (Index in die Texttabellen) */
-#define g16_37fc                   (*(volatile uint16_t *)0x37fcu)
-#define g16_37fe                   (*(volatile uint16_t *)0x37feu)
-#define g16_3800                   (*(volatile uint16_t *)0x3800u)
-#define g_sleep_countdown          (*(volatile uint32_t *)0x3802u)   /* Zaehler bis Sleep */
-#define g16_3802                   (*(volatile uint16_t *)0x3802u)
-#define g16_3804                   (*(volatile uint16_t *)0x3804u)
-#define g_start_volume             (*(volatile uint16_t *)0x3806u)   /* cneDeron/StarVolume */
-#define g_standby_countdown        (*(volatile int32_t *)0x3808u)   /* Zaehler bis Auto-Standby */
+extern volatile uint16_t g16_37fc                 RAM_AT(0x37fc);
+extern volatile uint16_t g16_37fe                 RAM_AT(0x37fe);
+extern volatile uint16_t g16_3800                 RAM_AT(0x3800);
+extern volatile uint32_t g_sleep_countdown        RAM_AT(0x3802);   /* Zaehler bis Sleep */
+extern volatile uint16_t g16_3802                 RAM_AT(0x3802);
+extern volatile uint16_t g16_3804                 RAM_AT(0x3804);
+extern volatile uint16_t g_start_volume           RAM_AT(0x3806);   /* cneDeron/StarVolume */
+extern volatile int32_t  g_standby_countdown      RAM_AT(0x3808);   /* Zaehler bis Auto-Standby */
 #define g_dsp_input                    (*(volatile uint8_t *)0x380cu)   /* Eingangswahl des DSP (Loudness) */
 #define g8_380d                    (*(volatile uint8_t *)0x380du)
-#define g16_380e                   (*(volatile uint16_t *)0x380eu)
-#define g16_3810                   (*(volatile uint16_t *)0x3810u)
+extern volatile uint16_t g16_380e                 RAM_AT(0x380e);
+extern volatile uint16_t g16_3810                 RAM_AT(0x3810);
 #define g8_3812                    (*(volatile uint8_t *)0x3812u)
 #define g_connection_lost          (*(volatile uint8_t *)0x3813u)   /* Verbindung zum Server verloren */
-#define g16_3814                   (*(volatile uint16_t *)0x3814u)
-#define g32_3814                   (*(volatile uint32_t *)0x3814u)
-#define g16_3816                   (*(volatile uint16_t *)0x3816u)
-#define g_text_x                   (*(volatile uint16_t *)0x3818u)   /* Hilfswert: Textbreite bzw. x-Position beim Zentrieren */
+extern volatile uint16_t g16_3814                 RAM_AT(0x3814);
+extern volatile uint32_t g32_3814                 RAM_AT(0x3814);
+extern volatile uint16_t g16_3816                 RAM_AT(0x3816);
+extern volatile uint16_t g_text_x                 RAM_AT(0x3818);   /* Hilfswert: Textbreite bzw. x-Position beim Zentrieren */
 #define g8_381a                    (*(volatile uint8_t *)0x381au)
 #define g8_381b                    (*(volatile uint8_t *)0x381bu)
 #define g8_381c                    (*(volatile uint8_t *)0x381cu)
@@ -882,15 +887,15 @@
 #define g_protect_code1                    (*(volatile uint8_t *)0x3824u)   /* Gespeicherter Schutzgrund (255 = keiner) */
 #define g_protect_code2                    (*(volatile uint8_t *)0x3825u)   /* Gespeicherter Schutzgrund (255 = keiner) */
 #define g8_3826                    (*(volatile uint8_t *)0x3826u)
-#define g16_3826                   (*(volatile uint16_t *)0x3826u)
+extern volatile uint16_t g16_3826                 RAM_AT(0x3826);
 #define g8_3829                    (*(volatile uint8_t *)0x3829u)
-#define g16_382a                   (*(volatile uint16_t *)0x382au)
-#define g16_382c                   (*(volatile uint16_t *)0x382cu)
-#define g16_382e                   (*(volatile uint16_t *)0x382eu)
-#define g16_3830                   (*(volatile uint16_t *)0x3830u)
-#define g_power_off_timer                   (*(volatile uint16_t *)0x3832u)   /* Zaehler bis zum Abschalten */
-#define g16_3834                   (*(volatile uint16_t *)0x3834u)
-#define g16_3836                   (*(volatile uint16_t *)0x3836u)
+extern volatile uint16_t g16_382a                 RAM_AT(0x382a);
+extern volatile uint16_t g16_382c                 RAM_AT(0x382c);
+extern volatile uint16_t g16_382e                 RAM_AT(0x382e);
+extern volatile uint16_t g16_3830                 RAM_AT(0x3830);
+extern volatile uint16_t g_power_off_timer        RAM_AT(0x3832);   /* Zaehler bis zum Abschalten */
+extern volatile uint16_t g16_3834                 RAM_AT(0x3834);
+extern volatile uint16_t g16_3836                 RAM_AT(0x3836);
 #define g_auto_standby             (*(volatile uint8_t *)0x3838u)   /* cneDeron/AutoStandby */
 #define g_network_control          (*(volatile uint8_t *)0x3839u)   /* cneDeron/NetworkSetup */
 #define g_clock_setup              (*(volatile uint8_t *)0x383au)   /* cneDeron/ClockSetup */
@@ -898,38 +903,38 @@
 #define g_stream_running                    (*(volatile uint8_t *)0x383cu)   /* 1 = Wiedergabe der Netzwerkquelle laeuft */
 #define g8_383d                    (*(volatile uint8_t *)0x383du)
 #define g8_383e                    (*(volatile uint8_t *)0x383eu)
-#define g16_3840                   (*(volatile uint16_t *)0x3840u)
-#define g16_3842                   (*(volatile uint16_t *)0x3842u)
-#define g16_3844                   (*(volatile uint16_t *)0x3844u)
+extern volatile uint16_t g16_3840                 RAM_AT(0x3840);
+extern volatile uint16_t g16_3842                 RAM_AT(0x3842);
+extern volatile uint16_t g16_3844                 RAM_AT(0x3844);
 #define g8_3846                    (*(volatile uint8_t *)0x3846u)
-#define g16_3848                   (*(volatile uint16_t *)0x3848u)
-#define g32_3848                   (*(volatile uint32_t *)0x3848u)
-#define g16_384a                   (*(volatile uint16_t *)0x384au)
+extern volatile uint16_t g16_3848                 RAM_AT(0x3848);
+extern volatile uint32_t g32_3848                 RAM_AT(0x3848);
+extern volatile uint16_t g16_384a                 RAM_AT(0x384a);
 #define g8_384c                    (*(volatile uint8_t *)0x384cu)
 #define g8_384d                    (*(volatile uint8_t *)0x384du)
 #define g8_384e                    (*(volatile uint8_t *)0x384eu)
 #define g8_384f                    (*(volatile uint8_t *)0x384fu)
-#define g16_3850                   (*(volatile uint16_t *)0x3850u)
-#define g16_3852                   (*(volatile uint16_t *)0x3852u)
+extern volatile uint16_t g16_3850                 RAM_AT(0x3850);
+extern volatile uint16_t g16_3852                 RAM_AT(0x3852);
 #define g8_3854                    (*(volatile uint8_t *)0x3854u)
 #define g_dl_minutes               (*(volatile uint8_t *)0x3855u)   /* Update: geschaetzte Restzeit */
 #define g8_3856                    (*(volatile uint8_t *)0x3856u)
-#define g16_3858                   (*(volatile uint16_t *)0x3858u)
-#define g16_385a                   (*(volatile uint16_t *)0x385au)
-#define g16_385c                   (*(volatile uint16_t *)0x385cu)
-#define g16_385e                   (*(volatile uint16_t *)0x385eu)
-#define g16_3860                   (*(volatile uint16_t *)0x3860u)
-#define g_ui_timeout               (*(volatile int16_t *)0x3862u)   /* Zaehler: Verweildauer der aktuellen Seite */
+extern volatile uint16_t g16_3858                 RAM_AT(0x3858);
+extern volatile uint16_t g16_385a                 RAM_AT(0x385a);
+extern volatile uint16_t g16_385c                 RAM_AT(0x385c);
+extern volatile uint16_t g16_385e                 RAM_AT(0x385e);
+extern volatile uint16_t g16_3860                 RAM_AT(0x3860);
+extern volatile int16_t  g_ui_timeout             RAM_AT(0x3862);   /* Zaehler: Verweildauer der aktuellen Seite */
 #define g_auto_standby_item                    (*(volatile uint8_t *)0x3864u)   /* Auswahl Auto-Standby */
 #define g8_3865                    (*(volatile uint8_t *)0x3865u)
 #define g_network_control_item                    (*(volatile uint8_t *)0x3866u)   /* Auswahl Netzwerksteuerung */
 #define g8_3867                    (*(volatile uint8_t *)0x3867u)
 #define g8_3868                    (*(volatile uint8_t *)0x3868u)
 #define g_netlink_item                    (*(volatile uint8_t *)0x3869u)   /* Zustand der NetLink-Seite */
-#define g16_386a                   (*(volatile uint16_t *)0x386au)
+extern volatile uint16_t g16_386a                 RAM_AT(0x386a);
 #define g_wps_button_state                    (*(volatile uint8_t *)0x386cu)   /* Zustand der WPS-Tastenseite */
 #define g8_386d                    (*(volatile uint8_t *)0x386du)
-#define g_wps_button_timer                   (*(volatile uint16_t *)0x386eu)   /* Zaehler der WPS-Tastenseite */
+extern volatile uint16_t g_wps_button_timer       RAM_AT(0x386e);   /* Zaehler der WPS-Tastenseite */
 #define g8_3870                    (*(volatile uint8_t *)0x3870u)
 #define g_factory_reset_item                    (*(volatile uint8_t *)0x3871u)   /* Auswahl auf der Seite Werkseinstellung (2 = ausfuehren) */
 #define g8_3872                    (*(volatile uint8_t *)0x3872u)
@@ -941,7 +946,7 @@
 #define g8_3878                    (*(volatile uint8_t *)0x3878u)
 #define g_update_step                    (*(volatile uint8_t *)0x3879u)   /* Versionspruefung: 0 = DSP / 1 = Modul / 2 = PIC */
 #define g_update_available                    (*(volatile uint8_t *)0x387au)   /* Bitmaske: neue Version fuer DSP (1) / Modul (2) / PIC (4) */
-#define g16_387c                   (*(volatile uint16_t *)0x387cu)
+extern volatile uint16_t g16_387c                 RAM_AT(0x387c);
 #define g_update_info_item                    (*(volatile uint8_t *)0x387eu)   /* Auswahl auf der Update-Infoseite */
 #define g8_387f                    (*(volatile uint8_t *)0x387fu)
 #define g8_3880                    (*(volatile uint8_t *)0x3880u)
@@ -965,10 +970,10 @@
 #define g8_38c2                    (*(volatile uint8_t *)0x38c2u)
 #define g8_38c3                    (*(volatile uint8_t *)0x38c3u)
 #define g8_38c4                    (*(volatile uint8_t *)0x38c4u)
-#define g16_39be                   (*(volatile uint16_t *)0x39beu)
-#define g32_39be                   (*(volatile uint32_t *)0x39beu)
-#define g16_39c0                   (*(volatile uint16_t *)0x39c0u)
-#define g_last_key                   (*(volatile uint16_t *)0x39c2u)   /* Zuletzt ausgewertete Eingabe */
+extern volatile uint16_t g16_39be                 RAM_AT(0x39be);
+extern volatile uint32_t g32_39be                 RAM_AT(0x39be);
+extern volatile uint16_t g16_39c0                 RAM_AT(0x39c0);
+extern volatile uint16_t g_last_key               RAM_AT(0x39c2);   /* Zuletzt ausgewertete Eingabe */
 #define text_buf                   0x39c8   /* Feld: Allgemeiner Textpuffer */
 #define g8_39c8                    (*(volatile uint8_t *)0x39c8u)
 #define g8_39c9                    (*(volatile uint8_t *)0x39c9u)
@@ -983,7 +988,7 @@
 #define g8_3a4c                    (*(volatile uint8_t *)0x3a4cu)
 #define g8_3a4e                    (*(volatile uint8_t *)0x3a4eu)
 #define g8_3a4f                    (*(volatile uint8_t *)0x3a4fu)
-#define g16_3a52                   (*(volatile uint16_t *)0x3a52u)
+extern volatile uint16_t g16_3a52                 RAM_AT(0x3a52);
 #define g8_3a54                    (*(volatile uint8_t *)0x3a54u)
 #define g8_3a55                    (*(volatile uint8_t *)0x3a55u)
 #define g8_3a56                    (*(volatile uint8_t *)0x3a56u)
@@ -999,21 +1004,21 @@
 #define g_clock_sync_state                    (*(volatile uint8_t *)0x3a60u)   /* Zustand des Zeitabgleichs */
 #define g_time_setting_item                    (*(volatile uint8_t *)0x3a61u)   /* Uhr stellen: 0 = Stunde / 1 = Minute / 3 = fertig */
 #define g8_3a62                    (*(volatile uint8_t *)0x3a62u)
-#define g16_3a66                   (*(volatile uint16_t *)0x3a66u)
-#define g16_3a68                   (*(volatile uint16_t *)0x3a68u)
+extern volatile uint16_t g16_3a66                 RAM_AT(0x3a66);
+extern volatile uint16_t g16_3a68                 RAM_AT(0x3a68);
 #define g8_3a6a                    (*(volatile uint8_t *)0x3a6au)
 #define g8_3a7b                    (*(volatile uint8_t *)0x3a7bu)
 #define g8_3ab3                    (*(volatile uint8_t *)0x3ab3u)
-#define g16_3ab4                   (*(volatile uint16_t *)0x3ab4u)
-#define g16_3ab6                   (*(volatile uint16_t *)0x3ab6u)
-#define g16_3b5a                   (*(volatile uint16_t *)0x3b5au)
-#define g16_3b5c                   (*(volatile uint16_t *)0x3b5cu)
+extern volatile uint16_t g16_3ab4                 RAM_AT(0x3ab4);
+extern volatile uint16_t g16_3ab6                 RAM_AT(0x3ab6);
+extern volatile uint16_t g16_3b5a                 RAM_AT(0x3b5a);
+extern volatile uint16_t g16_3b5c                 RAM_AT(0x3b5c);
 #define g8_3bcc                    (*(volatile uint8_t *)0x3bccu)
-#define g16_3bce                   (*(volatile uint16_t *)0x3bceu)
-#define g_xml_field                   (*(volatile uint16_t *)0x3bd0u)   /* Update-Antwort: Zieladresse des aktuellen Feldes */
-#define g_xml_field_len                   (*(volatile uint16_t *)0x3bd2u)   /* Update-Antwort: Laenge des aktuellen Feldes */
+extern volatile uint16_t g16_3bce                 RAM_AT(0x3bce);
+extern volatile uint16_t g_xml_field              RAM_AT(0x3bd0);   /* Update-Antwort: Zieladresse des aktuellen Feldes */
+extern volatile uint16_t g_xml_field_len          RAM_AT(0x3bd2);   /* Update-Antwort: Laenge des aktuellen Feldes */
 #define g_xml_state                    (*(volatile uint8_t *)0x3bd4u)   /* Update-Antwort: Parserzustand */
-#define g16_3bd6                   (*(volatile uint16_t *)0x3bd6u)
+extern volatile uint16_t g16_3bd6                 RAM_AT(0x3bd6);
 #define g_update_state                    (*(volatile uint8_t *)0x3bd8u)   /* Versionspruefung: Zustand (255 = Ruhe) */
 #define g_update_error                    (*(volatile uint8_t *)0x3bd9u)   /* Versionspruefung: Fehlerart */
 #define g_touch_keys               (*(volatile uint8_t *)0x3bfbu)   /* Zuletzt gelesene Touch-Tasten */
@@ -1025,17 +1030,17 @@
 #define g8_3c10                    (*(volatile uint8_t *)0x3c10u)
 #define g8_3c11                    (*(volatile uint8_t *)0x3c11u)
 #define g8_3c12                    (*(volatile uint8_t *)0x3c12u)
-#define g16_3c2a                   (*(volatile uint16_t *)0x3c2au)
-#define g_buttons                  (*(volatile uint16_t *)0x3c56u)   /* Gedrueckte Tasten (Bitmaske) */
-#define g_key_hold_count                   (*(volatile uint16_t *)0x3c5eu)   /* Haltedauer der Taste */
-#define g16_3c60                   (*(volatile uint16_t *)0x3c60u)
+extern volatile uint16_t g16_3c2a                 RAM_AT(0x3c2a);
+extern volatile uint16_t g_buttons                RAM_AT(0x3c56);   /* Gedrueckte Tasten (Bitmaske) */
+extern volatile uint16_t g_key_hold_count         RAM_AT(0x3c5e);   /* Haltedauer der Taste */
+extern volatile uint16_t g16_3c60                 RAM_AT(0x3c60);
 #define g_touch_irq                (*(volatile uint8_t *)0x3c62u)   /* INT1 vom Touch-Controller */
 #define g8_3c63                    (*(volatile uint8_t *)0x3c63u)
 #define g8_3c64                    (*(volatile uint8_t *)0x3c64u)
 #define g8_3c65                    (*(volatile uint8_t *)0x3c65u)
 #define g8_3c66                    (*(volatile uint8_t *)0x3c66u)
-#define g16_3c68                   (*(volatile uint16_t *)0x3c68u)
-#define g16_3c6a                   (*(volatile uint16_t *)0x3c6au)
+extern volatile uint16_t g16_3c68                 RAM_AT(0x3c68);
+extern volatile uint16_t g16_3c6a                 RAM_AT(0x3c6a);
 #define g8_3c6c                    (*(volatile uint8_t *)0x3c6cu)
 #define g8_3c6d                    (*(volatile uint8_t *)0x3c6du)
 #define g8_3c6e                    (*(volatile uint8_t *)0x3c6eu)
@@ -1044,44 +1049,44 @@
 #define g8_3c72                    (*(volatile uint8_t *)0x3c72u)
 #define g8_3c73                    (*(volatile uint8_t *)0x3c73u)
 #define g8_3c74                    (*(volatile uint8_t *)0x3c74u)
-#define g16_3c76                   (*(volatile uint16_t *)0x3c76u)
-#define g16_3c78                   (*(volatile uint16_t *)0x3c78u)
-#define g_dl_retries                   (*(volatile uint16_t *)0x3c7au)   /* Update: Wiederholungen */
-#define g16_3c7c                   (*(volatile uint16_t *)0x3c7cu)
-#define g_dl_address               (*(volatile uint32_t *)0x3c7eu)   /* Update: Zieladresse */
-#define g16_3c7e                   (*(volatile uint16_t *)0x3c7eu)
-#define g16_3c80                   (*(volatile uint16_t *)0x3c80u)
+extern volatile uint16_t g16_3c76                 RAM_AT(0x3c76);
+extern volatile uint16_t g16_3c78                 RAM_AT(0x3c78);
+extern volatile uint16_t g_dl_retries             RAM_AT(0x3c7a);   /* Update: Wiederholungen */
+extern volatile uint16_t g16_3c7c                 RAM_AT(0x3c7c);
+extern volatile uint32_t g_dl_address             RAM_AT(0x3c7e);   /* Update: Zieladresse */
+extern volatile uint16_t g16_3c7e                 RAM_AT(0x3c7e);
+extern volatile uint16_t g16_3c80                 RAM_AT(0x3c80);
 #define g_dl_target                (*(volatile uint8_t *)0x3c82u)   /* Update: 1 = Flash / 2 = DSP / 5 = Vergleichen */
 #define g_dl_percent               (*(volatile uint8_t *)0x3c83u)   /* Update: Fortschritt */
-#define g_key_flags                   (*(volatile uint16_t *)0x3c84u)   /* Zustandsbits der Tastenentprellung */
-#define g_key_previous                   (*(volatile uint16_t *)0x3c86u)   /* Tastenmaske der vorigen Abfrage */
-#define g_key_stable                   (*(volatile uint16_t *)0x3c88u)   /* Tastenmaske der letzten Auswertung */
-#define g_key_code                   (*(volatile uint16_t *)0x3c8au)   /* Entprellte Tastenmaske */
+extern volatile uint16_t g_key_flags              RAM_AT(0x3c84);   /* Zustandsbits der Tastenentprellung */
+extern volatile uint16_t g_key_previous           RAM_AT(0x3c86);   /* Tastenmaske der vorigen Abfrage */
+extern volatile uint16_t g_key_stable             RAM_AT(0x3c88);   /* Tastenmaske der letzten Auswertung */
+extern volatile uint16_t g_key_code               RAM_AT(0x3c8a);   /* Entprellte Tastenmaske */
 #define g_key_debounce                    (*(volatile uint8_t *)0x3c8cu)   /* Entprellzaehler */
 #define g_key_repeat                    (*(volatile uint8_t *)0x3c8du)   /* Rueckgabewert der Tastenauswertung (157 = Wiederholung) */
-#define g16_3c92                   (*(volatile uint16_t *)0x3c92u)
+extern volatile uint16_t g16_3c92                 RAM_AT(0x3c92);
 #define g_i2c1_busy                (*(volatile uint8_t *)0x3ca2u)   /* I2C1 belegt */
 #define g_amp_mute_flag            (*(volatile uint8_t *)0x3ca3u)   /* Verstaerker-Nullstummschaltung (AMP_Mute_Flag) */
 #define g_amp_zero_detect          (*(volatile uint8_t *)0x3ca5u)   /* Nullerkennung der Verstaerker aktiv */
-#define g16_3ca6                   (*(volatile uint16_t *)0x3ca6u)
+extern volatile uint16_t g16_3ca6                 RAM_AT(0x3ca6);
 #define g_rtc_hour                    (*(volatile uint8_t *)0x3cacu)   /* Stunde aus der RTC */
 #define g_rtc_minute                    (*(volatile uint8_t *)0x3cadu)   /* Minute aus der RTC */
 #define g_rtc_second                    (*(volatile uint8_t *)0x3caeu)   /* Sekunde aus der RTC */
-#define g16_3cb2                   (*(volatile uint16_t *)0x3cb2u)
+extern volatile uint16_t g16_3cb2                 RAM_AT(0x3cb2);
 #define g8_3cb4                    (*(volatile uint8_t *)0x3cb4u)
 #define g_set_hour                    (*(volatile uint8_t *)0x3cb5u)   /* Uhr stellen: Stunde */
 #define g_set_minute                    (*(volatile uint8_t *)0x3cb6u)   /* Uhr stellen: Minute */
-#define g16_3cb8                   (*(volatile uint16_t *)0x3cb8u)
+extern volatile uint16_t g16_3cb8                 RAM_AT(0x3cb8);
 #define g8_3ccd                    (*(volatile uint8_t *)0x3ccdu)
 #define g8_3cce                    (*(volatile uint8_t *)0x3cceu)
 #define g8_3ccf                    (*(volatile uint8_t *)0x3ccfu)
-#define g_link_timer                   (*(volatile uint16_t *)0x3cd0u)   /* Zeitueberwachung des Modul-Links */
-#define g_ir_ticks                 (*(volatile uint16_t *)0x3cd2u)   /* IR-Dekoder: Zeit seit letzter Flanke */
-#define g16_3cd6                   (*(volatile uint16_t *)0x3cd6u)
-#define g16_3cd8                   (*(volatile uint16_t *)0x3cd8u)
-#define g_wps_timer                   (*(volatile uint16_t *)0x3cdau)   /* Zaehler der WPS-Seite */
+extern volatile uint16_t g_link_timer             RAM_AT(0x3cd0);   /* Zeitueberwachung des Modul-Links */
+extern volatile uint16_t g_ir_ticks               RAM_AT(0x3cd2);   /* IR-Dekoder: Zeit seit letzter Flanke */
+extern volatile uint16_t g16_3cd6                 RAM_AT(0x3cd6);
+extern volatile uint16_t g16_3cd8                 RAM_AT(0x3cd8);
+extern volatile uint16_t g_wps_timer              RAM_AT(0x3cda);   /* Zaehler der WPS-Seite */
 #define g8_3cdc                    (*(volatile uint8_t *)0x3cdcu)
-#define g_ir_flags                 (*(volatile uint16_t *)0x3cdeu)   /* Zustandsbits des IR-Dekoders */
+extern volatile uint16_t g_ir_flags               RAM_AT(0x3cde);   /* Zustandsbits des IR-Dekoders */
 #define ir_rx                      0x3ce0   /* Feld: IR-Telegramm im Empfang */
 #define g8_3ce0                    (*(volatile uint8_t *)0x3ce0u)
 #define g8_3ce1                    (*(volatile uint8_t *)0x3ce1u)
@@ -1095,11 +1100,11 @@
 #define g_ir_code3                 (*(volatile uint8_t *)0x3ce9u)   /* Fertiges IR-Telegramm */
 #define g_ir_code4                 (*(volatile uint8_t *)0x3ceau)   /* Fertiges IR-Telegramm */
 #define g_ir_code5                 (*(volatile uint8_t *)0x3cebu)   /* Fertiges IR-Telegramm */
-#define g16_3cf6                   (*(volatile uint16_t *)0x3cf6u)
+extern volatile uint16_t g16_3cf6                 RAM_AT(0x3cf6);
 #define g8_3cf8                    (*(volatile uint8_t *)0x3cf8u)
 #define g8_3cf9                    (*(volatile uint8_t *)0x3cf9u)
 #define g8_3cfc                    (*(volatile uint8_t *)0x3cfcu)
-#define g_tick_flags               (*(volatile uint16_t *)0x3d10u)   /* Zustandsbits der Zeitscheiben */
+extern volatile uint16_t g_tick_flags             RAM_AT(0x3d10);   /* Zustandsbits der Zeitscheiben */
 #define g_dsp_absent                    (*(volatile uint8_t *)0x3d12u)   /* DSP nicht ansprechbar */
 
 #endif

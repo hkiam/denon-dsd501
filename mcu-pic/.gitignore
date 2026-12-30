@@ -1,13 +1,4 @@
-# Vendor-Firmware-Binaries (Original + dekodierte Formen) nicht versionieren:
-# Originale liegen in data/denon-fw/, die dekodierten Formen sind via tools/pic24_unconv.py regenerierbar.
-original/*.bin
-original/*.prog3.bin
-original/*.prog4.bin
-original/*.ihex
+# Denons Firmware und die Bauausgabe gehören nicht ins Repo
+original/
 build/
-# Disassembler-Projekte/Datenbanken (groß, regenerierbar)
-*.gpr
-*.rep
-*.gzf
-ghidra_proj/
 __pycache__/

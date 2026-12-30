@@ -6,6 +6,10 @@
  */
 #include "fw.h"
 
+/* Statusbit abfragen, 3 Takte je Abfrage wie in der Bibliothek des Originals. */
+#define POLL(reg, mask) ({ Nop(); ((reg) & (mask)) != 0; })
+#define PAUSE6()        do { Nop(); Nop(); Nop(); Nop(); Nop(); Nop(); } while (0)
+
 /* 0x005e78 -- String auf der Debug-Konsole UART1 ausgeben */
 void uart1_puts(uint16_t arg0)
 {
@@ -249,13 +253,9 @@ void i2c1_open(uint16_t arg0, uint16_t arg1)
 /* 0x00607a */
 void i2c1_idle(void)
 {
-L_00607a: ;
-    do {
-        if ((I2C1CON & 1) != 0 || (I2C1CON & 2) != 0 || (I2C1CON & 4) != 0 || (I2C1CON & 8) != 0 ||
-            (I2C1CON & 0x10) != 0) {
-            goto L_00607a;
-        }
-    } while (((I2C1STAT >> 8) & 0x40) != 0);
+    while (POLL(I2C1CON, 0x01) || POLL(I2C1CON, 0x02) || POLL(I2C1CON, 0x04) || POLL(I2C1CON, 0x08) ||
+           POLL(I2C1CON, 0x10) || POLL(I2C1STAT, 0x4000)) {
+    }
 }
 
 /* 0x0060a0 */
@@ -268,7 +268,8 @@ void i2c1_start(void)
 void i2c1_putc(uint8_t arg0)
 {
     I2C1TRN = arg0;
-    (void)(((I2C1STAT & 0x80) - 1 >> 15) - 1);
+    (void)I2C1STAT;
+    PAUSE6();                               /* Laufzeit wie im Original */
 }
 
 /* 0x0060b8 */
@@ -334,20 +335,17 @@ void i2c2_open(uint16_t arg0, uint16_t arg1)
 /* 0x006138 */
 void i2c2_idle(void)
 {
-L_006138: ;
-    do {
-        if ((I2C2CON & 1) != 0 || (I2C2CON & 2) != 0 || (I2C2CON & 4) != 0 || (I2C2CON & 8) != 0 ||
-            (I2C2CON & 0x10) != 0) {
-            goto L_006138;
-        }
-    } while (((I2C2STAT >> 8) & 0x40) != 0);
+    while (POLL(I2C2CON, 0x01) || POLL(I2C2CON, 0x02) || POLL(I2C2CON, 0x04) || POLL(I2C2CON, 0x08) ||
+           POLL(I2C2CON, 0x10) || POLL(I2C2STAT, 0x4000)) {
+    }
 }
 
 /* 0x00615e */
 void i2c2_putc(uint8_t arg0)
 {
     I2C2TRN = arg0;
-    (void)(((I2C2STAT & 0x80) - 1 >> 15) - 1);
+    (void)I2C2STAT;
+    Nop();                                  /* zusammen mit oled.c so lang wie im Original */
 }
 
 /* 0x006172 */

@@ -492,14 +492,14 @@ void oled_draw_text_ram(uint16_t len, uint16_t text, uint8_t x, uint8_t y, uint1
     v6 = 0;
     v4 = text;
     v2 = 8742;
-    fill_bytes(ADDR(loc.buf22), 0, 256);
+    clear_words(ADDR(loc.buf22), 256);
     if ((int16_t)scroll <= 14) {
         scroll = 0;
     } else {
         scroll -= 15;
     }
     for (i = 0; i < len; i++) {
-        fill_bytes(ADDR(loc.buf278), 0, 20);
+        clear_bytes(ADDR(loc.buf278), 20);
         v0 = 0;
         if (g8_3829 == 0) {
             v2 = (MEM8(v4) << 4) + 8230u;

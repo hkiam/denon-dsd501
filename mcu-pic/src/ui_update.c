@@ -3134,7 +3134,7 @@ L_014826: ;
         MEM16(ADDR(loc.buf60) + 302) = g_rx_reg;
         switch (MEM16(ADDR(loc.buf60) + 302)) {
         case 0xcf:
-            fill_bytes(ADDR(loc.buf20), 0, 20);
+            clear_bytes(ADDR(loc.buf20), 20);
             v11 = 0;
             v10 = 0;
             strncpy_(ADDR(loc.buf20), rx_data, v16);
@@ -3408,7 +3408,7 @@ L_014826: ;
             g8_3a7b = 0;
             break;
         case 0x33:
-            fill_bytes(ADDR(loc.buf40), 0, 20);
+            clear_bytes(ADDR(loc.buf40), 20);
             strncpy_(0x2656, rx_data, v16);
             g16_2676 = oled_text_width_ram(0x2656);
             uart1_puts(TXT_MAC_ADDRESS);
@@ -3418,7 +3418,7 @@ L_014826: ;
             g8_36ee = 1;
             break;
         case 0x38:
-            fill_bytes(ADDR(loc.buf60), 0, 300);
+            clear_words(ADDR(loc.buf60), 300);
             strncpy_(0x25ea, rx_data, v16);
             g16_260a = oled_text_width_ram(0x25ea);
             uart1_puts(TXT_IP_ADDRESS);
@@ -3426,7 +3426,7 @@ L_014826: ;
             uart1_puts(TXT_CRLF);
             break;
         case 0x3e:
-            fill_bytes(ADDR(loc.buf60), 0, 300);
+            clear_words(ADDR(loc.buf60), 300);
             strncpy_(0x260e, rx_data, v16);
             g16_262e = oled_text_width_ram(0x260e);
             uart1_puts(TXT_PRIMARY_DNS);
@@ -3435,7 +3435,7 @@ L_014826: ;
             g8_36ee = 1;
             break;
         case 0x3f:
-            fill_bytes(ADDR(loc.buf60), 0, 300);
+            clear_words(ADDR(loc.buf60), 300);
             strncpy_(0x2632, rx_data, v16);
             g16_2652 = oled_text_width_ram(0x2632);
             uart1_puts(TXT_SECONDARY_DNS);
@@ -3444,7 +3444,7 @@ L_014826: ;
             g8_36ee = 1;
             break;
         case 0x69:
-            fill_bytes(ADDR(loc.buf60), 0, 300);
+            clear_words(ADDR(loc.buf60), 300);
             strncpy_(ADDR(loc.buf60), rx_data, v16);
             uart1_puts(0xbd30u);
             uart1_puts(ADDR(loc.buf60));
@@ -3452,7 +3452,7 @@ L_014826: ;
             parse_wifi_list(0x194e, v16);
             break;
         case 0x6c:
-            fill_bytes(ADDR(loc.buf60), 0, 300);
+            clear_words(ADDR(loc.buf60), 300);
             strncpy_(ADDR(loc.buf60), rx_data, v16);
             uart1_puts(0xbd30u);
             uart1_puts(ADDR(loc.buf60));
@@ -3482,7 +3482,7 @@ L_014826: ;
                 g_cne_step = 1;
                 g_saved_contrast = g_contrast;
             } else if (g_cne_step == 1) {
-                fill_bytes(ADDR(loc.buf60), 0, 300);
+                clear_words(ADDR(loc.buf60), 300);
                 strncpy_(ADDR(loc.buf60), rx_data, v16);
                 uart1_puts(TXT_GET_SHELL);
                 if (STR_EQ(ADDR(loc.buf60), TXT_TELNET)) {

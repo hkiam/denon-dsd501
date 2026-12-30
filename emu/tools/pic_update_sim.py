@@ -23,7 +23,7 @@ and verifies that a real firmware image is reassembled byte-exact, with the righ
 packet count and checksums, and that the finalize (boot flag + jump) happens.
 It is a self-contained protocol check -- it does not need Renode or the module
 firmware, which does not implement the stock update push. See the module 9F/9E/9C
-registers in mcu-pic/docs/03-modul-register.md and the flow in 05-ablaeufe.md 5.7.
+registers in mcu-pic/docs/register.md and the flow in ablaeufe.md.
 
 A PASS means our reading of the PIC's update code reassembles the image; it is not
 a claim about the real unit.
@@ -44,7 +44,7 @@ import sys
 PKT_SIZE = 0x200          # update_download_start(0x200, n) for the PIC target (g_dl_target == 1)
 HDR = 7                   # u2_packet = 0x27bb, payload at 0x27c2 -> 7-byte header
 FRAME_EXTRA = 10          # dsp_update: v14 += 10 (header + 2-byte sum + 1 trailing byte)
-STAGE_BASE = 0x300000     # external-flash staging window 0x300000..0x3DFFFF (docs/05-ablaeufe.md 5.7)
+STAGE_BASE = 0x300000     # external-flash staging window 0x300000..0x3DFFFF (docs/ablaeufe.md)
 TYPE_MORE = 1             # data type byte: more packets follow (dsp_update case 1/2)
 TYPE_LAST = 0             # data type byte: last packet (dsp_update case 0/3 -> finalize)
 MAX_CKSUM_RETRY = 40      # dsp_update: g16_3c7c <= 39 keeps retrying one packet
