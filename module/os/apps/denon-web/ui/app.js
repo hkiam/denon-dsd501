@@ -178,20 +178,32 @@ async function change(key, value, done = "Gespeichert") {
 }
 async function load() { cfg = await api("settings"); return cfg; }
 
-let es;
-function listen() {
+/** The speaker's state as it changes, while the page is in sight: a browser has six connections for all its pages from
+ * here, and one kept open by each page out of sight leaves none for the rest. */
+let es = null, wanted = false;
+function hush() {
   if (es) es.close();
-  es = new EventSource("/api/live");
+  es = null;
+}
+function listen() {
+  hush();
+  wanted = true;
+  if (document.hidden) return;
+  const mine = es = new EventSource("/api/live");
   es.onmessage = (m) => { online = true; live = JSON.parse(m.data) || {}; look(); watchers.forEach((f) => f(live)); };
   es.onerror = () => {
     if (online) { online = false; watchers.forEach((f) => f(live || {})); }
-    if (es.readyState === 2) setTimeout(async () => { // refused: the password, or it restarts
+    if (mine.readyState === 2) setTimeout(async () => { // refused: the password, or it restarts
+      if (es !== mine) return;
       try { hello = await raw("hello"); if (!hello.operate) return route(); } catch { /* still away */ }
-      listen();
+      if (es === mine) listen();
     }, 2500);
   };
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden && !online) listen(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) hush();
+  else if (wanted) listen();
+});
 
 const themes = matchMedia("(prefers-color-scheme: dark)");
 function look() {
