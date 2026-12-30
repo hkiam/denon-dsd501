@@ -12,6 +12,7 @@ which license, and where its source is.
 | ALAC decoder for Warp0 | `module/warp0/fw/alac.c`, `alac.h` | a port of shairplay-rust's `codec/alac.rs` (LGPL-3.0-or-later), itself after David Hammerton's `alac.c`; LGPL-3.0-or-later. Built into the Warp0 crypto image (the `zd1-warp0` crate, so `zd1-airplay`) |
 | FLAC test stream | `module/codecs/flac/rust/tests/data/music.flac`, `music.raw` | 0.25 s of music encoded with libFLAC 1.5.0 (`flac -8`) and its `flac -d` output; the recording's origin is not recorded |
 | Linux's wireless code (cfg80211, mac80211) | `module/wifi/` but `kernel.py` | the Linux authors (mainline `1ebebea8e8`, 2008), with our changes (`module/wifi/README.md`); GPL-2.0. Built into `cfg80211.ko` and `mac80211.ko` |
+| Linux's MUSB USB host driver | `module/musb/musb_*`, `module/musb/linux/usb/musb.h` | Mentor Graphics, Texas Instruments, Nokia (linux-omap, tag `v2.6.24-omap1`), with our changes (`module/musb/README.md`); GPL-2.0, and so are our `sulu.c` and `sulu.h` there. Built into `musb_sulu.ko` |
 | Realtek Bluetooth firmware | `blobs/realtek/rtl8761bu_fw.bin`, `rtl8761bu_config.bin` | Realtek, redistributable firmware for the RTL8761BU USB Bluetooth adapter; loaded by `denon-bt` |
 | Vendor binaries (NOT in this repo) | would be `blobs/` (provenance/how to obtain in `blobs/README.md`, `denon/blobs/README.md`) | Bowers & Wilkins and BridgeCo (the bootloaders, the module image, the Denon stage-1); Nokia (the HD-1's Linux kernel, kernel modules and Wi-Fi firmware). Not redistributable — excluded from this public repo; obtain them from your own device as documented |
 | SMPS schematics | `docs/hardware/img/smps-schematic.jpg`, `smps-primary.jpg` | hand-drawn tracings of B&W's SMPS70 V1.1 power supply; their source is not recorded |
@@ -39,6 +40,7 @@ carries the same system as its rescue):
 | boot stub, `zd1` (init, the link, the receivers), the Warp0 images | MIT, with shairplay-rust and the LGPL files above | this repo |
 | Linux 2.6.24.7 (`mach-sulu`), Nokia's build, unmodified | GPL-2.0 | Nokia's binary from the HD-1 (`blobs/nokia-hd1/kernel.bin`, provenance in `blobs/README.md`). This repo has no source for it |
 | `cfg80211.ko`, `mac80211.ko` (`module/os/os.toml` `[wifi]`) | GPL-2.0 | `module/wifi/` in this repo, built against linux-stable's v2.6.24.7 (`nix/module/wifi.nix`) |
+| `musb_sulu.ko` (`module/os/os.toml` `[bluetooth]`) | GPL-2.0 | `module/musb/` in this repo, built the same way |
 | Nokia's other kernel modules and the Wi-Fi firmware (`module/os/os.toml` `[vendor]`) | Nokia's / BridgeCo's, binary | `blobs/nokia-hd1/rootfs/` |
 | busybox 1.36.1 | GPL-2.0 | https://busybox.net/downloads/busybox-1.36.1.tar.bz2, configured by `module/os/busybox.config` and `os.toml` `[busybox]` |
 | alsa-lib 1.2.12 | LGPL-2.1-or-later | https://www.alsa-project.org/files/pub/lib/alsa-lib-1.2.12.tar.bz2 (linked statically into `zd1`) |

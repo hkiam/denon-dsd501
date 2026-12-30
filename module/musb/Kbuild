@@ -1,0 +1,3 @@
+obj-m := musb_sulu.o
+musb_sulu-objs := musb_core.o musb_virthub.o musb_host.o sulu.o
+EXTRA_CFLAGS += -I$(src) -include $(src)/sulu.h -DDEBUG -DMUSB_DEBUG=1

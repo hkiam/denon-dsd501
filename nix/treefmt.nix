@@ -21,13 +21,15 @@
   csharpier,
 }:
 let
-  # what isn't ours to format: Linux's wireless code (module/wifi, kernel style: our changes in it follow it), the
-  # generators' output
+  # what isn't ours to format: Linux's wireless code and MUSB driver (module/wifi, module/musb, kernel style: our
+  # changes in them follow it), the generators' output
   skip = {
     vendored = [
       "module/wifi/net/**"
       "module/wifi/include/**"
       "module/wifi/config.h"
+      "module/musb/musb_*"
+      "module/musb/linux/**"
     ];
     generated = [
       "module/codecs/*/*_tables.c"
@@ -99,6 +101,8 @@ treefmt.withConfig {
           # vendored FFmpeg headers (module/codecs/mp3/ffmpeg, skip.generated): reached via #include from mp3dec.c,
           # not ours to fix
           "--suppress=*:*/mp3/ffmpeg/*"
+          # Linux's MUSB driver likewise (module/musb), from our sulu.c
+          "--suppress=*:*/musb/musb_*"
           "-Imodule/codecs/dsp" # the decoders' shared helpers and macros (DSP_IMDCT_LONG_PAIRS)
         ];
         includes = [ "*.c" ];

@@ -92,11 +92,15 @@ nachbearbeitet. Den Text im Display setzt die Seite selbst ein.
 und ihre Installation spielt dessen Firmware ein.
 
 ## Bluetooth (USB-Stick)
-Ein Stick in der USB-Buchse macht den Cocoon zum Bluetooth-Lautsprecher. `module/bthci` ist der Treiber, `btd`
-(`module/bt`) spricht Bluetooth, `denon-bt` spielt und verbindet mit Lautstärke, Titel und Tasten.
+Ein Stick in der USB-Buchse macht den Cocoon zum Bluetooth-Lautsprecher. `module/musb` treibt die Buchse
+(Nokias eingebauter USB-Treiber kann keine Bluetooth-Sticks), `module/bthci` den Stick, `btd` (`module/bt`) spricht
+Bluetooth, `denon-bt` spielt und verbindet mit Lautstärke, Titel und Tasten.
 
-- **Stick:** vorbereitet für den TP-Link UB500 (Realtek RTL8761BU). Ob neuere Ausführungen denselben Chip haben, ist
-  offen. **Mit einem echten Stick ist noch nichts geprüft**, nur mit simulierten Handys und simuliertem Chip.
+- **Stick:** TP-Link UB500 (`2357:0604`, Realtek RTL8761BU). Hat eine andere Ausführung einen anderen Chip, braucht sie
+  eine andere Firmware und einen Eintrag in `module/bt/btd.c`.
+- **Stand:** im RAM am Gerät geprüft (2026-12-30): Handy gekoppelt, Ton ohne Aussetzer (gut eine Minute), Titel im
+  Display; der Stick kommt wieder, nachdem der PIC der Buchse beim Start den Strom genommen hat. Geflasht ist es noch
+  nicht. Offen: Dauerbetrieb, Tasten und Lautstärke vom Handy, Wiederverbinden, Standby, ein USB-Speicherstick.
 - **Quelle:** Der PIC nimmt der Buchse auf der Quelle AirPlay und im Standby den Strom. Bluetooth läuft deshalb auf
   seiner Quelle DLNA (`F0 03 00 03 09`). War einmal ein Stick da, wechselt `denon-linkd` dorthin, sobald 60 s niemand
   spielt (300 s, solange ein Sender nur pausiert).

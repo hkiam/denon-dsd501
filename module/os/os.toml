@@ -45,9 +45,9 @@ modules = ["net/wireless/cfg80211", "net/mac80211/mac80211"]
 kernel = { url = "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git", rev = "refs/tags/v2.6.24.7", hash = "sha256-Htg3zDjQDv3h+0ujT945g2j2qxguKs4brkmeJirS5Ts=" }
 
 [bluetooth]
-# Bluetooth through a USB adapter: only in the Denon DSD-501's image. The adapter's driver (module/bthci), built like
-# [wifi]'s.
-modules = ["bthci"]
+# Bluetooth through a USB adapter: only in the Denon DSD-501's image. The USB host controller's driver (module/musb:
+# the kernel's own can't drive such an adapter) and the adapter's (module/bthci), built like [wifi]'s; in this order.
+modules = ["musb_sulu", "bthci"]
 # BTstack (BlueKitchen; free for personal, non-commercial use only), for btd (module/bt, nix/module/btd.nix)
 btstack = { url = "https://github.com/bluekitchen/btstack.git", rev = "51e11ce3692abfe31b4ee3d66cffdeb1ae1626f2", hash = "sha256-6BnHj9FQl446zRAXCzwSpeoe451obZ1/njtnSc/aINk=" }
 firmware = ["blobs/realtek/rtl8761bu_fw.bin", "blobs/realtek/rtl8761bu_config.bin"]

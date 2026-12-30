@@ -156,8 +156,8 @@ def make_system(cfg, parts, root, version, built, denon, debug=False):
     # Nokia's modules, and ours (cfg80211, mac80211: module/wifi) from the parts
     modules = [(vroot, v["modules"]), (os.path.join(parts, "wifi"), cfg["wifi"]["modules"])]
     load = list(v["load"])
-    if denon:  # the USB Bluetooth adapter's (module/bthci)
-        modules.append((os.path.join(parts, "bthci"), cfg["bluetooth"]["modules"]))
+    if denon:  # the USB host controller's and the Bluetooth adapter's (module/musb, module/bthci): a part each
+        modules += [(os.path.join(parts, m), [m]) for m in cfg["bluetooth"]["modules"]]
         load += cfg["bluetooth"]["modules"]
     for base, mods in modules:
         for m in mods:

@@ -1,7 +1,7 @@
 # cfg80211.ko and mac80211.ko for Nokia's 2.6.24.7 kernel from module/wifi (module/wifi/README.md): built out of tree,
 # as compat-wireless was, against vanilla 2.6.24.7 prepared by module/wifi/kernel.py (Nokia's configuration from the
 # kernel image, a stand-in machine), with clang and lld. $out/lib/modules/2.6.24.7/kernel/net/...
-# Another out-of-tree module takes the same way (`dir`, `modules`): module/bthci.
+# Another out-of-tree module takes the same way (`dir`, `modules`): module/musb, module/bthci.
 # Linux only: the kernel tree has names that differ only in case, and its host tools want elf.h.
 {
   stdenv,
@@ -10,7 +10,7 @@
   python3,
   src,
   os,
-  # another module built the same way (bthci: module/bthci)
+  # another module built the same way (module/musb, module/bthci)
   dir ? "module/wifi",
   modules ? os.wifi.modules,
 }:

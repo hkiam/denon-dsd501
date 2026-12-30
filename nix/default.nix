@@ -1,5 +1,5 @@
 # Everything the project builds, for one host system. The module pieces cross-compile natively on any host with
-# nixpkgs' LLVM toolchain; only the kernel modules (module/wifi, module/bthci) need Linux (built against Nokia's
+# nixpkgs' LLVM toolchain; only the kernel modules (module/wifi, module/musb, module/bthci) need Linux (built against Nokia's
 # 2.6.24 kernel).
 {
   nixpkgs,
@@ -152,11 +152,16 @@ let
 
   # cfg80211 and mac80211 from module/wifi for Nokia's kernel
   wifi = pkgsLinux.callPackage ./module/wifi.nix { inherit src os; };
-  # the USB Bluetooth adapter's driver (module/bthci), for the same kernel
+  # the USB host controller's driver (module/musb) and the USB Bluetooth adapter's (module/bthci), for the same kernel
+  musb_sulu = pkgsLinux.callPackage ./module/wifi.nix {
+    inherit src os;
+    dir = "module/musb";
+    modules = [ "musb_sulu" ];
+  };
   bthci = pkgsLinux.callPackage ./module/wifi.nix {
     inherit src os;
     dir = "module/bthci";
-    modules = os.bluetooth.modules;
+    modules = [ "bthci" ];
   };
 
   boot = pkgs.callPackage ./boot.nix {
@@ -179,7 +184,7 @@ let
   # Denon parts: the boot stub's `denon` feature, and the apps ship denon-linkd (init starts it).
   module-os-parts-denon = pkgs.linkFarm "zd1-module-os-parts-denon" {
     boot = boot.override { denon = true; };
-    inherit wifi bthci;
+    inherit wifi musb_sulu bthci;
     inherit (module)
       busybox
       alsa-lib
@@ -241,6 +246,7 @@ in
       llvm
       boot
       wifi
+      musb_sulu
       bthci
       module-os-parts
       os-image-denon
