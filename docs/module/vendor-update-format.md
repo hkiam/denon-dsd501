@@ -97,8 +97,13 @@ That is exactly why the bare-`.bcd`/TFTP route is the right one for "module OS o
   `BSLDownloadFirmware`, `Bootloader::firmwareUpdate()`, `BootloaderFunctorThread::doFirmwareUpdate() OK/FAIL`,
   `SYSTEM_RESTART_BOOTLOADER`, `FirmwareUpdate::startDownload: erase image failed`, `Update Bootloader`,
   `DMP3Bootloader::checkRescuePin` — i.e. BL2 can flash the MCU on its own (a rescue path).
-- The **module app** drives it in normal operation: `DenonFirmwareUpdateServiceImpl` → `UartService` →
-  `RemoteRegRequestUpdateDataViaUart`, over UART1 (`docs/protocol/host.md`).
+- The **module app** carries a wiring that *looks* like it drives this over a UART register transport
+  (`DenonFirmwareUpdateServiceImpl` → `UartService` → `RemoteRegRequestUpdateDataViaUart`). **On the real unit that
+  wiring is inert** `[HW]`: the stock boot log shows `DSPUARTRegisterTransportLayer` failing at init,
+  `SPIRegisterTransportLayer` selected instead, and so `UartService` null ("Could NOT retreive the UartService" from
+  several services). The live module↔MCU path is **register-controlled over SPI** (`RemoteRegCtrldFileTransferService`,
+  `MCUShareRegModule`). The full finding, the two update channels (register control over SPI, bulk the PIC receives on
+  its UART2), and the emulator reproduction are in **`docs/module/pic-update.md`**.
 
 **What is updated, and the bootloader.** BL2 names **two separate targets**:
 
@@ -157,6 +162,10 @@ and routes the rest (`.bcd`, NAND, ECC, CnE, resources) to the existing commands
 still `[RECONSTRUCTED]` (no sample with encryption on); the container, the raw PIC image and the `.bcd` are verified.
 
 ## See also
+- `docs/module/pic-update.md` — the PIC half of an update in detail: the two channels, the live-path hardware finding,
+  the emulator reproduction
+- `docs/module/stock-reflash.md` — the goal this format feeds: reflashing a **stock** Denon through this web updater,
+  without opening it (what is solved, what gap remains)
 - `docs/module/boot-chain.md` — the `.bcd` image, BL2's check, the NAND layout
 - `docs/module/updater.md` — our own (slot) updater
 - `docs/protocol/host.md` — the MCU link and command framing

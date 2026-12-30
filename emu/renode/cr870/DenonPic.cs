@@ -28,10 +28,11 @@ namespace Antmicro.Renode.Peripherals.CR870
 {
     public class DenonPic : IJ2Host, IPeripheral
     {
-        public DenonPic(IMachine machine, CR870_SPISlave spis)
+        public DenonPic(IMachine machine, CR870_SPISlave spis, CR870_UART uart = null)
         {
             this.machine = machine;
             this.spis = spis;
+            this.uart = uart; // the module's UART1 (@0xB1001000): the PIC firmware-update bulk channel
             J2Registry.Add(spis.Link, this);
         }
 
@@ -42,6 +43,12 @@ namespace Antmicro.Renode.Peripherals.CR870
         public double SettleS { get; set; } = 4.0; // after the 30 answers, before the scenario
         public double PlayWaitS { get; set; } = 120.0; // for a receiver to start playing (typed on the console)
         public double PlayS { get; set; } = 0; // left playing before the keys: a sender's volumes
+        public ulong UartByteNs { get; set; } = 10000; // module->PIC bulk over UART1, ~1 Mbaud (10 us/byte with framing)
+
+        // --- stock PIC firmware-update transfer (ported byte-for-byte from emu/tools/pic_update_sim.py) ---
+        private const int PktSize = 0x200; // update_download_start(0x200, n): the PIC target's packet size
+        private const int Hdr = 7; // u2_packet header (index, type, length) before the payload
+        private const long StageBase = 0x300000; // external-flash staging window 0x300000.. (docs/module/pic-update.md)
 
         /// <summary>For the module's stock firmware: messages this model doesn't know are only logged, all of them in hex.</summary>
         public bool Observe { get; set; }
@@ -55,6 +62,21 @@ namespace Antmicro.Renode.Peripherals.CR870
         public void Start()
         {
             job = Run().GetEnumerator();
+            machine.LocalTimeSource.ExecuteInNearestSyncedState(_ => Step());
+        }
+
+        /// <summary>The stock PIC firmware update, end to end in the emulator: the PIC asks for packet n over SPI
+        /// (register 0x9F), the module answers with that 512-byte packet over UART1, and this receiver validates and
+        /// stages it exactly as the PIC's dsp_update would, then finalizes (boot flag + jump). The module's own sender
+        /// is played here, since the stock module firmware's UART update service does not run (docs/module/pic-update.md).
+        /// Monitor: `spis.denonpic Flash @image.bin` (optionally a packet number to corrupt once: the retry/OSCTUN path).
+        /// The log ends with PASS or FAIL. This checks our reading of the PIC's update code, not the real unit.</summary>
+        public void Flash(string imagePath, int corruptOnce = 0)
+        {
+            updateImagePath = imagePath;
+            updateCorrupt = corruptOnce;
+            corruptedDone = false;
+            job = Update().GetEnumerator();
             machine.LocalTimeSource.ExecuteInNearestSyncedState(_ => Step());
         }
 
@@ -656,8 +678,333 @@ namespace Antmicro.Renode.Peripherals.CR870
 
         private ulong Now => machine.ElapsedVirtualTime.TimeElapsed.Ticks; // ns
 
+        // ---- PIC firmware update over SPI(0x9F request) + UART1(bulk) ----
+        private string updateImagePath;
+        private int updateCorrupt;
+        private bool corruptedDone;
+
+        private IEnumerable<ulong> Update()
+        {
+            if (uart == null)
+            {
+                Fail("no UART wired to DenonPic (denon.repl needs `uart: uart1`)");
+                yield break;
+            }
+            byte[] image;
+            try
+            {
+                image = File.ReadAllBytes(updateImagePath);
+            }
+            catch (Exception e)
+            {
+                Fail("cannot read image '" + updateImagePath + "': " + e.Message);
+                yield break;
+            }
+            Print(
+                string.Format(
+                    "PIC update: {0} B, request over SPI reg 0x9F, bulk over UART1 @0xB1001000",
+                    image.Length
+                )
+            );
+            var up = new PicUpdate(image.Length, Print);
+            Action<byte> onRx = b => up.Feed(b);
+            uart.CharReceived += onRx; // the module's UART TX (0xE80) reaches the PIC receiver
+            foreach (var t in UpdateRun(up, image))
+                yield return t;
+            uart.CharReceived -= onRx;
+        }
+
+        private IEnumerable<ulong> UpdateRun(PicUpdate up, byte[] image)
+        {
+            up.UpdateDownloadStart(PktSize, up.GDlRetries); // the PIC kicks the download off
+            int requests = 0,
+                resends = 0;
+            var seen = new HashSet<int>();
+            var npackets = (image.Length + PktSize - 1) / PktSize;
+            var guard = npackets * 4 + 100;
+            while (up.Pending != null && !up.Jumped && guard-- > 0)
+            {
+                int size = up.Pending.Item1,
+                    num = up.Pending.Item2;
+                up.Pending = null;
+                requests++;
+                if (!seen.Add(num))
+                    resends++;
+                // the request: register 0x9F [size_lo size_hi num_lo num_hi 00 00] over SPI (board.c update_download_start)
+                foreach (
+                    var t in WriteV(
+                        0x9F,
+                        new byte[]
+                        {
+                            (byte)(size & 0xFF),
+                            (byte)(size >> 8),
+                            (byte)(num & 0xFF),
+                            (byte)(num >> 8),
+                            0,
+                            0,
+                        }
+                    )
+                )
+                    yield return t;
+                // the module answers with that packet over UART1 (the sender is played here)
+                var corrupt = updateCorrupt != 0 && num == updateCorrupt && !corruptedDone;
+                if (corrupt)
+                    corruptedDone = true;
+                var frameLen = FeedPacket(up, num, size, image, corrupt);
+                yield return (ulong)frameLen * UartByteNs;
+            }
+            // ---- checks (pic_update_sim.run) ----
+            if (!up.Jumped)
+            {
+                Fail("the PIC never finalized (no jump to 0x0200)");
+                yield break;
+            }
+            if (up.Bootflag50fe != 0x456)
+            {
+                Fail("boot flag 0x50FE != 0x456 (bootflag_write(0) not reached)");
+                yield break;
+            }
+            var diff = up.FirstDiff(image);
+            if (diff >= 0)
+            {
+                Fail(string.Format("staged external flash != image (first diff at 0x{0:x})", diff));
+                yield break;
+            }
+            if (up.Written != image.Length)
+            {
+                Fail(string.Format("staged {0} B, image is {1} B", up.Written, image.Length));
+                yield break;
+            }
+            if (npackets != 604 && image.Length == 309248)
+            {
+                Fail(string.Format("expected 604 packets, split into {0}", npackets));
+                yield break;
+            }
+            Print(
+                string.Format(
+                    "image {0} B in {1} packets; 9F requests {2} ({3} resends); staged 0x{4:x6}..0x{5:x6} ({6} B); bootflag 0x50FE=0x456, jump_to(0x200)",
+                    image.Length,
+                    npackets,
+                    requests,
+                    resends,
+                    StageBase,
+                    StageBase + up.Written,
+                    up.Written
+                )
+            );
+            Print("PASS");
+        }
+
+        /// The module's role: build the packet for num and transmit it over UART1.
+        private int FeedPacket(PicUpdate up, int num, int size, byte[] image, bool corrupt)
+        {
+            var off = (num - 1) * size;
+            var len = Math.Max(0, Math.Min(size, image.Length - off));
+            byte typ = (off + len >= image.Length) ? (byte)0 : (byte)1; // 0 = last packet, 1 = more follow
+            var frame = new byte[Hdr + len + 3];
+            frame[0] = (byte)(num & 0xFF);
+            frame[3] = (byte)(num >> 8);
+            frame[4] = typ;
+            frame[5] = (byte)(len & 0xFF);
+            frame[6] = (byte)(len >> 8);
+            Array.Copy(image, off, frame, Hdr, len);
+            var cksum = 0;
+            for (var i = 0; i < Hdr + len; i++)
+                cksum += frame[i];
+            cksum &= 0xFFFF;
+            if (corrupt)
+                cksum ^= 0xFFFF; // one bad packet, to exercise the retry/OSCTUN path
+            frame[Hdr + len] = (byte)(cksum & 0xFF);
+            frame[Hdr + len + 1] = (byte)(cksum >> 8);
+            foreach (var b in frame)
+                uart.InjectTx(b); // module TX -> uart1.CharReceived -> PicUpdate.Feed
+            return frame.Length;
+        }
+
+        /// <summary>The PIC's firmware-update receiver: the UART byte stream assembled into u2_packet, then dsp_update()
+        /// run on each frame. Ported from mcu-pic/src/{console,board,extflash,bootflag}.c via emu/tools/pic_update_sim.py;
+        /// the control flow, checksum, retry/OSCTUN trim, staging and finalize are exact, console side effects dropped.</summary>
+        private sealed class PicUpdate
+        {
+            public PicUpdate(int totalLen, Action<string> log)
+            {
+                this.totalLen = totalLen;
+                this.log = log;
+                staged = new byte[totalLen];
+            }
+
+            private readonly int totalLen;
+            private readonly Action<string> log;
+            private readonly byte[] staged; // the external-flash staging window, contiguous from StageBase
+            private readonly byte[] u2 = new byte[1024]; // u2_packet
+            private int have; // bytes assembled in the current frame
+            private int frameLen = -1; // the frame's total length once the header is in
+
+            private readonly int gDlTarget = 1; // 1 = flash the PIC
+            private long gDlAddress = StageBase; // running write offset into external flash
+            private int g16; // g16_3c7c: per-packet retry counter
+            private int g8_73; // OSCTUN trim step
+            private int g8_74; // a UART2 timeout forces a mismatch (unused here)
+            public int OSCTUN;
+            public int GDlRetries = 1; // the packet number (1-based)
+            public int Written;
+            public Tuple<int, int> Pending; // a 9F request still to be answered: (size, num)
+            public bool Jumped;
+            public int? Bootflag50fe;
+
+            public int FirstDiff(byte[] image)
+            {
+                for (var i = 0; i < image.Length; i++)
+                    if (staged[i] != image[i])
+                        return i;
+                return -1;
+            }
+
+            // board.c: update_download_start -- ask the module for one packet over register 0x9F
+            public void UpdateDownloadStart(int size, int num)
+            {
+                var before = (long)size * (num - 1);
+                if (totalLen > before)
+                {
+                    Pending = Tuple.Create(size, num);
+                    if (OSCTUN == 0)
+                        OSCTUN = 0x0A;
+                }
+                else
+                    Pending = null;
+            }
+
+            private void Stage(byte[] payload)
+            {
+                var pos = (int)(gDlAddress - StageBase);
+                for (var i = 0; i < payload.Length; i++)
+                    if (pos + i >= 0 && pos + i < staged.Length)
+                        staged[pos + i] = payload[i];
+                gDlAddress += payload.Length;
+                Written += payload.Length;
+            }
+
+            // the UART stream: assemble one frame (header gives the payload length), then run dsp_update on it
+            public void Feed(byte b)
+            {
+                u2[have++] = b;
+                if (frameLen < 0)
+                {
+                    if (have == Hdr)
+                    {
+                        var len = u2[5] | (u2[6] << 8);
+                        frameLen = Hdr + len + 3; // header + payload + 16-bit sum + trailing byte
+                        if (frameLen > u2.Length)
+                            frameLen = u2.Length;
+                    }
+                    return;
+                }
+                if (have >= frameLen)
+                {
+                    DspUpdate();
+                    have = 0;
+                    frameLen = -1;
+                    Array.Clear(u2, 0, u2.Length);
+                }
+            }
+
+            // console.c: dsp_update -- process the packet now in u2_packet
+            private void DspUpdate()
+            {
+                var v14 = (u2[6] << 8 | u2[5]) + 10;
+                var v10 = (u2[3] << 8) + (u2[2] << 2) + (u2[1] << 8) + u2[0]; // index (stock bug kept)
+                var v8 = u2[4]; // data type
+                if (!(v14 <= 1039 && v10 != 0))
+                {
+                    g16++;
+                    if (g16 <= 10)
+                    {
+                        Array.Clear(u2, 0, u2.Length);
+                        UpdateDownloadStart(PktSize, GDlRetries);
+                    }
+                    else
+                    {
+                        g16 = 0;
+                        log(string.Format("packet rejected (v14={0} v10={1}) and given up", v14, v10));
+                    }
+                    return;
+                }
+                var v12 = v14 - 3;
+                var v2 = 0;
+                for (var i = 0; i < v12; i++)
+                    v2 += u2[i];
+                v2 &= 0xFFFF;
+                var v6 = (u2[v14 - 2] << 8) + u2[v14 - 3];
+                if (g8_74 == 1)
+                {
+                    v2 = 255;
+                    g8_74 = 0;
+                }
+                if (v6 == v2)
+                {
+                    g16 = 0;
+                    var payload = new byte[v14 - 10];
+                    Array.Copy(u2, Hdr, payload, 0, v14 - 10);
+                    if (v8 == 0 || v8 == 3)
+                    {
+                        if (gDlAddress != 0)
+                            Stage(payload);
+                        gDlAddress = 0;
+                        GDlRetries = 0;
+                        if (gDlTarget != 1)
+                            return;
+                        log("0x26 (App->BL2): bootflag_write(0), jump_to(0x200)");
+                        Bootflag50fe = 0x456;
+                        OSCTUN = 0;
+                        Jumped = true;
+                    }
+                    else if (v8 == 1 || v8 == 2)
+                    {
+                        GDlRetries++;
+                        Stage(payload);
+                        Array.Clear(u2, 0, u2.Length);
+                        UpdateDownloadStart(PktSize, GDlRetries);
+                    }
+                }
+                else
+                {
+                    if (g16 <= 39)
+                    {
+                        g16++;
+                        g8_73++;
+                        if (((g8_73 >> 1) + 11) > 31)
+                            log("OSC reached the max value, failed");
+                        else
+                        {
+                            var v0 = (74 - (g8_73 >> 1)) & 0xFF;
+                            if (((g8_73 ^ 1) & 1) != 0)
+                                OSCTUN = v0 > 63 ? (v0 + 192) & 0xFF : v0;
+                            else
+                                OSCTUN = ((g8_73 >> 1) + 11) & 0xFF;
+                            log(
+                                string.Format(
+                                    "checksum mismatch on packet {0}: tune OSCTUN=0x{1:x2}, resend",
+                                    GDlRetries,
+                                    OSCTUN
+                                )
+                            );
+                        }
+                        Array.Clear(u2, 0, u2.Length);
+                        UpdateDownloadStart(PktSize, GDlRetries);
+                    }
+                    else
+                    {
+                        g16 = 0;
+                        OSCTUN = 0;
+                        log(string.Format("packet {0} failed too many times", GDlRetries));
+                    }
+                }
+            }
+        }
+
         private readonly IMachine machine;
         private readonly CR870_SPISlave spis;
+        private readonly CR870_UART uart;
         private readonly Queue<byte> mirror = new Queue<byte>();
         private readonly List<string> answers = new List<string>();
         private IEnumerator<ulong> job;

@@ -160,6 +160,63 @@ From Python (a longer sequence, a loop): `emu/zemu/rig.py`, `Session` with `star
 | `bcdinstall.py` | a `.bcd` into a NAND image the way BL2 writes it (what `zemu run X.bcd` uses) |
 | `prof_samples.py` | host-time profile from `ZEMU_SAMPLE` output |
 | `run.py` | a Renode `.resc` script through zemu's driver |
+| `pic_update_sim.py` | the PIC firmware-update transfer (register 0x9F / UART2), both sides modelled from the RE'd PIC source; checks an image reassembles byte-exact and the PIC would stage it and jump to its bootloader |
+| `stock_update_sim.py` | a complete firmware update on an unmodified Denon over the stock web-upload path: a real `.fw` container (module `.bcd` + PIC part) → module part staged into NAND (`bcd.install`) and PIC part pushed (`pic_update_sim`), both verified byte-exact |
+
+### PIC firmware update (`pic_update_sim.py`)
+
+The stock PIC pulls its own firmware update over the two existing chip-to-chip links: it asks the module for
+packet _n_ by writing register `0x9F` over the SPI1 link, the module answers with that packet over UART2, the PIC
+checks a 16-bit sum, stages the payload into external SPI flash (`0x300000…`), and after the last packet writes
+boot flag `0x456` to `0x50FE` and jumps to `0x0200`, where its own protected bootloader (`0x0000–0x4FFF`) copies the
+staged image into internal flash on the next boot. The module never speaks a bootloader command protocol to the PIC;
+the running PIC application drives the whole download. See `mcu-pic/docs/03-modul-register.md` (registers `9F`/`9E`/`9C`,
+`B3`) and `mcu-pic/docs/05-ablaeufe.md` §5.7.
+
+`pic_update_sim.py` is a self-contained check of that exchange, both halves ported from the reverse-engineered PIC
+source (`mcu-pic/src/{console,board,extflash,bootflag}.c`). It does not need Renode or the module firmware (ours does
+not implement the stock update push). A PASS means our reading of the PIC's update code reassembles the image; it is
+not a claim about the real unit.
+
+```
+python3 -I emu/tools/pic_update_sim.py --image mcu-pic/original/501app_conv_div0002.bin
+python3 -I emu/tools/pic_update_sim.py --image IMG --corrupt 42   # exercise the retry/OSCTUN-trim path
+```
+
+The image is the raw PIC-FW download (309248 B = 604·512) — the stock firmware, not part of this repo; pass its path.
+
+**Next layer, now in real Renode (`denon/tools/pic_flash_emu.py`).** `DenonPic` (`renode/cr870/DenonPic.cs`) was
+extended with the update receiver: the emulated PIC requests packets over the SPI register link and **receives the
+bulk over the module's UART** (`uart1` in `renode/platforms/denon.repl`), assembling the 7-byte-header frames and
+validating the 16-bit sum as the PIC source does; `CR870.InjectTx` delivers a byte on the module UART's TX side the
+way a guest write would, so a test sender can feed it. `pic_flash_emu.py` boots the `cr870` machine (CPU halted — the
+exchange runs on the scheduler, not guest code), points `DenonPic` at an image, runs the transfer and checks the
+staged bytes equal the image, the boot flag is `0x456`, the jump happened, and the packet/resend counts match. A clean
+image → 604 packets / 0 resends; `--corrupt N` → 1 resend with an `OSCTUN` trim — byte-for-byte the offline sim's
+result. It needs the Docker Renode image (`CONTRIBUTING.md`); the image path is the stock PIC-FW download (not in this
+repo). This exercises the protocol over real UART/SPI timing, still against our own PIC model, not the real unit
+(`docs/module/pic-update.md`).
+
+### Complete firmware on an unmodified Denon (`stock_update_sim.py`)
+
+Simulates POSTing a complete vendor `.fw` container to the stock module firmware's web updater (the app's FwUpdater),
+on an **unmodified Denon** — stock module `.bcd` + stock PIC. It unwraps the container, checks its CRC, stages the
+**module part** into NAND the way BL2's flasher does (`bcd.install`, the install `bcdinstall.py` verified byte-exact
+against a real BL2 burn) and pushes the **PIC part** over the 0x9F/UART protocol (`pic_update_sim`), then verifies both
+land byte-exact.
+
+```
+# build the .fw from the stock parts and run the whole update (module + PIC):
+python3 -I emu/tools/stock_update_sim.py --bcd app_DMP.bcd --pic 501app_conv_div0002.bin
+python3 -I emu/tools/stock_update_sim.py --fw complete.fw            # or a prebuilt container
+python3 -I emu/tools/stock_update_sim.py --bcd … --pic … --nand N    # also run bcd.install and verify each section
+python3 -I emu/tools/stock_update_sim.py --bcd … --pic … --corrupt 100   # exercise the PIC retry/OSCTUN path
+```
+
+The module `.bcd` (stock `app_DMP.bcd`) and the PIC image (`501app_conv_div0002.bin`) are vendor firmware — not in this
+repo; pass their paths. Like `pic_update_sim.py` this is a format/protocol check, not the stock ARM binary in Renode
+(this environment has no nix/Renode to build and boot the stock image); a PASS means the container, the module install
+and the PIC transfer are internally consistent and byte-exact, not a claim about the real unit.
 
 ## Networking
 A user-mode network on the MACB: 192.168.50.0/24, the module gets 192.168.50.101 by DHCP, ARP, ping, DNS refused,

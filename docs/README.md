@@ -35,6 +35,14 @@ What is true now, with the evidence. Start with `status.md`.
   what was measured (start here)
 - `module/vendor-update-format.md`: the Denon web-updater container (`bCoD`/`host` sections) and the MCU/PIC firmware
   update (`DM850IMG` vs `DM850BL` → bootloader preserved); why this port uses the bare-`.bcd` TFTP route instead
+- `module/pic-update.md`: updating the PIC over the chip-to-chip links — the two channels (register control, UART
+  bulk), no separate "enter bootloader" command, the hardware finding that the app's UART service is dead (SPI is the
+  live channel), and the emulator reproduction
+- `module/stock-reflash.md`: the goal of reflashing a **stock** Denon through the web updater without opening it — what
+  is solved (container byte-identical, no signature, `.bcd` install byte-exact, PIC transfer modelled) and the gap left
+- `module/front-panel-service.md`: the stock front-panel service functions as a **no-UART** lever — a key combo that
+  unlocks a network shell on the module (`Shell = TELNET`), and the DPMS/Develop power-on update mode; proven PIC side,
+  module reaction partly `[HW]`, end-to-end still to verify
 - `module/warp.md`: the Warp MIPS coprocessors and the Sol DSP; our Warp0 runtime: `../module/warp0/README.md`
 
 **Streaming**

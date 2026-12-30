@@ -2498,6 +2498,12 @@ namespace Antmicro.Renode.Peripherals.CR870
 
         private const int RxQueue = 4096;
 
+        /// <summary>Deliver a byte on the transmit side (device -> listeners), exactly as a guest write to the TX
+        /// register (0xE80) does, but without the console echo. For a test sender that plays a peripheral the running
+        /// firmware doesn't drive here (the stock PIC update's module end): every CharReceived listener gets it over
+        /// the same path a guest TX takes.</summary>
+        public void InjectTx(byte value) => CharReceived?.Invoke(value);
+
         /// <summary>Type text into the RX side, one character every GapUs of virtual time (the KnOS FIFO is tiny).</summary>
         public void Type(string text, uint gapUs = 2000)
         {

@@ -85,6 +85,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--seconds", type=int, default=50)
     p.add_argument("--run", default=os.path.join(ROOT, "emu", "run", "stock"))
+    p.add_argument("--trace", help="module MMIO trace, comma-separated hex address prefixes (e.g. b1000,b1001)")
     a = p.parse_args()
     run = os.path.abspath(a.run)
     if not run.startswith(os.path.join(ROOT, "emu", "run") + os.sep):
@@ -126,6 +127,9 @@ def main():
         "machine LoadPlatformDescription @" + os.path.join(ROOT, "emu/renode/platforms/denon.repl"),
         'core Patch "%s"' % PATCH,
         'core DelayLoops "%s"' % DELAYS,
+    ] + (
+        ["core TraceFile " + at("trace.txt"), 'core TraceOnly "%s"' % a.trace] if a.trace else []
+    ) + [
         "nand Load " + at("nand.bin"),
         "uart1 CreateFileBackend %s true" % at("console.log"),
         "core Stage2Image " + at("stage2.bin"),
@@ -140,8 +144,9 @@ def main():
     ]
     for i in range(1, a.seconds * 50 + 1):
         cmds += ['emulation RunFor "0.02"', 'echo "TICK %.2f"' % (i / 50)]
+    tail = (['core TraceFile ""'] if a.trace else []) + ["quit"]
     with open(path("boot.resc"), "w") as f:
-        f.write("\n".join(cmds + ["quit"]) + "\n")
+        f.write("\n".join(cmds + tail) + "\n")
     subprocess.run(
         ["docker", "run", "--rm", "-v", "%s:%s" % (ROOT, ROOT), "-e", "DOTNET_TieredPGO=0", "--entrypoint", "bash"]
         + ["renode-denon:1.17.0", path("go.sh")],

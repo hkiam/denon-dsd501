@@ -9,3 +9,4 @@ core:
 
 denonpic: CR870.DenonPic @ spis
     spis: spis
+    uart: uart1   // the PIC firmware-update bulk channel (module UART1 @0xB1001000 = /dev/uart1, the MCU link)

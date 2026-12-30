@@ -144,6 +144,33 @@ und spätere System-Updates **über das Netz**, ganz ohne Konsole.
 etwas schief, bringt dich das BL1-Menü (`0x02` → `4`) zurück ins BL2-Menü — zum erneuten Einspielen oder um deine
 Original-`.bcd` zurückzuschreiben.
 
+### In Arbeit: ohne Öffnen auf Stock-Geräte (über den Web-Updater)
+
+Der Erstflash oben braucht einmal die Modul-Konsole. Ein zweiter Weg ist **in Arbeit**: neue Firmware so bauen, dass
+sie der **Original-Web-Updater** eines **unveränderten** Denon annimmt — also **ohne Öffnen, ohne Löten, ohne UART**,
+nur eine Datei über das Netz hochladen, wie es der Hersteller vorsah.
+
+**Stand: weitgehend verstanden und nachgebaut, eine Lücke bleibt.** Das Hersteller-Update ist ein `.fw`-Container aus
+Modul-`.bcd` + PIC-Teil, abgesichert nur mit CRC32, **ohne Signatur** — eigene Images sind also einspielbar. Der
+Container lässt sich **byte-identisch** zu einer echten `.fw` bauen, der Modul-`.bcd`-Einbau in den NAND ist
+**byte-genau gegen einen echten BL2-Brand** geprüft, und die **PIC-Übertragung** (Register `0x9F` zur Steuerung,
+Nutzdaten über UART, Staging ins externe Flash, Sprung in den PIC-Bootloader) ist in beiden Hälften rekonstruiert und
+im Emulator über echte Renode-UART/SPI byte-genau nachgestellt. **Offen** bleibt die letzte Meile: dass der laufende
+Stock-Updater unseren selbstgebauten Container wirklich annimmt, und ob ein echter Stock-PIC das so eingespielte Image
+übernimmt — beides ist nicht am Gerät belegt (dieser Port behält den Stock-PIC und spielt nichts ein).
+
+Dazu gibt es eine zweite, ganz lötfreie Spur: das **Stock-Modul** betreibt eine **Netzwerk-Shell** (BridgeCo „sds",
+TCP-Port 10000), die die **Werks-CnE standardmäßig aktiviert** (`TelnetShellEnable=1`). **Im Emulator bestätigt**
+(`denon/tools/telnet_probe_emu.py`, 2026-12-30): ein einfacher TCP-Connect erreicht die Shell **ohne Passwort**, mit
+`fburn` (Flash brennen), `fu` (FirmwareUpdate), `filetransfer` und `get`/`set` (CnE) — also voller Zugriff ohne Öffnen,
+ohne UART. Dazu kennt der Stock-PIC einen **Netz-Update-Modus** beim Einschalten (DPMS/Develop). Offen ist nur noch der
+Gegencheck am echten Gerät (ein `nc GERÄT 10000`). Details, Belege und Prüfplan in
+[`docs/module/front-panel-service.md`](docs/module/front-panel-service.md).
+
+Details, Belege und das Modell zum Ausprobieren: [`docs/module/stock-reflash.md`](docs/module/stock-reflash.md)
+(Ziel und Gesamtbild), [`docs/module/pic-update.md`](docs/module/pic-update.md) (PIC-Kommunikation, der Hardware-Befund)
+und [`docs/module/vendor-update-format.md`](docs/module/vendor-update-format.md) (Container-Format).
+
 ## Die eigene PIC-Firmware (`mcu-pic/`) — derzeit nicht benötigt
 
 Unter [`mcu-pic/`](mcu-pic/) liegt ein **Nachbau der PIC24-Firmware** aus der Reverse-Engineering-Arbeit. Er wird

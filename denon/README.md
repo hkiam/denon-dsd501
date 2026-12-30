@@ -30,6 +30,17 @@ begleitet Start und Ende mit 0xE3; der PIC wertet das bei AirPlay nicht aus, wir
 Den Ton stellt `module/os/assemble.py` (`denon_av`) im Nokia-Modul `av-device.ko` um. `emu_boot.py` prüft das bei jedem
 Lauf. Bis zum 2026-12-28 gebaute Images hatten das Zeppelin-Format: Sie hätten den Ton verzerrt ausgegeben.
 
+### Weitere Gegenproben im Emulator (Stock)
+Zwei lötfreie Wege aufs unveränderte Gerät, im selben Stock-Emulator geprüft (Details und Belege:
+[`../docs/module/front-panel-service.md`](../docs/module/front-panel-service.md),
+[`../docs/module/pic-update.md`](../docs/module/pic-update.md)):
+- **Netzwerk-Shell** (`tools/telnet_probe_emu.py`): mit der Werks-CnE (`TelnetShellEnable=1`) öffnet die Stock-App eine
+  **unauthentifizierte `sds://>`-Shell auf TCP 10000** mit `fburn`/`fu`/`filetransfer`/`get`/`set` — `[EMU]`. Der Port
+  ist durch `TelnetShellEnable` freigegeben, nicht durch die PIC-Tastenkombi. Offen nur der Gegencheck am Gerät
+  (`nc GERÄT 10000`).
+- **PIC-Firmware-Update** (`tools/pic_flash_emu.py`): der 0x9F/UART-Transfer läuft end-to-end über echte Renode-UART/SPI,
+  byte-genau zum Offline-Modell (`emu/tools/pic_update_sim.py`).
+
 ## Entwickeln ohne Flashen (`tools/dev.py`)
 Unser OS läuft vollständig im RAM. Einzelne Programme lassen sich deshalb im laufenden Betrieb austauschen; ein Neustart
 stellt den geflashten Stand wieder her. Bauen dauert rund 45 s, Laden wenige Sekunden:

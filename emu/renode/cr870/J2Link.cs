@@ -1,6 +1,7 @@
 // The J2 connector between a host board and the CR870 module, as two peripherals in two machines of one emulation:
 //   CR870_SPISlave (module machine, 0xB1002000): the DM870's SPI slave block + what the host drives on J2;
-//   J2HostPort     (host machine, an ISPIPeripheral on the host's SPI master + its power and request pins).
+//   the host end is an IJ2Host in the host's machine -- here DenonPic (the Denon PIC stand-in, DenonPic.cs) or
+//   J2TestHost (a test host, below). (The B&W Zeppelin's AVR32 host port lived here too; dropped in the Denon port.)
 //
 // Messages between them carry the sender's virtual time and take effect exactly one global quantum later on the
 // other side. Renode delivers a cross-machine event at the receiver's next synchronisation point, which is the end
@@ -32,7 +33,6 @@ using Antmicro.Renode.Logging;
 using Antmicro.Renode.Peripherals.Bus;
 using Antmicro.Renode.Peripherals.CPU;
 using Antmicro.Renode.Peripherals.SPI;
-using Antmicro.Renode.Peripherals.UC3;
 using Antmicro.Renode.Time;
 
 namespace Antmicro.Renode.Peripherals.CR870
@@ -434,174 +434,6 @@ namespace Antmicro.Renode.Peripherals.CR870
         private uint imask,
             overruns;
         private byte idle;
-    }
-
-    /// <summary>
-    /// The host end of the J2 link (on the Zeppelin: SPI0/NPCS2, power PA04 + reset PA17 released, request line PA20).
-    /// Register it on the host's SPI master at its chip select; it watches the host's GPIO for the power pins.
-    /// </summary>
-    public class J2HostPort : ISPIPeripheral, IJ2Host
-    {
-        public J2HostPort(IMachine machine, AT32UC3_GPIO gpio, string link = "j2")
-        {
-            this.machine = machine;
-            this.gpio = gpio;
-            Link = link;
-            trace = UC3Trace.For(machine);
-            J2Registry.Add(link, this);
-            gpio.PortChanged += p =>
-            {
-                if (p == 0)
-                {
-                    Pins();
-                }
-                else if (p == 1)
-                {
-                    Strap();
-                }
-            };
-        }
-
-        public string Link { get; }
-
-        public IMachine Machine => machine;
-
-        public void Reset()
-        {
-            // the host chip reset: its pins go back to inputs (power off follows from the GPIO reset)
-        }
-
-        public byte Transmit(byte b)
-        {
-            if (!running)
-            {
-                return 0xFF;
-            }
-            byte o;
-            var credit = false;
-            if (mirror.Count > 0)
-            {
-                o = mirror.Dequeue();
-                credit = true;
-            }
-            else
-            {
-                o = idle;
-            }
-            ToModule(m =>
-            {
-                m.HostByte(b);
-                if (credit)
-                {
-                    m.HostCredit(1);
-                }
-            });
-            return o;
-        }
-
-        public void FinishTransmission() { }
-
-        // ---- from the module (already at their time) ----
-        public void Tx(byte b)
-        {
-            if (running && mirror.Count < 65536)
-            {
-                mirror.Enqueue(b);
-            }
-        }
-
-        public void Idle(byte b)
-        {
-            idle = b;
-        }
-
-        public void Request(bool level)
-        {
-            request = level;
-            gpio.OnGPIO(20, running && level);
-        }
-
-        public void ModuleReset(byte idleByte, bool level)
-        {
-            mirror.Clear();
-            idle = idleByte;
-            Request(level);
-        }
-
-        /// <summary>The DSP the module's I2S goes into (on the board: straight into the ADAU1445).</summary>
-        public ZD1.ZD1_DSP Dsp { get; set; }
-
-        public void Audio(int[] lr)
-        {
-            if (running && Dsp != null)
-            {
-                for (var i = 0; i + 1 < lr.Length; i += 2)
-                {
-                    Dsp.Frame(lr[i], lr[i + 1]);
-                }
-            }
-        }
-
-        private void Pins()
-        {
-            var run = gpio.OutHigh(0, 4) && gpio.OutHigh(0, 17);
-            if (run == running)
-            {
-                return;
-            }
-            running = run;
-            trace.Log(
-                run
-                    ? "*** DM870 running (PA04 on, PA17 released): module powered over J2"
-                    : string.Format(
-                        "*** DM870 stopped ({0})",
-                        gpio.OutHigh(0, 4) ? "PA17 reset asserted" : "PA04 power off"
-                    ),
-                true
-            );
-            if (run)
-            {
-                gpio.OnGPIO(20, request); // a module that was already up (boot-first) keeps its line
-            }
-            else
-            {
-                mirror.Clear(); // module off: its FIFO and line are gone
-                idle = 0xFF;
-                request = false;
-                gpio.OnGPIO(20, false);
-            }
-            ToModule(m => m.HostPower(run));
-        }
-
-        // PB01 is wired to the module's factory-reset strap (GPIO 4, active high, sampled at boot) [HW 2026-10-23]
-        private void Strap()
-        {
-            var high = gpio.OutHigh(1, 1);
-            if (high == strap)
-            {
-                return;
-            }
-            strap = high;
-            ToModule(m => m.HostStrap(high));
-        }
-
-        private void ToModule(Action<CR870_SPISlave> a)
-        {
-            var m = J2Registry.Module(Link);
-            if (m != null)
-            {
-                J2Registry.Post(machine, m.Machine, () => a(m), "j2-to-module");
-            }
-        }
-
-        private readonly IMachine machine;
-        private readonly AT32UC3_GPIO gpio;
-        private readonly UC3Trace trace;
-        private readonly Queue<byte> mirror = new Queue<byte>();
-        private byte idle = 0xFF;
-        private bool running,
-            request,
-            strap;
     }
 
     // ---- the test host (was J2TestHost.cs) ----

@@ -49,6 +49,46 @@ python3 tools/zeppelin knos --host <module ip> 'persparam wrb MAC0 0xec66d1xxxxx
 (`persparam wr DTCV 1` stores 20 bytes: use `wrb`.) Then power-cycle the module. Untested alternative without the
 app: BL2's serial menu "8 program MAC0" on the module console.
 
+## Recovery without an external UART
+
+The tiers above, seen through one question: **does it need the module's serial console opened up?** The recovery mode
+itself — **BL2 — is network-capable on its own**: it brings up wired Ethernet (DHCP, else link-local `169.254.1.1`
+after a few minutes), a **web updater on port 80 with no authentication**, and a TFTP server
+(`docs/module/boot-chain.md`, BL2). It is a **passive server**: it waits to be flashed; it does **not** hunt for a TFTP
+server or net-boot by itself. So the only question is how to reach BL2 without the console.
+
+```mermaid
+flowchart TD
+    X["module firmware broken"] --> Q1{"app partition corrupt/erased?<br/>(bad MetaInfo/CRC/checksum)"}
+    Q1 -->|yes| AUTO["preloader / BL1 → BL2 by itself  [EMU]"]
+    Q1 -->|"no — valid but hangs / boot-loops"| Q2{"image still<br/>answers SPI?"}
+    Q2 -->|yes| HCR["HCR 0x21 → BL2  [HW]"]
+    Q2 -->|no| Q3{"can the MCU drive<br/>BL1's menu? (Module ESC)"}
+    Q3 -->|"our MCU firmware: yes"| ESC["MCU drives BL1 menu → BL2  [HW]"]
+    Q3 -->|"stock PIC: no"| UART["external UART (BL1 menu) or JTAG<br/>— the last resort  [HW]"]
+    AUTO --> NET["BL2 web updater / TFTP over wired LAN — no UART"]
+    HCR --> NET
+    ESC --> NET
+```
+
+- **App corrupt or erased** → BL1 / the preloader falls to BL2 by itself (`docs/module/boot-chain.md`, Stages 1-2 and
+  "Getting into BL2") — fully automatic, no UART, no MCU. `[EMU]`
+- **App valid but hangs** → **no** automatic fallback (`boot-chain.md`: "a valid image that hangs does not"). It needs an
+  active nudge into BL2: **HCR 0x21** while the image still serves SPI `[HW]`, or the **MCU driving BL1's menu over the
+  internal link** ("Module ESC", `boot-chain.md`) `[HW]` — neither needs an external UART.
+
+**The stock-PIC limit.** The stock PIC can push a **healthy** module app into BL2 over SPI
+(`reg_write(0x28, 0x23, 0x20)` = DPMS_EnterBSL, `mcu-pic/src/console.c`, `menu_update.c`; also reachable from the
+DPMS/Develop front-panel mode, `docs/module/front-panel-service.md`). But it **cannot rescue a hung app**: its only
+hardware action is a module reset (`module_power_cycle()`, `mcu-pic/src/link.c`), which reboots to the **same** app — it
+never sends BL1's boot-window escape, and there is no "Module ESC" in the stock PIC. So with **stock** firmware that is
+valid-but-hung and no longer answering SPI, the **external UART (BL1 serial menu) or JTAG is the last resort**. `[RE]`
+
+**Our port is better here.** The installed firmware has slot A/B + the rescue (the MCU confirms a slot by its readiness
+and falls back otherwise, `docs/module/storage.md`), the network update with automatic rollback
+(`docs/module/updater.md`, confirmed on the unit), and our MCU firmware does HCR 0x21 / Module ESC — so the
+valid-but-hung case is covered without UART as long as the MCU runs.
+
 ## Case 2: total brick (programmer)
 Writing mkunit's image into the emulator's backing file boots the module to stock with the unit's MAC [EMU]. Nothing of this has been done on hardware. What it needs:
 - **Module NAND** with a TSOP48 programmer: `nand.bin` is logical. A chip image needs the chip's bad-block list (ours

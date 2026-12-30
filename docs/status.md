@@ -73,6 +73,22 @@ None of these has been seen on the unit. Treat them as "the code does something 
 - BL2's handling of HCR 0x2421 and of the strap.
 - **A ZD1's boot image through its BL2's web updater** (`docs/module/updater.md`) [EMU].
 - **The network link's rest** (`docs/protocol/net.md`): a provisional change that cuts the link going back after 120 s.
+- **The stock PIC firmware update** over the register-`0x9F`/UART protocol (`docs/module/pic-update.md`): both halves
+  are our reconstruction, reproduced over real Renode UART/SPI (`pic_flash_emu.py`) and byte-exact to the offline sim
+  (`pic_update_sim.py`). This port keeps the stock PIC and never pushes one, so none of it is seen on a PIC.
+- **A complete vendor update on an unmodified Denon** (`docs/module/stock-reflash.md`, `stock_update_sim.py`): the
+  container, the module `.bcd` install and the PIC transfer are internally byte-exact; not run against the stock ARM
+  updater in Renode or on a unit.
+- **A network shell on the stock module** (`docs/module/front-panel-service.md`, Lever 1): the factory CnE has
+  `TelnetShellEnable = '1'` (a **BridgeCo default** — runtime changes go to the user-CnE log at 0x60000, empty in the
+  test, and the B&W Zeppelin Air's factory CnE matches), and the stock app opens an **unauthenticated BridgeCo sds
+  shell on TCP 10000** — `get`/`set` (CnE), `fburn`, `fu`, `filetransfer`, `flashtest` — seen in Renode
+  (`denon/tools/telnet_probe_emu.py`, both the `Shell=TELNET` and the `Shell=UART1` control). `[EMU]`; the one open item
+  is whether a real unit binds it to its network interface (one `nc <ip> 10000` confirms). The PIC's NetLink+WPS×7 combo
+  (`Shell=TELNET`) only moves the primary console, it is not the port's gate.
+- **The DPMS/Develop network-update mode** (`docs/module/front-panel-service.md`, Lever 2): `[RE]`-proven on the PIC
+  side (sends PID/PWD/URL + `0xB3`); that the module fetches and installs from a PIC-supplied URL is **not yet
+  verified**.
 
 ## Not done
 - **Spotify Connect from a Spotify app**: Spotify refuses the test account the audio key of every track
