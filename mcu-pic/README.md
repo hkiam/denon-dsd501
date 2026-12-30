@@ -9,6 +9,24 @@ Gerät ist er nie gelaufen.** Das Projekt braucht ihn derzeit nicht, der Origina
 - als Nachschlagewerk: So spricht der PIC mit dem Netzwerkmodul,
 - als Grundlage, falls der PIC einmal mehr können oder Fehler verlieren soll.
 
+## Reifegrad
+
+Als Nachbau weit, als Firmware für ein echtes Gerät ein Laborprototyp.
+
+| Bereich | Stand |
+|---|---|
+| Logik | 300 von 300 Funktionen im Test gleich dem Original |
+| Zusammenspiel, Zeitverhalten | im Simulator gleich, dabei 56 % des Codes durchlaufen; Update-Übertragung fehlt |
+| Echte Hardware | nie erprobt |
+| Flashen und Rückweg | Bootloader nicht gesichert, Ablauf unerprobt |
+| Robustheit | wie das Original, samt seinen [Fehlern](docs/fehler.md) |
+
+Der Simulator beruht auf unserem Verständnis der Bausteine; was wir falsch verstanden haben, deckt er nicht auf. 46 Funktionen und
+die Daten stammen weiterhin aus Denons Datei. Im Gerät brächte der Nachbau heute keinen Vorteil, nur Risiko.
+
+Vor einem Einsatz nötig: Bootloader und externes Flash sichern, Rückweg zum Original durchspielen, Ersttest auf einem Ersatzgerät mit
+abgeklemmten Lautsprechern, danach Dauerbetrieb mit Standby, Netzausfall und Schutzabschaltung.
+
 ## Dokumentation
 
 | Datei | Inhalt |
