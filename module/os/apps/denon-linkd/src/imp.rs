@@ -17,6 +17,8 @@ use zd1_link::spi::spec::status;
 use zd1_linkd::records::{self, Servers, Wifi};
 
 const SOCKET: &str = "/run/zd1link";
+/// denon-bt's command socket (module/os/apps/denon-bt): the NetLink button sends `pairing on` here.
+const BLUETOOTH: &str = "/run/denon-bt";
 /// There once the PIC has taken our ready, until the next boot. A second ready makes it start over (amplifiers, DSP, its
 /// 30 reads) [PIC 501app link_dispatch, reg 0x11]: not after a mere restart of this program.
 const GREETED: &str = "/run/denon-pic-ready";
@@ -278,6 +280,20 @@ impl App {
                     say("the PIC resets the module");
                     sync();
                     unsafe { libc::kill(1, libc::SIGTERM) }; // init stops the services and restarts
+                }
+                Out::Bluetooth(line) => {
+                    // denon-bt is its own process and may be absent or slow; this loop services the PIC's SPI in real time
+                    // and must not block on connect/write. A short-lived thread does the best-effort send (a rare button).
+                    std::thread::spawn(move || {
+                        let r = UnixStream::connect(BLUETOOTH).and_then(|mut s| {
+                            s.set_write_timeout(Some(Duration::from_secs(1)))?;
+                            writeln!(s, "{line}")
+                        });
+                        match r {
+                            Ok(()) => say(&format!("denon-bt: {line}")),
+                            Err(e) => say(&format!("Bluetooth is off or the stick is unplugged ({line}): {e}")),
+                        }
+                    });
                 }
             }
         }

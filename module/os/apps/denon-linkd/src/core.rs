@@ -63,6 +63,9 @@ pub enum Out {
     Restart,
     /// A factory reset asked for at the speaker: the settings, networks and pairings too.
     Reset,
+    /// A line for denon-bt's `/run/denon-bt` (e.g. `pairing on`): the NetLink button, where the page's Bluetooth
+    /// controls would send the same.
+    Bluetooth(String),
 }
 
 /// The PIC's configuration reads after ready.
@@ -732,12 +735,16 @@ impl Core {
         }
     }
 
+    /// The Bluetooth receiver has an adapter, or had one before its source lost the power.
+    fn has_adapter(&self, now: Instant) -> bool {
+        self.adapter.is_some_and(|t| now < t + ADAPTER)
+    }
+
     /// Nobody plays on a source without power for the Bluetooth adapter: on to the one with, or no phone finds us.
     fn rest(&mut self, now: Instant) {
         let ours = self.input() && self.way == Way::AirPlay;
         let nobody = self.session == Session::Off && self.panel.source == Some("net") && self.panel.on == Some(true);
-        let adapter = self.adapter.is_some_and(|t| now < t + ADAPTER);
-        if !adapter || self.starting || self.confirm.is_some() || self.front.1 == player::PLAYING || !(ours || nobody) {
+        if !self.has_adapter(now) || self.starting || self.confirm.is_some() || self.front.1 == player::PLAYING || !(ours || nobody) {
             self.idle = None;
             return;
         }
@@ -877,6 +884,15 @@ impl Core {
             if code == stock::DRC_JBCONNECT {
                 self.reads = Reads::Idle; // its setup network instead of the configuration
                 return self.log("JBConnect (the stock setup network) isn't there: zd1 wifi, or the web page");
+            }
+            if code == stock::DRC_NETLINK {
+                // The front NetLink button (a short press at home): what the page's "new device" does. The adapter needs
+                // the source with power first; denon-bt keeps the wish until it is there. No adapter, nothing changes.
+                if self.has_adapter(now) {
+                    self.want(now, Way::Dlna);
+                }
+                self.out.push(Out::Bluetooth("pairing on".into()));
+                return self.log("NetLink button: Bluetooth pairing on");
             }
             return self.log(format!("PIC key 0x{code:02x}: not used"));
         };

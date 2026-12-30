@@ -104,8 +104,12 @@ Bluetooth, `denon-bt` spielt und verbindet mit Lautstärke, Titel und Tasten.
 - **Quelle:** Der PIC nimmt der Buchse auf der Quelle AirPlay und im Standby den Strom. Bluetooth läuft deshalb auf
   seiner Quelle DLNA (`F0 03 00 03 09`). War einmal ein Stick da, wechselt `denon-linkd` dorthin, sobald 60 s niemand
   spielt (300 s, solange ein Sender nur pausiert).
-- **Koppeln:** Weboberfläche, Musikdienste, Bluetooth, „Neues Gerät koppeln". Offen für 3 Minuten, ohne Code; solange
-  noch kein Handy gekoppelt ist, immer. Kopplungen liegen in `/data/zd1/bluetooth`.
+- **Koppeln:** Weboberfläche, Musikdienste, Bluetooth, „Neues Gerät koppeln", **oder die NetLink-Taste am Gerät kurz
+  drücken** (wie der Pairing-Knopf einer Bluetooth-Box). Offen für 3 Minuten, ohne Code; solange noch kein Handy
+  gekoppelt ist, immer. Kopplungen liegen in `/data/zd1/bluetooth`.
+  Die Taste wechselt zuerst auf die Quelle, auf der der Stick Strom hat; was gerade spielt, hört auf. Der PIC schickt
+  sie als `reg 0x48 = 0xDA` (kurzer Druck, solange kein Menü offen ist), `denon-linkd` macht daraus `pairing on` an
+  `/run/denon-bt`. Am Gerät noch nicht geprüft.
 - **Grenzen:** nicht erreichbar, solange AirPlay, Spotify oder Snapcast spielen und im Standby; nur SBC; Vor und Zurück
   der Fernbedienung sperrt der PIC auf dieser Quelle; auch Systemtöne des Handys schalten den Lautsprecher um.
 - **Lizenz:** BTstack ist nur für private, nicht kommerzielle Nutzung frei.

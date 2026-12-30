@@ -563,6 +563,32 @@ fn keys_reach_the_receiver_in_front_only() {
     assert_eq!(r.core.front(), (0, 0));
 }
 
+#[test]
+fn the_netlink_button_asks_for_bluetooth_pairing() {
+    let mut r = Rig::up();
+    // the front NetLink button, whatever plays: denon-bt makes the speaker discoverable (or keeps the wish)
+    r.write_f(0x48, stock::DRC_NETLINK, 0);
+    assert!(r.out.contains(&Out::Bluetooth("pairing on".into())));
+    // an unmapped code is not mistaken for it
+    r.out.clear();
+    r.write_f(0x48, 0x97, 0);
+    assert!(!r.out.iter().any(|o| matches!(o, Out::Bluetooth(_))));
+}
+
+#[test]
+fn the_netlink_button_brings_the_adapter_its_power() {
+    let mut r = Rig::up();
+    r.app(1, "session on airplay");
+    r.app(1, "state playing airplay");
+    r.write_f(0x48, stock::DRC_NETLINK, 0);
+    r.drain();
+    assert!(r.pic.airplay && !r.pic.dlna, "no adapter: the sender plays on");
+    r.app(2, "adapter");
+    r.write_f(0x48, stock::DRC_NETLINK, 0);
+    r.drain();
+    assert!(r.pic.dlna && !r.pic.airplay);
+}
+
 fn unlock(r: &mut Rig, id: u64, seq: u16) {
     let m = codec::encode_msg(&msg::Unlock).unwrap();
     r.app(id, &format!("host {seq} {}", zd1_text::hex(&m)));
