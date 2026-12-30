@@ -39,7 +39,7 @@ Lücke: Wird in diesen 2 min der Strom getrennt, bleibt die neue.
 |---|---|
 | LAN-Kabel an den Router, Seite am Handy öffnen, WLAN wählen | geht |
 | Eigenes WLAN des Lautsprechers | offen, siehe unten |
-| WPS-Taste am Router | offen; `wpa_supplicant` ist ohne WPS gebaut |
+| WPS-Taste am Lautsprecher, dann am Router | geht, `denon/README.md` |
 
 Eigenes WLAN: Nokias Treiber `sulu_wlan.ko` lehnt den Modus „Zugangspunkt“ ab, kennt nur Station, Ad-hoc und Mithören. Der
 erste Versuch, ein Ad-hoc-Netz über `wpa_supplicant` zu starten, scheiterte schon im Stack darüber (`SIOCSIWESSID: Invalid

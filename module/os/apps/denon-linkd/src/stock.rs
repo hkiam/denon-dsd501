@@ -52,9 +52,25 @@ pub mod reg {
     pub const PRESET: u8 = 0x52;
     /// F: b0 = a key: [`super::key`]
     pub const DRC: u8 = 0x48;
-    /// V: 14 CC 00 00: the country its board is strapped for isn't the one we answered
+    /// V: `01 "PBC"` WPS, please; `01 "PIN" SSID` from its menu; `01 "OFF"` its page was left [menu_wps_button]
+    pub const WPS: u8 = 0x6C;
+    // both ways
+    /// V: the PIC's 14 CC 00 00: the country its board is strapped for isn't the one we answered. Ours:
+    /// [`super::WPS_DOWN`], [`super::WPS_UP`].
     pub const COMMAND: u8 = 0xF1;
+    // the module's
+    /// F: how WPS went, for the PIC's page: [`super::WPS_JOINED`] ...
+    pub const WPS_RESULT: u8 = 0x6A;
 }
+
+/// The WPS key, which hangs on the module: the PIC opens its page then, not while a LAN cable is reported.
+pub const WPS_DOWN: [u8; 3] = [0x0C, 1, 1];
+pub const WPS_UP: [u8; 3] = [0x0C, 0, 2];
+/// "Connected"
+pub const WPS_JOINED: [u8; 2] = [1, 0x30];
+pub const WPS_TIMEOUT: [u8; 2] = [1, 0x35];
+/// "Connection failed": any other
+pub const WPS_FAILED: [u8; 2] = [1, 0x31];
 
 /// The PIC wants the bootloader (its update mode).
 pub const HCR_BL2: u16 = 0x2120;
@@ -214,6 +230,10 @@ pub fn net_status(net: &Net) -> [u8; 2] {
     };
     [how, if net.wired { b'1' } else { b'2' }]
 }
+
+/// "An address of its own, on the Wi-Fi": the PIC takes its "a LAN cable is in" back only at an address on the Wi-Fi, not
+/// at "no network" [ui_update, reg 0x32; HW 2026-12-30: the cable pulled, and at the WPS key it asked to unplug it].
+pub const NET_NO_CABLE: [u8; 2] = *b"32";
 
 /// The network the speaker is on, as the PIC is told.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

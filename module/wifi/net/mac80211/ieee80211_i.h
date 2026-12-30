@@ -87,6 +87,8 @@ struct ieee80211_sta_bss {
 	size_t wpa_ie_len;
 	u8 *rsn_ie;
 	size_t rsn_ie_len;
+	u8 *wps_ie;
+	size_t wps_ie_len;
 	u8 *wmm_ie;
 	size_t wmm_ie_len;
 	u8 *ht_ie;
@@ -809,6 +811,7 @@ struct ieee802_11_elems {
 	u8 *rsn;
 	u8 *erp_info;
 	u8 *ext_supp_rates;
+	u8 *wps;
 	u8 *wmm_info;
 	u8 *wmm_param;
 	u8 *ht_cap_elem;
@@ -830,6 +833,7 @@ struct ieee802_11_elems {
 	u8 ibss_params_len;
 	u8 challenge_len;
 	u8 wpa_len;
+	u8 wps_len;
 	u8 rsn_len;
 	u8 erp_info_len;
 	u8 ext_supp_rates_len;

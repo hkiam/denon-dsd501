@@ -4,6 +4,7 @@
 use crate::cne::{self, BOOT, Cne};
 use crate::panel::{self, Panel};
 use crate::stock::{self, Line, Net, Play, reg, session};
+use crate::wps::Outcome;
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 use zd1_hostlink::{Err as HostErr, codec, msg};
@@ -43,6 +44,8 @@ const ADAPTER: Duration = Duration::from_secs(30);
 /// How long the display speaks of pairing: as long as denon-bt keeps it open.
 const PAIRING: Duration = Duration::from_secs(180);
 const PAIRING_TITLE: &str = "Bluetooth Pairing"; // the PIC's own menus are English
+/// The WPS key goes up for the PIC this long after it went down: one message each.
+const KEY_HELD: Duration = Duration::from_millis(200);
 /// The clock again.
 const CLOCK: Duration = Duration::from_secs(3600);
 
@@ -66,6 +69,8 @@ pub enum Out {
     Restart,
     /// A factory reset asked for at the speaker: the settings, networks and pairings too.
     Reset,
+    /// Start WPS (then [`Core::wps_done`]), or stop the one that runs.
+    Wps(bool),
     /// A line for denon-bt's `/run/denon-bt`, as the page sends them.
     Bluetooth(String),
 }
@@ -113,6 +118,14 @@ enum OwnKeys {
     Until(Instant, u8),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Wps {
+    Off,
+    On,
+    /// told to stop: over with [`Core::wps_done`]
+    Stopping,
+}
+
 struct Confirm {
     client: u64,
     seq: u16,
@@ -131,9 +144,13 @@ pub struct Core {
     waking: Option<Instant>,  // asked for DLNA out of standby
     adapter: Option<Instant>, // the Bluetooth receiver has one, it said then
     pairing: Option<Instant>, // asked for with the NetLink key; the display says so until then
-    preset: Option<u8>,       // the PIC is on this one, 1-3, and awake
-    wanted: Option<u8>,       // its station: asked for, and the radio hasn't said a word yet
-    idle: Option<Instant>,    // nobody has played since, where the adapter has no power
+    wps: Wps,
+    wps_net: bool,           // the PIC has `NET_NO_CABLE` for it, not the network's state
+    cable: bool,             // the PIC believes in a LAN cable
+    wps_up: Option<Instant>, // the PIC hears then that the key is up
+    preset: Option<u8>,      // the PIC is on this one, 1-3, and awake
+    wanted: Option<u8>,      // its station: asked for, and the radio hasn't said a word yet
+    idle: Option<Instant>,   // nobody has played since, where the adapter has no power
     own_keys: OwnKeys,
     volume: Option<u32>,
     net: Net,
@@ -169,6 +186,10 @@ impl Core {
             waking: None,
             adapter: None,
             pairing: None,
+            wps: Wps::Off,
+            wps_net: false,
+            cable: false,
+            wps_up: None,
             preset: None,
             wanted: None,
             idle: None,
@@ -292,6 +313,10 @@ impl Core {
             self.pairing = None;
             self.show_track();
         }
+        if self.wps_up.is_some_and(|t| now >= t) {
+            self.wps_up = None;
+            self.send(reg::COMMAND, stock::WPS_UP.to_vec());
+        }
         if self.unsaved.is_some_and(|t| now >= t + SETTLED) {
             self.unsaved = None;
             self.out.push(Out::Save);
@@ -331,6 +356,10 @@ impl Core {
             return;
         }
         self.send(reg::NET_STATUS, stock::net_status(&net).to_vec());
+        self.wps_net = false;
+        if !net.ip.is_empty() {
+            self.cable = net.wired;
+        }
         if net.ip.is_empty() {
             self.all("net down");
         } else {
@@ -405,6 +434,16 @@ impl Core {
                     self.store(now, cne::COUNTRY, &cc.to_string());
                 }
                 p => self.log(format!("PIC command {p:02x?}: not used")),
+            },
+            (reg::WPS, true) => match e.payload() {
+                [1, b'P', b'B', b'C', ..] if self.wps == Wps::Off => self.wps_start(),
+                [1, b'P', b'B', b'C', ..] => {} // its page, opened by our key
+                [1, b'O', b'F', b'F', ..] => self.wps_stop(),
+                // a name may follow
+                _ => {
+                    self.log("WPS with a PIN: not done, only by push button");
+                    self.send(reg::WPS_RESULT, stock::WPS_FAILED.to_vec());
+                }
             },
             (reg::SHUTDOWN, false) => {
                 self.log("the PIC is about to cut the power");
@@ -752,7 +791,12 @@ impl Core {
     fn rest(&mut self, now: Instant) {
         let ours = self.input() && self.way == Way::AirPlay;
         let nobody = self.session == Session::Off && self.panel.source == Some("net") && self.panel.on == Some(true);
-        if !self.has_adapter(now) || self.starting || self.confirm.is_some() || self.front.1 == player::PLAYING || !(ours || nobody) {
+        if !self.has_adapter(now)
+            || self.starting
+            || self.confirm.is_some()
+            || self.front.1 == player::PLAYING
+            || !(ours || nobody)
+        {
             self.idle = None;
             return;
         }
@@ -855,6 +899,48 @@ impl Core {
             self.pairing = Some(now + PAIRING);
             self.want(now, Way::Dlna);
             self.show_track();
+        }
+    }
+
+    /// The WPS key: once more stops it. The PIC shows its page, and that it is over; with a LAN cable it wouldn't, and WPS
+    /// goes on without.
+    pub fn wps(&mut self, now: Instant) {
+        if self.wps != Wps::Off {
+            return self.wps_stop();
+        }
+        self.wps_start();
+        if !self.starting && !self.net.wired {
+            if std::mem::take(&mut self.cable) {
+                self.wps_net = true;
+                self.send(reg::NET_STATUS, stock::NET_NO_CABLE.to_vec());
+            }
+            self.send(reg::COMMAND, stock::WPS_DOWN.to_vec());
+            self.wps_up = Some(now + KEY_HELD);
+        }
+    }
+    fn wps_start(&mut self) {
+        self.log("WPS: press the router's key within 2 min");
+        self.wps = Wps::On;
+        self.out.push(Out::Wps(true));
+    }
+    fn wps_stop(&mut self) {
+        if self.wps == Wps::On {
+            self.wps = Wps::Stopping;
+            self.out.push(Out::Wps(false));
+        }
+    }
+    /// WPS is over.
+    pub fn wps_done(&mut self, o: Outcome) {
+        self.wps = Wps::Off;
+        self.log(format!("WPS: {o:?}"));
+        let r = match o {
+            Outcome::Joined => stock::WPS_JOINED,
+            Outcome::TimedOut => stock::WPS_TIMEOUT,
+            Outcome::Failed | Outcome::Stopped => stock::WPS_FAILED,
+        };
+        self.send(reg::WPS_RESULT, r.to_vec());
+        if o != Outcome::Joined && std::mem::take(&mut self.wps_net) {
+            self.send(reg::NET_STATUS, stock::net_status(&self.net).to_vec());
         }
     }
 

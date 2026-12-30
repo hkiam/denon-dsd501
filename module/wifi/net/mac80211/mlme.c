@@ -156,6 +156,10 @@ void ieee802_11_parse_elems(u8 *start, size_t len,
 						elems->wmm_param = pos;
 						elems->wmm_param_len = elen;
 					}
+				} else if (pos[3] == 4 && !elems->wps) {
+					/* OUI Type 4 - WPS IE (its first) */
+					elems->wps = pos;
+					elems->wps_len = elen;
 				}
 			}
 			break;
@@ -2248,6 +2252,7 @@ static void ieee80211_rx_bss_free(struct ieee80211_sta_bss *bss)
 {
 	kfree(bss->wpa_ie);
 	kfree(bss->rsn_ie);
+	kfree(bss->wps_ie);
 	kfree(bss->wmm_ie);
 	kfree(bss->ht_ie);
 	kfree(bss_mesh_id(bss));
@@ -2697,6 +2702,22 @@ static void ieee80211_rx_bss_info(struct net_device *dev,
 		kfree(bss->rsn_ie);
 		bss->rsn_ie = NULL;
 		bss->rsn_ie_len = 0;
+	}
+
+	if (elems.wps &&
+	    (!bss->wps_ie || bss->wps_ie_len != elems.wps_len + 2 ||
+	     memcmp(bss->wps_ie + 2, elems.wps, elems.wps_len))) {
+		kfree(bss->wps_ie);
+		bss->wps_ie = kmalloc(elems.wps_len + 2, GFP_ATOMIC);
+		if (bss->wps_ie) {
+			memcpy(bss->wps_ie, elems.wps - 2, elems.wps_len + 2);
+			bss->wps_ie_len = elems.wps_len + 2;
+		} else
+			bss->wps_ie_len = 0;
+	} else if (!elems.wps && bss->wps_ie) {
+		kfree(bss->wps_ie);
+		bss->wps_ie = NULL;
+		bss->wps_ie_len = 0;
 	}
 
 	/*
@@ -3458,6 +3479,15 @@ static int ieee80211_sta_config_auth(struct net_device *dev,
 	struct ieee80211_sta_bss *bss, *selected = NULL;
 	int top_rssi = 0, freq;
 
+	/* No SSID is none to join, not any (IEEE80211_STA_AUTO_SSID_SEL):
+	 * wpa_supplicant clears it to disconnect, and we joined the next
+	 * open network. Here, not where it is asked for: a request may be
+	 * older than that. */
+	if (!(ifsta->flags & IEEE80211_STA_SSID_SET)) {
+		ifsta->state = IEEE80211_DISABLED;
+		return -1;
+	}
+
 	if (!(ifsta->flags & (IEEE80211_STA_AUTO_SSID_SEL |
 	    IEEE80211_STA_AUTO_BSSID_SEL | IEEE80211_STA_AUTO_CHANNEL_SEL))) {
 		ifsta->state = IEEE80211_AUTHENTICATE;
@@ -4153,6 +4183,14 @@ ieee80211_sta_scan_result(struct net_device *dev,
 		iwe.u.data.length = bss->rsn_ie_len;
 		current_ev = iwe_stream_add_point(current_ev, end_buf, &iwe,
 						  bss->rsn_ie);
+	}
+
+	if (bss && bss->wps_ie) {
+		memset(&iwe, 0, sizeof(iwe));
+		iwe.cmd = IWEVGENIE;
+		iwe.u.data.length = bss->wps_ie_len;
+		current_ev = iwe_stream_add_point(current_ev, end_buf, &iwe,
+						  bss->wps_ie);
 	}
 
 	if (bss && bss->supp_rates_len > 0) {

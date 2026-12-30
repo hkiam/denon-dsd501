@@ -9,6 +9,7 @@
 
 use std::io::{self, ErrorKind};
 use std::os::unix::net::UnixDatagram;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 pub use zd1_hostlink::{WifiSecurity, WifiState};
 
@@ -26,7 +27,8 @@ pub struct Wpa {
 impl Wpa {
     /// The supplicant on `iface`, attached for its events.
     pub fn open(iface: &str) -> io::Result<Wpa> {
-        let ours = format!("/run/zd1/wpa-{iface}.{}", std::process::id());
+        static N: AtomicU32 = AtomicU32::new(0); // more than one in a process: zd1-linkd's Watch, WPS
+        let ours = format!("/run/zd1/wpa-{iface}.{}.{}", std::process::id(), N.fetch_add(1, Ordering::Relaxed));
         let _ = std::fs::create_dir_all("/run/zd1");
         let _ = std::fs::remove_file(&ours);
         let sock = UnixDatagram::bind(&ours)?;

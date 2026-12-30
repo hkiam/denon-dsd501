@@ -14,6 +14,8 @@ path = "src/main.rs"
 
 # The logic (stock, cne, core): host-testable.
 [dependencies]
+hmac = { version = "0.13", default-features = false }
+sha1 = { version = "0.11", default-features = false }
 zd1-hostlink.workspace = true
 zd1-link.workspace = true
 zd1-text.workspace = true

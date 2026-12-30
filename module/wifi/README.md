@@ -30,8 +30,13 @@ against their binary. Then our changes, in this repository's history:
   ours), served once joined, gets the last scan's results if that is less than 10 s old: a new one would take the
   radio off the AP's channel just after the join.
 
-Nokia's own two other changes are not here: the WPS element in scan results (`wps_ie=`) and freeing BSS entries not heard
-for a while. Nothing here uses the first.
+- Without an SSID nothing is joined. 2.6.24 takes that for "any" and joins the strongest open network, and wpa_supplicant
+  clears the SSID whenever it disconnects: a neighbour's, up to 8 times in 4 s [HW 2026-12-30].
+- The WPS element (vendor 00:50:F2, type 4; the first, if a beacon has more) is kept with the BSS and given out in the scan
+  results as one more `IWEVGENIE`, as the WPA one is: without it wpa_supplicant finds no router whose key was pressed.
+  Nokia's stack had an event of its own for it (`wps_ie=`).
+
+Nokia's own other change is not here: freeing BSS entries not heard for a while.
 
 ## The build
 `kernel.py` prepares vanilla 2.6.24.7 (linux-stable's tag, `os.toml [wifi]`) for out-of-tree modules: Nokia's

@@ -4,19 +4,22 @@ use crate::buttons::Button;
 use crate::cne::{self, Cne};
 use crate::core::{Core, Out};
 use crate::stock::{Net, reg};
+use crate::wps::{self, Outcome};
 use dm870::DevMem;
 use dm870::gpio::{Level, Pin, gpio};
 use dm870::pads::{self, pads};
 use dm870::timers::timers;
 use std::io::{ErrorKind, Read, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant, SystemTime};
 use zd1_hostlink::codec::{self, Val};
 use zd1_hostlink::{Err as HostErr, NetMode, Record};
 use zd1_link::Link;
 use zd1_link::spi::spec::status;
 use zd1_linkd::records::{self, Servers, Wifi};
+use zd1_net::wpa::Wpa;
 
 const SOCKET: &str = "/run/zd1link";
 /// denon-bt's command socket (module/os/apps/denon-bt): the NetLink key sends `pairing on` here.
@@ -52,6 +55,8 @@ struct App {
     state_sent: Vec<u8>,
     /// a record a network client reads in pieces: (client, record, its bytes)
     pieces: Vec<(u64, u8, Vec<u8>)>,
+    /// WPS under way: how it went comes here, and its end is asked for there
+    wps: Option<(mpsc::Receiver<Outcome>, Arc<AtomicBool>)>,
 }
 
 fn say(s: &str) {
@@ -97,6 +102,7 @@ pub fn main() {
         stamps: records::watch_stamps(),
         state_sent: Vec::new(),
         pieces: Vec::new(),
+        wps: None,
     };
     app.link.set_plain_host(true);
     app.link.set_value(reg::VERSION, VERSION);
@@ -124,7 +130,7 @@ pub fn main() {
 
     let mut last_activity = timers(app.link.mmio()).now();
     let mut last_second = Instant::now();
-    let mut netlink = Button::default();
+    let (mut netlink, mut wps) = (Button::default(), Button::default());
     let (mut waits_since, mut last_nap) = (Instant::now(), Instant::now());
     loop {
         let before = app.link.activity();
@@ -150,6 +156,19 @@ pub fn main() {
         app.read_clients();
         if netlink.pressed(Instant::now(), gpio(app.link.mmio()).level(Pin::X17P17) == Level::Low) {
             app.core.netlink(Instant::now());
+        }
+        if wps.pressed(Instant::now(), gpio(app.link.mmio()).level(Pin::SrSpiMiso) == Level::Low) {
+            app.core.wps(Instant::now());
+        }
+        if let Some((r, _)) = &app.wps
+            && let Some(o) = match r.try_recv() {
+                Ok(o) => Some(o),
+                Err(mpsc::TryRecvError::Empty) => None,
+                Err(mpsc::TryRecvError::Disconnected) => Some(Outcome::Failed),
+            }
+        {
+            app.wps = None;
+            app.core.wps_done(o);
         }
         app.core.tick(Instant::now());
         if last_second.elapsed() >= Duration::from_secs(1) && !app.core.reading() {
@@ -286,6 +305,23 @@ impl App {
                     say("the PIC resets the module");
                     sync();
                     unsafe { libc::kill(1, libc::SIGTERM) }; // init stops the services and restarts
+                }
+                Out::Wps(true) => {
+                    let (done, r) = mpsc::channel();
+                    let stop = Arc::new(AtomicBool::new(false));
+                    self.wps = Some((r, stop.clone()));
+                    std::thread::spawn(move || {
+                        normal_priority(); // the key alone takes this CPU a while
+                        let _ = done.send(run_wps(&stop).unwrap_or_else(|e| {
+                            say(&format!("WPS: {e}"));
+                            Outcome::Failed
+                        }));
+                    });
+                }
+                Out::Wps(false) => {
+                    if let Some((_, stop)) = &self.wps {
+                        stop.store(true, Ordering::Relaxed);
+                    }
                 }
                 Out::Bluetooth(line) => {
                     // denon-bt is its own process and may be absent or slow; this loop services the PIC's SPI in real time
@@ -463,6 +499,63 @@ impl App {
             _ => format!("!no record {n}").into_bytes(),
         }
     }
+}
+
+/// This thread like everybody else's, not the link's.
+fn normal_priority() {
+    unsafe {
+        let normal: libc::sched_param = std::mem::zeroed();
+        libc::syscall(libc::SYS_sched_setscheduler, 0, libc::SCHED_OTHER, &raw const normal);
+    }
+}
+
+/// WPS by push button with the Wi-Fi service's supplicant, up to its 2 min: the network that comes is kept, the
+/// preferred one from now on, and the service starts again with it.
+fn run_wps(stop: &AtomicBool) -> Result<Outcome, String> {
+    const LONGEST: Duration = Duration::from_secs(130); // the supplicant says so itself after 120
+    const GOODBYE: Duration = Duration::from_secs(3); // from the network to the end of the talk with the router
+    let mut w = Wpa::open("wlan0").map_err(|e| format!("the Wi-Fi is off ({e})"))?;
+    let ask = |w: &mut Wpa, c: &str| match w.request(c) {
+        Ok(r) if r == "OK" => Ok(()),
+        Ok(r) => Err(format!("{c}: {r}")),
+        Err(e) => Err(format!("{c}: {e}")),
+    };
+    ask(&mut w, "SET wps_cred_processing 1")?; // to us, instead of joining by itself
+    ask(&mut w, "WPS_PBC")?;
+    let (mut until, mut network) = (Instant::now() + LONGEST, None);
+    let end = loop {
+        for e in w.events() {
+            match wps::network(&e) {
+                Some(Ok(n)) if network.is_none() => {
+                    network = Some(n);
+                    until = Instant::now() + GOODBYE;
+                }
+                Some(Err(why)) => say(&format!("WPS: a network we can't join: {why}")),
+                _ => {}
+            }
+            if let Some(o) = wps::over(&e) {
+                until = Instant::now();
+                if o != Outcome::Joined && network.is_none() {
+                    return Ok(o);
+                }
+            }
+        }
+        if Instant::now() >= until {
+            break network;
+        }
+        if network.is_none() && stop.load(Ordering::Relaxed) {
+            let _ = ask(&mut w, "WPS_CANCEL");
+            return Ok(Outcome::Stopped);
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    };
+    let Some(n) = end else {
+        let _ = ask(&mut w, "WPS_CANCEL");
+        return Ok(Outcome::Failed);
+    };
+    write_setting("wifi.add", &n)?;
+    sync();
+    Ok(Outcome::Joined)
 }
 
 /// Write a setting or do an action, applied at once.

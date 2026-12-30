@@ -7,6 +7,7 @@ use crate::cne::{BOOT, Cne};
 use crate::core::{Core, Out};
 use crate::panel::{self, Panel};
 use crate::stock::{self, Net, Play, session};
+use crate::wps::{self, Outcome};
 use dm870::Mmio;
 use dm870::gpio::{self, Pin};
 use dm870::spi_slave::BASE as SPI;
@@ -80,8 +81,11 @@ struct Pic {
     source: u8,
     muted: u8,
     on: u8,
-    dots: bool, // on a preset, until something streams
-    v510: bool, // presses its own select key twice at 0x51 = 2A
+    dots: bool,  // on a preset, until something streams
+    cable: bool, // the last address was the LAN's: locks the WPS page
+    wps_key: bool,
+    wps: Option<u8>, // its WPS page: 0, then the result
+    v510: bool,      // presses its own select key twice at 0x51 = 2A
 }
 
 struct Rig {
@@ -242,7 +246,12 @@ impl Rig {
                 let at = s.find("<icon id=\"play\">").unwrap() + 16;
                 self.pic.play = s[at..].split('<').next().unwrap().into();
             }
-            0x32 => self.pic.net = d.try_into().unwrap(),
+            0x32 => {
+                self.pic.net = d.try_into().unwrap();
+                if d[0] != b'0' {
+                    self.pic.cable = d[1] == b'1';
+                }
+            }
             0x38 => self.pic.ip = String::from_utf8(d.to_vec()).unwrap(),
             // [handle_remote_command]: the text's length from the first byte; an ack for each
             0xF0 => {
@@ -261,6 +270,17 @@ impl Rig {
             }
             0xCF => self.pic.clock = std::str::from_utf8(&d[..10]).unwrap().parse().ok(),
             0xE2 => self.pic.may_cut_power = d[0] == 1,
+            // the key as its main loop sees it, then [menu_wps_button]
+            0xF1 => {
+                assert_eq!(d[0], 0x0C);
+                let was = std::mem::replace(&mut self.pic.wps_key, d[1] == 1);
+                if !was && d[1] == 1 && self.pic.wps.is_none() && !self.pic.cable {
+                    self.pic.wps = Some(0);
+                    self.write_v(0x6C, b"\x01PBC");
+                }
+            }
+            0x6A if self.pic.wps.is_some() => self.pic.wps = Some(d[1]),
+            0x6A => {}
             0x00 if d.is_empty() => {} // nothing waits
             r => panic!("a message the PIC doesn't know: 0x{r:02x} {d:02x?}"),
         }
@@ -569,7 +589,8 @@ fn a_key_counts_once_when_steady() {
     let t = Instant::now();
     let at = |ms| t + Duration::from_millis(ms);
     let mut b = Button::default();
-    let presses = |b: &mut Button, levels: &[(u64, bool)]| levels.iter().filter(|&&(ms, d)| b.pressed(at(ms), d)).count();
+    let presses =
+        |b: &mut Button, levels: &[(u64, bool)]| levels.iter().filter(|&&(ms, d)| b.pressed(at(ms), d)).count();
     assert_eq!(presses(&mut b, &[(0, true), (500, true)]), 0, "down since before we ran");
     assert_eq!(presses(&mut b, &[(600, false), (700, false)]), 0);
     assert_eq!(presses(&mut b, &[(800, true), (810, false), (820, true), (860, true)]), 0, "it bounces");
@@ -609,6 +630,111 @@ fn the_netlink_key_opens_bluetooth_pairing() {
     r.drain();
     assert!(r.pic.dlna && r.pic.title.as_deref() == Some("Song"));
     assert!(!r.lines().iter().any(|l| l.starts_with("audio") || l.starts_with("yield")));
+}
+
+#[test]
+fn the_wps_key_starts_it_once_and_the_pic_hears_how_it_went() {
+    let mut r = Rig::up();
+    let runs = |r: &mut Rig| -> Vec<bool> {
+        let out = std::mem::take(&mut r.out);
+        out.iter().filter_map(|o| if let Out::Wps(on) = o { Some(*on) } else { None }).collect()
+    };
+    runs(&mut r);
+    r.core.wps(r.now);
+    r.drain();
+    assert_eq!((r.pic.wps, r.pic.wps_key), (Some(0), true), "its page");
+    assert_eq!(runs(&mut r), [true], "the page's own wish is the same one");
+    r.wait(1);
+    r.drain();
+    assert!(!r.pic.wps_key, "and up again");
+    r.core.wps_done(Outcome::Joined);
+    r.drain();
+    assert_eq!(r.pic.wps, Some(0x30));
+    // left at the speaker
+    r.pic.wps = None;
+    r.core.wps(r.now);
+    r.drain();
+    r.pic.wps = None;
+    r.write_v(0x6C, b"\x01OFF");
+    r.write_v(0x6C, b"\x01OFF");
+    assert_eq!(runs(&mut r), [true, false]);
+    r.core.wps(r.now);
+    assert_eq!(runs(&mut r), [], "not before the last one is over");
+    r.core.wps_done(Outcome::Stopped);
+    // the key again stops it; the time is up
+    for (o, code) in [(Outcome::Stopped, 0x31), (Outcome::TimedOut, 0x35), (Outcome::Failed, 0x31)] {
+        r.wait(1);
+        r.drain();
+        r.core.wps(r.now);
+        r.drain();
+        r.core.wps(r.now);
+        r.drain();
+        assert_eq!(runs(&mut r), [true, false]);
+        r.core.wps_done(o);
+        r.drain();
+        assert_eq!(r.pic.wps.take(), Some(code));
+    }
+    // with a LAN cable the PIC keeps its page shut: without
+    r.core.net(Net { ip: "192.0.2.5".into(), wired: true, fixed: false });
+    r.drain();
+    r.core.wps(r.now);
+    r.drain();
+    assert_eq!((runs(&mut r), r.pic.wps), (vec![true], None));
+    r.core.wps_done(Outcome::Joined);
+    r.drain();
+    // the cable pulled, no network yet: its page opens; the network's state is back if nothing comes of it
+    for o in [Outcome::TimedOut, Outcome::Joined] {
+        r.core.net(Net { ip: "192.0.2.5".into(), wired: true, fixed: false });
+        r.drain();
+        r.core.net(Net::default());
+        r.wait(1);
+        r.drain();
+        assert!(r.pic.cable && r.pic.net == *b"00");
+        r.core.wps(r.now);
+        r.drain();
+        assert_eq!((runs(&mut r), r.pic.wps), (vec![true], Some(0)));
+        r.core.wps_done(o);
+        r.wait(1);
+        r.drain();
+        assert_eq!(r.pic.net, if o == Outcome::Joined { *b"32" } else { *b"00" });
+        r.pic.wps = None;
+    }
+    r.core.net(Net { ip: "192.0.2.6".into(), wired: false, fixed: false });
+    r.drain();
+    assert_eq!(r.pic.net, *b"22");
+    // from its menu; with a PIN not
+    r.pic.wps = Some(0);
+    r.write_v(0x6C, b"\x01PINHome");
+    r.drain();
+    assert_eq!((runs(&mut r), r.pic.wps), (vec![], Some(0x31)));
+    r.write_v(0x6C, b"\x01PBC");
+    r.turn();
+    assert_eq!(runs(&mut r), [true]);
+}
+
+#[test]
+fn a_wps_network() {
+    let hex = |s: &str| zd1_text::hex(s.as_bytes());
+    let cred = |auth: &str, ssid: &str, key: &str| {
+        let a = |t: &str, v: String| format!("{t}{:04x}{v}", v.len() / 2);
+        let c = a("1026", "01".into()) + &a("1045", hex(ssid)) + &a("1003", auth.into()) + &a("1027", hex(key));
+        wps::network(&format!("WPS-CRED-RECEIVED {}", a("100e", c)))
+    };
+    let ieee = "f42c6fc52df0ebef9ebb4b90b38a5f902e83fe1b135a70e23aed762e9710a12e"; // 802.11's own example
+    let net = Some(Ok(format!("wpa2 {ieee} IEEE")));
+    assert_eq!(cred("0020", "IEEE", "password"), net);
+    assert_eq!(cred("0022", "IEEE", "password\0"), net, "WPA and WPA2; the string's end counted");
+    assert_eq!(cred("0020", "My Home", &ieee.to_uppercase()), Some(Ok(format!("wpa2 {ieee} My Home"))), "ready made");
+    assert_eq!(cred("0001", "Cafe", ""), Some(Ok("open Cafe".into())));
+    for bad in [cred("0020", "Home", "short"), cred("0002", "Home", "password"), cred("0020", "", "password")] {
+        assert!(matches!(bad, Some(Err(_))));
+    }
+    assert!(matches!(wps::network("WPS-CRED-RECEIVED 100e00ff10"), Some(Err(_))), "cut off");
+    assert_eq!(wps::network("WPS-SUCCESS "), None);
+    assert_eq!(wps::over("WPS-SUCCESS "), Some(Outcome::Joined));
+    assert_eq!(wps::over("WPS-TIMEOUT Requested operation timed out"), Some(Outcome::TimedOut));
+    assert_eq!(wps::over("WPS-FAIL msg=8 config_error=18"), Some(Outcome::Failed));
+    assert_eq!(wps::over("WPS-AP-AVAILABLE-PBC "), None);
 }
 
 #[test]

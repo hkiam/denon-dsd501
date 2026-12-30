@@ -503,7 +503,9 @@ name = "denon-linkd"
 version = "0.1.0"
 dependencies = [
  "dm870",
+ "hmac",
  "libc",
+ "sha1 0.11.0",
  "zd1-hostlink",
  "zd1-link",
  "zd1-linkd",
