@@ -69,8 +69,8 @@ beim Start hinein. Der PIC kennt keine Slots, deshalb entscheidet `init` (`modul
   gegen Beschädigung geschützt, nicht signiert: Wer das Passwort hat, kann einspielen. Ohne eingerichtete Datenpartition
   geht es nicht.
 
-Geprüft nur im Emulator, mit absichtlich kaputten Versionen und gezogenem Stecker: `denon/tools/emu_update.py`. **Am Gerät
-noch offen:** Dauer des Schreibens und des Starts, und wie der PIC den Neustart des Moduls verträgt.
+Geprüft im Emulator, mit absichtlich kaputten Versionen und gezogenem Stecker (`denon/tools/emu_update.py`), und am Gerät:
+Rückfall auf die vorige Version (2026-12-29), Einspielen und Bestätigen (2026-12-30).
 
 ## SSH
 Dropbear auf Port 22, nur für `root`, mit Schlüssel oder Passwort; Weiterleitungen sind nicht einkompiliert.
@@ -98,9 +98,10 @@ Bluetooth, `denon-bt` spielt und verbindet mit Lautstärke, Titel und Tasten.
 
 - **Stick:** TP-Link UB500 (`2357:0604`, Realtek RTL8761BU). Hat eine andere Ausführung einen anderen Chip, braucht sie
   eine andere Firmware und einen Eintrag in `module/bt/btd.c`.
-- **Stand:** am Gerät geprüft (2026-12-30): Handy gekoppelt, Ton ohne Aussetzer (gut eine Minute), Titel im Display. Als
+- **Stand:** am Gerät geprüft (2026-12-30): Handy gekoppelt, auch per NetLink-Taste, rund 55 min Musik am Stück mit einem
+  Aussetzer (Ursache offen), Titel im Display. Als
   Update installiert, ist der Stick rund 45 s nach dem Einschalten bereit, auch nachdem der PIC der Buchse beim Start kurz
-  den Strom genommen hat. Offen: Dauerbetrieb, Tasten und Lautstärke vom Handy, Wiederverbinden, Standby, ein
+  den Strom genommen hat. Offen: Tasten und Lautstärke vom Handy, Wiederverbinden, Standby, ein
   USB-Speicherstick.
 - **Quelle:** Der PIC nimmt der Buchse auf der Quelle AirPlay und im Standby den Strom. Bluetooth läuft deshalb auf
   seiner Quelle DLNA (`F0 03 00 03 09`). War einmal ein Stick da, wechselt `denon-linkd` dorthin, sobald 60 s niemand
@@ -111,12 +112,37 @@ Bluetooth, `denon-bt` spielt und verbindet mit Lautstärke, Titel und Tasten.
   Die Taste wechselt zuerst auf die Quelle, auf der der Stick Strom hat; was gerade spielt, läuft weiter, bis das
   Handy spielt. Das Display zeigt „Bluetooth Pairing". Sie hängt am Modul, nicht am PIC (GPIO 0, gedrückt = low; WPS:
   GPIO 9): `denon-linkd` liest sie selbst, deshalb geht sie auch mit LAN-Kabel.
+- **Zweites Handy:** Während eines spielt, darf ein anderes koppeln, wird danach aber getrennt; spielt keines, übernimmt
+  das nächste. Bisher nur mit `bt_sim.py` geprüft.
 - **Grenzen:** nicht erreichbar, solange AirPlay, Spotify oder Snapcast spielen und im Standby; nur SBC; Vor und Zurück
   der Fernbedienung sperrt der PIC auf dieser Quelle; auch Systemtöne des Handys schalten den Lautsprecher um.
 - **Lizenz:** BTstack ist nur für private, nicht kommerzielle Nutzung frei.
 
 Ohne Stick prüfen: `bt_sim.py --serve 7788 x TON.sbc` auf dem Mac, dann
 `ARGS="--hci tcp:MAC:7788 --dir /tmp/bt" denon/tools/dev.py IP push linkd web bluetooth`.
+
+## WLAN per WPS
+WPS-Taste am Lautsprecher drücken, dann innerhalb von 2 Minuten WPS am Router starten. Der Lautsprecher merkt sich das Netz
+als bevorzugtes und verbindet sich. Noch einmal drücken bricht ab.
+- **Anzeige:** Der PIC zeigt seine Seite „WPS" und danach, ob es geklappt hat. Mit LAN-Kabel hält er sie geschlossen; WPS
+  läuft dann ohne Anzeige.
+- **Wie:** `denon-linkd` liest die Taste (GPIO 9), meldet sie dem PIC (Block F1, `0C`) und lässt `wpa_supplicant` die
+  Anmeldung machen. Das Ergebnis bekommt der PIC auf Register 6A. Das Menü „WPS" des PIC geht genauso, eine PIN nicht.
+- **Grenzen:** nur WPA2 oder offene Netze; mit reinem WPA3 gibt es kein WPS. Am Router muss WPS eingeschaltet sein.
+- **Zugangsdaten:** Der Schlüssel liegt wie jeder andere auf der Datenpartition und steht in keinem Protokoll
+  (`wpa_supplicant -q`, sonst schriebe er ihn auf die Konsole).
+- **LAN-Kabel vorher abgezogen:** Der PIC vergisst „LAN steckt" bei „kein Netz" nicht und zeigte statt seiner Seite
+  „Power off and unplug Ethernet cable …". `denon-linkd` meldet ihm deshalb vor der Taste kurz eine Adresse im WLAN
+  (Register 32, `32`).
+- **Stand:** am Gerät geprüft (2026-12-30): 9 s vom Tastendruck bis zum gespeicherten WLAN, nach 14 s eine Adresse.
+  Offen am Gerät: die Seite „WPS" im Display.
+
+**Kabel abziehen, weiter im WLAN:** Linux 2.6.24 behält Adresse und Route von `eth0` ohne Kabel; der Lautsprecher war im WLAN
+und trotzdem nicht erreichbar. `init` gibt sie nach 3 s ohne Kabel auf, sofern das WLAN eine Adresse hat, und startet
+`eth0` neu, wenn das Kabel wieder steckt. Mit fester LAN-Adresse geschieht das nicht. Am Gerät offen.
+
+**Offene Netze in der Nähe:** Ohne eingerichtetes WLAN verband sich der alte WLAN-Stack kurz mit offenen Netzen, auch in
+Version c346991. Behoben in `module/wifi`; derselbe Test am Gerät ergab vorher 28 Anmeldeversuche, danach keinen.
 
 ## Internetradio
 `module/os/apps/denon-radio` spielt MP3, AAC und AAC+ (HTTP und HTTPS); was bei Ausfällen passiert, steht im README dort.
@@ -171,8 +197,8 @@ damit Neustart und Flashen. Werkseinstellungen im Menü des Lautsprechers lösch
   PIC springt beim Aufwachen auf seine alte Quelle zurück, `denon-linkd` fragt dann ein zweites Mal.
 
 ## Nur am Gerät zu klären
-- Update über das Netz und Rückfall auf die vorige Version, solange die serielle Konsole noch angeschlossen ist
-- Bluetooth mit echtem Stick: Treiber, Firmware des Chips, Reichweite, Verhalten echter Handys
+- Bluetooth: Reichweite, Lautstärke und Tasten vom Handy, Wiederverbinden, Standby, zwei Handys
+- WPS-Seite im Display; Erreichbarkeit im WLAN nach dem Abziehen des LAN-Kabels
 - Uhrzeit mit Zeitzone; Netzwerkmenü des PIC mit MAC und DNS; ob V510 die beiden Tastencodes wirklich schickt
 - Kaltstart, Tasten am Gerät, Quellenwechsel, Ausschalten, Bestätigungstaste
 - Übrige Befehle der Weboberfläche: Quelle, Aus- und Einschalten, Sleeptimer, Helligkeit, Sprache, Uhr
@@ -184,6 +210,6 @@ damit Neustart und Flashen. Werkseinstellungen im Menü des Lautsprechers lösch
   (`error audio key 0 1`, am Gerät gesehen 2026-12-28; librespot-org/librespot#1649, `docs/streaming.md`). In unserem Code
   nicht lösbar; über AirPlay spielt Spotify.
 - WLAN-Empfangsstärke für das Display (Anfrage 0xF1 `11`)
-- WLAN-Einrichtung ohne LAN-Kabel (eigenes WLAN des Lautsprechers, WPS): `firmware/webui-plan.md`
+- WLAN-Einrichtung über ein eigenes WLAN des Lautsprechers, für Router ohne WPS: `firmware/webui-plan.md`
 - Titel/Interpret von Snapcast (dort steht nur „Snapcast" auf dem Display)
 - DLNA und USB der Stock-Firmware

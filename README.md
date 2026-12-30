@@ -1,7 +1,8 @@
 # Denon Cocoon DSD-501 — neue Firmware
 
 *New open firmware that revives the Denon Cocoon DSD-501 after its app and cloud services were shut down.
-AirPlay, internet radio, Bluetooth and a web UI, without the vanished app. Everyday use needs no opening or soldering;
+AirPlay, internet radio, Bluetooth (with a USB stick) and a web UI, without the vanished app. The speaker's own keys start
+Bluetooth pairing and Wi-Fi setup (WPS). Everyday use needs no opening or soldering;
 only the one-time initial flash needs the module's serial console. (Details in German below.)*
 
 <p align="center">
@@ -16,12 +17,12 @@ only the one-time initial flash needs the module's serial console. (Details in G
      Kein Produkt-/Pressefoto aus dem Netz verwenden (Urheberrecht). -->
 
 > **Status:** Läuft auf dem echten Gerät und ist dort bestätigt — Start, AirPlay mit Ton, Internetradio (rund
-> 7 h am Stück gehört), Lautstärke, Quellentaste, Display, SSH und Weboberfläche. Das OS ist seit dem 2026-12-29
+> 7 h am Stück gehört), Bluetooth mit echtem USB-Stick, Koppeln per Taste, Lautstärke, Quellentaste, Display, SSH und
+> Weboberfläche. Das OS ist seit dem 2026-12-29
 > **dauerhaft in den NAND geflasht** (App-Partition, eingespielt über die serielle Konsole via BL2-TFTP) und startet
 > von dort als Rescue-System, das im RAM läuft. Auch **System-Updates über das Netz mit Rückfall** sind seither am
-> echten Gerät bestätigt (ein fehlerhaftes Update fällt automatisch auf die vorige Version zurück); nur der
-> Bluetooth-Stick ist bisher nur im Emulator geprüft. Einzelheiten unten und
-> in [`denon/README.md`](denon/README.md).
+> echten Gerät bestätigt (ein fehlerhaftes Update fällt automatisch auf die vorige Version zurück). **Neu** ist das
+> WLAN per WPS-Taste: Anmelden und Speichern klappen am Gerät, die Anzeige im Display ist noch zu prüfen. Einzelheiten unten und in [`denon/README.md`](denon/README.md).
 
 ## Worum es geht
 
@@ -41,16 +42,49 @@ die serielle Modul-Konsole.
   Display (auch mit Umlauten). **Am Gerät mit Ton bestätigt.**
 - **Internetradio** (MP3, AAC, AAC+; HTTP/HTTPS): suchen, hören, als Preset auf die Quellentaste legen (Plätze
   1–3). Suche über radio-browser.info. **Quellentaste, Ton, Display und rund 7 h Dauerbetrieb am Gerät bestätigt.**
-- **Bluetooth** über einen USB-Stick (vorbereitet für TP-Link UB500 / Realtek RTL8761BU): Koppeln, Abspielen,
-  Lautstärke, Titel. *Nur mit simuliertem Handy und Chip geprüft — echter Stick steht aus.*
+- **Bluetooth** über einen USB-Stick (TP-Link UB500 / Realtek RTL8761BU) in der USB-Buchse: Der Cocoon wird zum
+  Bluetooth-Lautsprecher. Gekoppelt wird mit der **NetLink-Taste** oder in der Weboberfläche; das Handy bleibt auch nach dem
+  Ausschalten gekoppelt. **Koppeln, Ton (rund 55 min am Stück, ein kurzer Aussetzer) und Titel im Display am Gerät
+  bestätigt.** *Offen: Lautstärke und Tasten vom Handy, Wiederverbinden, Standby.*
+- **WLAN per WPS-Taste:** Taste am Lautsprecher drücken, WPS am Router starten, fertig; kein Kennwort eintippen, kein
+  LAN-Kabel. **Am Gerät bestätigt: 9 s bis zum gespeicherten WLAN, nach 14 s hatte er seine Adresse.** *Offen: die Anzeige
+  im Display und das Umstecken vom LAN-Kabel aufs WLAN; beides hakte im ersten Test und ist seither geändert.*
 - **Weboberfläche** unter `http://GERÄT/` zum Einrichten (WLAN, Name, Passwort) und Bedienen; dazu **SSH** für
   Wartung. Ohne Lautsprecher ansehen: `cargo run -p denon-web --example demo`.
 - **Updates über das Netz** mit automatischem Rückfall auf die vorige Version, falls eine neue nicht startet.
-  *Im Emulator mit absichtlich kaputten Versionen geprüft; am Gerät offen.*
+  **Einspielen und Rückfall am Gerät bestätigt.**
 - **Datenpartition**: Einstellungen, WLAN, Kopplungen und SSH-Schlüssel überstehen Neustart und Flashen.
 
-Was noch offen ist oder fehlt (u. a. Spotify Connect, WLAN-Einrichtung ohne LAN-Kabel, einige Befehle nur im
-Emulator geprüft), steht ehrlich in [`denon/README.md`](denon/README.md).
+Was noch offen ist oder fehlt (u. a. Spotify Connect, einige Befehle nur im Emulator geprüft), steht ehrlich in
+[`denon/README.md`](denon/README.md).
+
+## Im Alltag
+
+**Zum ersten Mal ins WLAN**, wenn die neue Firmware auf dem Gerät ist:
+
+| Weg | So geht es |
+|---|---|
+| **WPS-Taste** | WPS am Lautsprecher kurz drücken, innerhalb von 2 Minuten WPS am Router starten. Der Lautsprecher merkt sich das WLAN. |
+| **LAN-Kabel** | Lautsprecher an den Router stecken, `http://GERÄT/` öffnen, WLAN auswählen, Kabel abziehen. Geht immer, auch wenn der Router kein WPS hat. |
+
+WPS braucht ein WLAN mit WPA2, und am Router muss es eingeschaltet sein; mit reinem WPA3 gibt es kein WPS. Das
+Standardpasswort der Weboberfläche ist `denon`. Es ist öffentlich bekannt, also gleich ändern (Einstellungen, Sicherheit).
+
+**Handy per Bluetooth koppeln:**
+1. USB-Stick einstecken. Nach dem Einschalten ist er nach rund 45 Sekunden bereit.
+2. **NetLink-Taste** kurz drücken. Koppeln ist jetzt 3 Minuten lang möglich, das Display zeigt „Bluetooth Pairing“.
+3. Am Handy in den Bluetooth-Einstellungen den Lautsprecher auswählen. Einen Code braucht es nicht.
+
+Ein zweites Handy lässt sich genauso koppeln, die Musik des ersten läuft dabei weiter *(bisher nur im Simulator geprüft)*.
+Solange AirPlay, Spotify oder Snapcast spielen und im Standby ist Bluetooth nicht erreichbar.
+
+**Tasten am Lautsprecher mit neuer Aufgabe:**
+
+| Taste | Wirkung |
+|---|---|
+| **NetLink** kurz | Bluetooth koppeln, 3 Minuten lang |
+| **WPS** kurz | WLAN per WPS einrichten, 2 Minuten lang; noch einmal drücken bricht ab |
+| **Quelle** | wechselt auch auf die Radiosender 1 bis 3 |
 
 ## Wie es funktioniert
 
@@ -61,6 +95,16 @@ Das Projekt ersetzt **nur die Firmware des Netzwerkmoduls** durch ein kleines Li
 behält seine Original-Firmware** und läuft unverändert weiter — das neue Modul spricht dafür genau die Sprache,
 die der PIC-Code vorgibt. Das hält den Eingriff klein und reversibel: Die Original-Firmware lässt sich jederzeit
 wieder einspielen.
+
+Drei Stellen, an denen das nicht von selbst ging:
+- **USB-Buchse:** Der Treiber im alten Linux-Kernel (2.6.24) kommt mit Bluetooth-Sticks nicht zurecht. Ein eigener
+  Treiber für den MUSB-Controller ([`module/musb`](module/musb/)) übernimmt die Buchse, ohne den Kernel zu tauschen.
+- **NetLink- und WPS-Taste:** Sie hängen am Netzwerkmodul, nicht am PIC. Das neue System liest sie direkt und meldet WPS
+  dem PIC so, wie es die Original-Firmware tat; damit bleibt dessen WPS-Seite im Display nutzbar.
+- **WLAN-Stack:** Er meldet dem System jetzt, welche Router WPS anbieten. Außerdem verbindet er sich nicht mehr von selbst
+  mit offenen WLANs in der Nähe, wenn keines eingerichtet ist ([`module/wifi`](module/wifi/README.md)).
+- **LAN-Kabel abziehen:** Der alte Kernel schickt weiter alles an den leeren Anschluss. Das System gibt dessen Adresse
+  deshalb auf, sobald das WLAN steht.
 
 Mehr dazu: [`DENON-PORT.md`](DENON-PORT.md) (Überblick der Änderungen), [`firmware/`](firmware/) (Vorgehen,
 Hardware-Bringup, Dialekt-Entwurf, Belege) und [`docs/`](docs/) (Technik des Moduls, Protokoll, Recovery).
