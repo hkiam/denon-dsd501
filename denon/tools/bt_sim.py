@@ -629,10 +629,52 @@ async def main():
     check("calls the phone", True)
     await asyncio.sleep(1)
 
-    print("-- a second phone, and forgetting")
+    print("-- a second phone")
+    if first.radio.classic_connections:
+        await first.connection.disconnect()
+    await asyncio.sleep(0.5)
+    first.new_remote()
+    await first.connect()
+    await first.control()
+    await btd.line("peer on")
+    btd.pcm = b""
+    playing = asyncio.create_task(first.play(a.tone, 6))
+    await btd.line("stream")
     btd.send("pairing on")
     await btd.line("pairing on")
-    check("is found", SPEAKER in await second.find())
+    check("is found while the first plays", SPEAKER in await second.find())
+    await second.connect()
+    check("pairs", await btd.line("phones 2"))
+    btd.lines.clear()
+    try:
+        await asyncio.wait_for(second.control(), 2)
+    except Exception as e:  # pylint: disable=broad-except
+        print("    refused:", type(e).__name__)
+    await asyncio.sleep(1)
+    check("doesn't take the speaker", not [x for x in btd.lines if x.startswith(("peer", "stop"))], btd.lines)
+    await playing
+    check("the first stops by itself", await btd.line("stop"))
+    seconds = len(btd.pcm) / 4 / 44100
+    check("all of its sound arrived", 5.7 < seconds < 6.3, f"{seconds:.2f} s")
+    if second.radio.classic_connections:
+        await second.connection.disconnect()
+    await asyncio.sleep(0.3)
+    second.new_remote()
+    await second.connect()
+    btd.lines.clear()
+    await second.control()
+    check("then it may", (await btd.line("peer on")).upper().endswith(":02"))
+    btd.pcm = b""
+    await second.play(a.tone, 2)
+    check("and plays", await btd.line("stream") and await btd.line("stop"))
+    seconds = len(btd.pcm) / 4 / 44100
+    check("all of it arrives", 1.7 < seconds < 2.3, f"{seconds:.2f} s")
+    btd.send("pause")
+    check("its keys are its own", await asyncio.wait_for(second.player.keys.get(), 3) == ids.PAUSE)
+    check("not the first's", first.player.keys.empty())
+
+    print("-- forgetting")
+    btd.send("pairing on")
     btd.send("pairing off")
     await btd.line("pairing off")
     btd.send("forget")

@@ -31,6 +31,9 @@
  *
  * Who may connect: a paired phone always; another one only while pairing is on (it is while none is paired), and then
  * without a code: the speaker has nothing to show one on that a person would look at.
+ *
+ * One phone at a time has the speaker. While it plays another one may pair, but is sent away; once it doesn't, the next
+ * one to connect takes its place.
  */
 #define _GNU_SOURCE
 #include <errno.h>
@@ -306,6 +309,27 @@ static void peer_gone(void) {
     }
 }
 
+/* Whether the phone at `address` may have the speaker. If another one has it and doesn't play, that one leaves. */
+static bool may_come(const bd_addr_t address) {
+    uint16_t sound = a2dp_cid, keys = avrcp_cid;
+
+    if (!peer_on || !bd_addr_cmp(peer, address))
+        return true;
+    if (streaming)
+        return false;
+    a2dp_cid = avrcp_cid = 0; /* what still comes from it isn't the phone's any more */
+    playing = false;
+    peer_gone();
+    if (sound)
+        a2dp_sink_disconnect(sound);
+    if (keys)
+        avrcp_disconnect(keys);
+    return true;
+}
+
+/* An A2DP or AVRCP event's connection: in all but the one that establishes it at the same place. */
+static uint16_t cid_of(const uint8_t *e) { return little_endian_read_16(e, 3); }
+
 /* ---- the sound ---- */
 
 static void decoded(int16_t *data, int frames, int channels, int sample_rate, void *context) {
@@ -354,6 +378,7 @@ static void stream(bool on) {
 
 static void a2dp_event(uint8_t type, uint16_t channel, uint8_t *e, uint16_t size) {
     bd_addr_t a;
+    uint16_t cid;
 
     UNUSED(channel);
     UNUSED(size);
@@ -363,12 +388,18 @@ static void a2dp_event(uint8_t type, uint16_t channel, uint8_t *e, uint16_t size
     case A2DP_SUBEVENT_SIGNALING_CONNECTION_ESTABLISHED:
         if (a2dp_subevent_signaling_connection_established_get_status(e))
             break;
-        a2dp_cid = a2dp_subevent_signaling_connection_established_get_a2dp_cid(e);
+        cid = a2dp_subevent_signaling_connection_established_get_a2dp_cid(e);
         a2dp_subevent_signaling_connection_established_get_bd_addr(e, a);
+        if (!may_come(a)) {
+            a2dp_sink_disconnect(cid);
+            break;
+        }
+        a2dp_cid = cid;
         peer_is(a);
         break;
     case A2DP_SUBEVENT_SIGNALING_MEDIA_CODEC_SBC_CONFIGURATION:
-        rate = a2dp_subevent_signaling_media_codec_sbc_configuration_get_sampling_frequency(e);
+        if (cid_of(e) == a2dp_cid)
+            rate = a2dp_subevent_signaling_media_codec_sbc_configuration_get_sampling_frequency(e);
         break;
     case A2DP_SUBEVENT_STREAM_ESTABLISHED:
         if (a2dp_subevent_stream_established_get_status(e))
@@ -376,14 +407,18 @@ static void a2dp_event(uint8_t type, uint16_t channel, uint8_t *e, uint16_t size
         a2dp_sink_delay_report(a2dp_subevent_stream_established_get_a2dp_cid(e), seid, DELAY);
         break;
     case A2DP_SUBEVENT_STREAM_STARTED:
-        stream(true);
+        if (cid_of(e) == a2dp_cid)
+            stream(true);
         break;
     case A2DP_SUBEVENT_STREAM_SUSPENDED:
     case A2DP_SUBEVENT_STREAM_STOPPED:
     case A2DP_SUBEVENT_STREAM_RELEASED:
-        stream(false);
+        if (cid_of(e) == a2dp_cid)
+            stream(false);
         break;
     case A2DP_SUBEVENT_SIGNALING_CONNECTION_RELEASED:
+        if (cid_of(e) != a2dp_cid)
+            break;
         stream(false);
         a2dp_cid = 0;
         peer_gone();
@@ -397,6 +432,7 @@ static void a2dp_event(uint8_t type, uint16_t channel, uint8_t *e, uint16_t size
 
 static void avrcp_event(uint8_t type, uint16_t channel, uint8_t *e, uint16_t size) {
     bd_addr_t a;
+    uint16_t cid;
 
     UNUSED(channel);
     UNUSED(size);
@@ -406,14 +442,21 @@ static void avrcp_event(uint8_t type, uint16_t channel, uint8_t *e, uint16_t siz
     case AVRCP_SUBEVENT_CONNECTION_ESTABLISHED:
         if (avrcp_subevent_connection_established_get_status(e))
             break;
-        avrcp_cid = avrcp_subevent_connection_established_get_avrcp_cid(e);
+        cid = avrcp_subevent_connection_established_get_avrcp_cid(e);
         avrcp_subevent_connection_established_get_bd_addr(e, a);
+        if (!may_come(a)) {
+            avrcp_disconnect(cid);
+            break;
+        }
+        avrcp_cid = cid;
         peer_is(a);
         avrcp_target_support_event(avrcp_cid, AVRCP_NOTIFICATION_EVENT_VOLUME_CHANGED);
         avrcp_target_volume_changed(avrcp_cid, volume);
         avrcp_controller_get_supported_events(avrcp_cid);
         break;
     case AVRCP_SUBEVENT_CONNECTION_RELEASED:
+        if (cid_of(e) != avrcp_cid)
+            break;
         avrcp_cid = 0;
         playing = false;
         peer_gone();
@@ -428,7 +471,8 @@ static void avrcp_controller_event(uint8_t type, uint16_t channel, uint8_t *e, u
 
     UNUSED(channel);
     UNUSED(size);
-    if (type != HCI_EVENT_PACKET || hci_event_packet_get_type(e) != HCI_EVENT_AVRCP_META || !avrcp_cid)
+    if (type != HCI_EVENT_PACKET || hci_event_packet_get_type(e) != HCI_EVENT_AVRCP_META || !avrcp_cid ||
+        cid_of(e) != avrcp_cid)
         return;
     switch (e[2]) {
     case AVRCP_SUBEVENT_GET_CAPABILITY_EVENT_ID:
@@ -478,7 +522,8 @@ static void set_volume(int v, bool tell_phone) {
 static void avrcp_target_event(uint8_t type, uint16_t channel, uint8_t *e, uint16_t size) {
     UNUSED(channel);
     UNUSED(size);
-    if (type != HCI_EVENT_PACKET || hci_event_packet_get_type(e) != HCI_EVENT_AVRCP_META)
+    if (type != HCI_EVENT_PACKET || hci_event_packet_get_type(e) != HCI_EVENT_AVRCP_META || !avrcp_cid ||
+        cid_of(e) != avrcp_cid)
         return;
     switch (e[2]) {
     case AVRCP_SUBEVENT_NOTIFICATION_VOLUME_CHANGED:
