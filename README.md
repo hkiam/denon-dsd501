@@ -22,7 +22,7 @@ only the one-time initial flash needs the module's serial console. (Details in G
 > **dauerhaft in den NAND geflasht** (App-Partition, eingespielt über die serielle Konsole via BL2-TFTP) und startet
 > von dort als Rescue-System, das im RAM läuft. Auch **System-Updates über das Netz mit Rückfall** sind seither am
 > echten Gerät bestätigt (ein fehlerhaftes Update fällt automatisch auf die vorige Version zurück). **Neu** ist das
-> WLAN per WPS-Taste: Anmelden und Speichern klappen am Gerät, die Anzeige im Display ist noch zu prüfen. Einzelheiten unten und in [`denon/README.md`](denon/README.md).
+> WLAN per WPS-Taste, ebenfalls am Gerät bestätigt. Einzelheiten unten und in [`denon/README.md`](denon/README.md).
 
 ## Worum es geht
 
@@ -47,8 +47,8 @@ die serielle Modul-Konsole.
   Ausschalten gekoppelt. **Koppeln, Ton (rund 55 min am Stück, ein kurzer Aussetzer) und Titel im Display am Gerät
   bestätigt.** *Offen: Lautstärke und Tasten vom Handy, Wiederverbinden, Standby.*
 - **WLAN per WPS-Taste:** Taste am Lautsprecher drücken, WPS am Router starten, fertig; kein Kennwort eintippen, kein
-  LAN-Kabel. **Am Gerät bestätigt: 9 s bis zum gespeicherten WLAN, nach 14 s hatte er seine Adresse.** *Offen: die Anzeige
-  im Display und das Umstecken vom LAN-Kabel aufs WLAN; beides hakte im ersten Test und ist seither geändert.*
+  LAN-Kabel. **Am Gerät bestätigt: 9 s bis zum gespeicherten WLAN, nach 14 s hatte er seine Adresse;
+  Anzeige im Display, Abbrechen und der Wechsel vom LAN-Kabel aufs WLAN.**
 - **Weboberfläche** unter `http://GERÄT/` zum Einrichten (WLAN, Name, Passwort) und Bedienen; dazu **SSH** für
   Wartung. Ohne Lautsprecher ansehen: `cargo run -p denon-web --example demo`.
 - **Updates über das Netz** mit automatischem Rückfall auf die vorige Version, falls eine neue nicht startet.

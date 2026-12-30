@@ -134,12 +134,12 @@ als bevorzugtes und verbindet sich. Noch einmal drücken bricht ab.
 - **LAN-Kabel vorher abgezogen:** Der PIC vergisst „LAN steckt" bei „kein Netz" nicht und zeigte statt seiner Seite
   „Power off and unplug Ethernet cable …". `denon-linkd` meldet ihm deshalb vor der Taste kurz eine Adresse im WLAN
   (Register 32, `32`).
-- **Stand:** am Gerät geprüft (2026-12-30): 9 s vom Tastendruck bis zum gespeicherten WLAN, nach 14 s eine Adresse.
-  Offen am Gerät: die Seite „WPS" im Display.
+- **Stand:** am Gerät geprüft (2026-12-30): 9 s vom Tastendruck bis zum gespeicherten WLAN, nach 14 s eine Adresse;
+  die Seite „WPS" im Display und das Abbrechen mit der Taste.
 
 **Kabel abziehen, weiter im WLAN:** Linux 2.6.24 behält Adresse und Route von `eth0` ohne Kabel; der Lautsprecher war im WLAN
 und trotzdem nicht erreichbar. `init` gibt sie nach 3 s ohne Kabel auf, sofern das WLAN eine Adresse hat, und startet
-`eth0` neu, wenn das Kabel wieder steckt. Mit fester LAN-Adresse geschieht das nicht. Am Gerät offen.
+`eth0` neu, wenn das Kabel wieder steckt. Mit fester LAN-Adresse geschieht das nicht. Abziehen am Gerät geprüft (2026-12-30).
 
 **Offene Netze in der Nähe:** Ohne eingerichtetes WLAN verband sich der alte WLAN-Stack kurz mit offenen Netzen, auch in
 Version c346991. Behoben in `module/wifi`; derselbe Test am Gerät ergab vorher 28 Anmeldeversuche, danach keinen.
@@ -198,7 +198,6 @@ damit Neustart und Flashen. Werkseinstellungen im Menü des Lautsprechers lösch
 
 ## Nur am Gerät zu klären
 - Bluetooth: Reichweite, Lautstärke und Tasten vom Handy, Wiederverbinden, Standby, zwei Handys
-- WPS-Seite im Display; Erreichbarkeit im WLAN nach dem Abziehen des LAN-Kabels
 - Uhrzeit mit Zeitzone; Netzwerkmenü des PIC mit MAC und DNS; ob V510 die beiden Tastencodes wirklich schickt
 - Kaltstart, Tasten am Gerät, Quellenwechsel, Ausschalten, Bestätigungstaste
 - Übrige Befehle der Weboberfläche: Quelle, Aus- und Einschalten, Sleeptimer, Helligkeit, Sprache, Uhr
