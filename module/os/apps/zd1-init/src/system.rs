@@ -331,10 +331,45 @@ fn ethernet(c: &Ctx) -> Start {
 /// sulu_eth can lose its receiver under load: every frame is dropped from then on, until the interface goes down and
 /// up again [HW 2026-12-28]. That is done here, in place: the address stays, the default route is put back, and the
 /// receivers keep their connections.
+///
+/// And the cable: 2.6.24 keeps eth0's address and routes without one, and with the Wi-Fi on the same network every answer
+/// went there: the speaker was joined and couldn't be reached [HW 2026-12-30]. With the Wi-Fi to go to, eth0 gives them
+/// up, and starts again once the cable is back. Not with a fixed address: nothing runs then, and nothing is checked.
 #[derive(Default)]
 struct EthernetHealth {
     seen: Option<(u64, u64)>,
     stuck: u32,
+    cable: Cable,
+}
+
+#[derive(Default)]
+struct Cable {
+    out: u32,
+    given_up: bool,
+}
+
+#[derive(Debug, PartialEq)]
+enum CableStep {
+    GiveUp,
+    Back,
+}
+
+/// Checks in a row (one a second) without a cable: a switch that restarts is no reason.
+const CABLE_OUT: u32 = 3;
+
+impl Cable {
+    fn step(&mut self, plugged: bool, wifi: bool) -> Option<CableStep> {
+        if plugged {
+            self.out = 0;
+            return std::mem::take(&mut self.given_up).then_some(CableStep::Back);
+        }
+        self.out = (self.out + 1).min(CABLE_OUT);
+        if self.given_up || self.out < CABLE_OUT || !wifi {
+            return None;
+        }
+        self.given_up = true;
+        Some(CableStep::GiveUp)
+    }
 }
 
 /// Checks in a row (one a second) with frames dropped and none received.
@@ -367,11 +402,21 @@ impl Check for EthernetHealth {
     }
 
     fn check(&mut self, _: Instant) -> Option<String> {
+        let plugged = Iface::open("eth0").is_ok_and(|e| e.carrier());
+        let wifi = !plugged && Iface::open("wlan0").is_ok_and(|w| w.carrier() && w.ipv4().is_some());
+        match self.cable.step(plugged, wifi) {
+            Some(CableStep::GiveUp) => {
+                ethernet_down();
+                say("ethernet: no cable: over the Wi-Fi from now on");
+            }
+            Some(CableStep::Back) => return Some("the cable is back".into()),
+            None => {}
+        }
         let counters = eth_rx(&std::fs::read_to_string("/proc/net/dev").ok()?)?;
         if !self.lost(counters) {
             return None;
         }
-        *self = Self::default();
+        (self.seen, self.stuck) = (None, 0);
         let gateway = std::fs::read_to_string("/proc/net/route").ok().and_then(|r| default_gateway(&r, "eth0"));
         let eth = Iface::open("eth0").ok()?;
         let _ = eth.down();
@@ -483,7 +528,8 @@ fn wifi(c: &Ctx) -> Start {
     {
         say(&format!("wifi: no SSID set: {e}"));
     }
-    let mut procs = vec![command(&["wpa_supplicant", "-Dwext", "-iwlan0", &format!("-c{WPA_CONF}")])];
+    // quiet: what WPS brings, the key too, it would say on the console
+    let mut procs = vec![command(&["wpa_supplicant", "-q", "-Dwext", "-iwlan0", &format!("-c{WPA_CONF}")])];
     if nets.is_empty() {
         say("wifi: no network (zd1 wifi): the radio scans when asked");
         return Start::Run(procs);
@@ -748,6 +794,20 @@ mod tests {
         assert!(h.lost((3300, 60)));
         let mut h = EthernetHealth::default();
         assert!(!h.lost((5, 0)) && !h.lost((5, 0)) && !h.lost((5, 0)), "a quiet network");
+    }
+
+    #[test]
+    fn the_cable() {
+        let mut c = Cable::default();
+        for _ in 0..9 {
+            assert_eq!(c.step(false, false), None, "nowhere else to go");
+        }
+        assert_eq!(c.step(false, true), Some(CableStep::GiveUp), "the Wi-Fi came later");
+        assert_eq!((c.step(false, true), c.step(false, false)), (None, None), "once");
+        assert_eq!((c.step(true, false), c.step(true, false)), (Some(CableStep::Back), None));
+        assert_eq!((c.step(false, true), c.step(false, true), c.step(true, true)), (None, None, None), "a short one");
+        assert_eq!((c.step(false, true), c.step(false, true)), (None, None), "counted anew");
+        assert_eq!(c.step(false, true), Some(CableStep::GiveUp));
     }
 
     #[test]
