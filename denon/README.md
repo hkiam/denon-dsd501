@@ -98,9 +98,10 @@ Bluetooth, `denon-bt` spielt und verbindet mit Lautstärke, Titel und Tasten.
 
 - **Stick:** TP-Link UB500 (`2357:0604`, Realtek RTL8761BU). Hat eine andere Ausführung einen anderen Chip, braucht sie
   eine andere Firmware und einen Eintrag in `module/bt/btd.c`.
-- **Stand:** im RAM am Gerät geprüft (2026-12-30): Handy gekoppelt, Ton ohne Aussetzer (gut eine Minute), Titel im
-  Display; der Stick kommt wieder, nachdem der PIC der Buchse beim Start den Strom genommen hat. Geflasht ist es noch
-  nicht. Offen: Dauerbetrieb, Tasten und Lautstärke vom Handy, Wiederverbinden, Standby, ein USB-Speicherstick.
+- **Stand:** am Gerät geprüft (2026-12-30): Handy gekoppelt, Ton ohne Aussetzer (gut eine Minute), Titel im Display. Als
+  Update installiert, ist der Stick rund 45 s nach dem Einschalten bereit, auch nachdem der PIC der Buchse beim Start kurz
+  den Strom genommen hat. Offen: Dauerbetrieb, Tasten und Lautstärke vom Handy, Wiederverbinden, Standby, ein
+  USB-Speicherstick.
 - **Quelle:** Der PIC nimmt der Buchse auf der Quelle AirPlay und im Standby den Strom. Bluetooth läuft deshalb auf
   seiner Quelle DLNA (`F0 03 00 03 09`). War einmal ein Stick da, wechselt `denon-linkd` dorthin, sobald 60 s niemand
   spielt (300 s, solange ein Sender nur pausiert).
