@@ -246,7 +246,7 @@ def payload(cfg, parts, initrd, out, cmdline_extra="", how="slots", system=None)
     it copies itself into as an update of that image would be ("VERSION SHA LENGTH", zd1-slot), so a slot holds
     this system only if it holds these bytes, whatever the version is called (two builds of a commit differ)."""
     k = cfg["kernel"]
-    args = {"slots": ["--slots"], "dev": ["--initrd-at", "0x61000000"]}[how] + ["--deflate-kernel"]
+    args = {"slots": ["--slots", "--initrd-at", "0x61400000"], "dev": ["--initrd-at", "0x61000000"]}[how] + ["--deflate-kernel"]
     files = [os.path.join(parts, "boot", "linuxboot.bin"), os.path.join(REPO, k["image"]), initrd]
     cmdline = (k["cmdline"] + " " + cmdline_extra).strip()
     with tempfile.TemporaryDirectory() as d:

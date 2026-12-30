@@ -64,6 +64,9 @@ def main():
         z = zlib.compressobj(9, zlib.DEFLATED, -15, 9)
         inflated, kernel = len(kernel), z.compress(kernel) + z.flush()
     assert len(stub) < MAX_STUB and len(initrd) < 0x61F00000 - a.initrd_at, "initramfs does not fit below the stub"
+    if inflated:  # the stub's own check: the packed kernel waits right below it, page aligned, above the initramfs
+        room = (0x61F00000 - len(kernel) & ~(ALIGN - 1)) - a.initrd_at - len(initrd)
+        assert room >= 0, f"no room to inflate the kernel above the initramfs: {-room} B too much"
     cmd = a.cmdline.encode() + b"\0"
     assert len(cmd) <= 0x1C0 - 0x40
     out = bytearray(struct.pack("<13I", *TRAMPOLINE)).ljust(0x40, b"\0")
