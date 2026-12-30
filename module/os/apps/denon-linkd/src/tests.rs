@@ -2,6 +2,7 @@
 //! `stock`), not from ours: it drains with reg 0x00 alone, its receiver takes an idle byte inside a reply for data, it
 //! counts the configuration's answers, and only follows a session, a volume and a play state in the order it would.
 
+use crate::buttons::Button;
 use crate::cne::{BOOT, Cne};
 use crate::core::{Core, Out};
 use crate::panel::{self, Panel};
@@ -564,29 +565,62 @@ fn keys_reach_the_receiver_in_front_only() {
 }
 
 #[test]
-fn the_netlink_button_asks_for_bluetooth_pairing() {
-    let mut r = Rig::up();
-    // the front NetLink button, whatever plays: denon-bt makes the speaker discoverable (or keeps the wish)
-    r.write_f(0x48, stock::DRC_NETLINK, 0);
-    assert!(r.out.contains(&Out::Bluetooth("pairing on".into())));
-    // an unmapped code is not mistaken for it
-    r.out.clear();
-    r.write_f(0x48, 0x97, 0);
-    assert!(!r.out.iter().any(|o| matches!(o, Out::Bluetooth(_))));
+fn a_key_counts_once_when_steady() {
+    let t = Instant::now();
+    let at = |ms| t + Duration::from_millis(ms);
+    let mut b = Button::default();
+    let presses = |b: &mut Button, levels: &[(u64, bool)]| levels.iter().filter(|&&(ms, d)| b.pressed(at(ms), d)).count();
+    assert_eq!(presses(&mut b, &[(0, true), (500, true)]), 0, "down since before we ran");
+    assert_eq!(presses(&mut b, &[(600, false), (700, false)]), 0);
+    assert_eq!(presses(&mut b, &[(800, true), (810, false), (820, true), (860, true)]), 0, "it bounces");
+    assert_eq!(presses(&mut b, &[(871, true), (900, true), (5000, true)]), 1);
+    assert_eq!(presses(&mut b, &[(5001, false), (5010, true), (5020, false), (5080, false)]), 0, "and at the release");
+    assert_eq!(presses(&mut b, &[(6000, true), (6060, true)]), 1, "again");
 }
 
 #[test]
-fn the_netlink_button_brings_the_adapter_its_power() {
+fn the_netlink_key_opens_bluetooth_pairing() {
     let mut r = Rig::up();
+    let on = Out::Bluetooth("pairing on".into());
     r.app(1, "session on airplay");
     r.app(1, "state playing airplay");
-    r.write_f(0x48, stock::DRC_NETLINK, 0);
+    r.core.netlink(r.now);
     r.drain();
+    assert!(r.out.contains(&on), "denon-bt keeps the wish for a stick");
     assert!(r.pic.airplay && !r.pic.dlna, "no adapter: the sender plays on");
+    r.lines();
     r.app(2, "adapter");
-    r.write_f(0x48, stock::DRC_NETLINK, 0);
+    r.core.netlink(r.now);
     r.drain();
-    assert!(r.pic.dlna && !r.pic.airplay);
+    assert!(!r.out.contains(&Out::Except(0, "audio off".into())), "it plays on there too");
+    assert!(r.out.contains(&on) && r.pic.dlna && !r.pic.airplay, "where the adapter has power");
+    assert_eq!(r.pic.title.as_deref(), Some("Bluetooth Pairing"));
+    // a phone comes and plays
+    r.app(2, "session on bluetooth");
+    r.drain();
+    assert_eq!(r.pic.title.as_deref(), Some("AirPlay"), "it came");
+    r.app(2, "track bluetooth\tSong\tSinger");
+    r.app(2, "state playing bluetooth");
+    r.drain();
+    assert_eq!(r.pic.title.as_deref(), Some("Song"));
+    // the phone plays: another one may pair, nothing stops
+    r.lines();
+    r.core.netlink(r.now);
+    r.drain();
+    assert!(r.pic.dlna && r.pic.title.as_deref() == Some("Song"));
+    assert!(!r.lines().iter().any(|l| l.starts_with("audio") || l.starts_with("yield")));
+}
+
+#[test]
+fn nobody_pairs_and_the_display_stops_saying_so() {
+    let mut r = Rig::up();
+    r.app(2, "adapter");
+    r.core.netlink(r.now);
+    r.drain();
+    assert_eq!(r.pic.title.as_deref(), Some("Bluetooth Pairing"));
+    r.wait(181);
+    r.drain();
+    assert_eq!(r.pic.title.as_deref(), Some("Bluetooth"));
 }
 
 fn unlock(r: &mut Rig, id: u64, seq: u16) {

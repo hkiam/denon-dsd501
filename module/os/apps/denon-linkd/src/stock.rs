@@ -267,9 +267,6 @@ pub fn not_a_press(code: u8) -> bool {
 }
 /// JBConnect's start, the only code that matters while the PIC waits for its configuration.
 pub const DRC_JBCONNECT: u8 = 0x9D;
-/// The front NetLink button, short-pressed at home: the PIC's firmware writes it to reg 0x48 [buttons.c, case 0x1f ->
-/// `reg_write(REG_DRC, 0xda, 0)`]. The stock module ran JBConnect for it; we make it the Bluetooth pairing button.
-pub const DRC_NETLINK: u8 = 0xDA;
 
 /// Whether a V reply with `data` fits the PIC's receiver: stuffed, header included, whole in the TX FIFO.
 pub fn fits(data: &[u8]) -> bool {

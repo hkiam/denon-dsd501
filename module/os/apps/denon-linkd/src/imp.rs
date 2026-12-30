@@ -1,9 +1,11 @@
 //! The I/O around `core`: the SPI slave through /dev/mem, the receivers' socket, the settings and records.
 
+use crate::buttons::Button;
 use crate::cne::{self, Cne};
 use crate::core::{Core, Out};
 use crate::stock::{Net, reg};
 use dm870::DevMem;
+use dm870::gpio::{Level, Pin, gpio};
 use dm870::pads::{self, pads};
 use dm870::timers::timers;
 use std::io::{ErrorKind, Read, Write};
@@ -17,7 +19,7 @@ use zd1_link::spi::spec::status;
 use zd1_linkd::records::{self, Servers, Wifi};
 
 const SOCKET: &str = "/run/zd1link";
-/// denon-bt's command socket (module/os/apps/denon-bt): the NetLink button sends `pairing on` here.
+/// denon-bt's command socket (module/os/apps/denon-bt): the NetLink key sends `pairing on` here.
 const BLUETOOTH: &str = "/run/denon-bt";
 /// There once the PIC has taken our ready, until the next boot. A second ready makes it start over (amplifiers, DSP, its
 /// 30 reads) [PIC 501app link_dispatch, reg 0x11]: not after a mere restart of this program.
@@ -122,6 +124,7 @@ pub fn main() {
 
     let mut last_activity = timers(app.link.mmio()).now();
     let mut last_second = Instant::now();
+    let mut netlink = Button::default();
     let (mut waits_since, mut last_nap) = (Instant::now(), Instant::now());
     loop {
         let before = app.link.activity();
@@ -145,6 +148,9 @@ pub fn main() {
             app.accept(l);
         }
         app.read_clients();
+        if netlink.pressed(Instant::now(), gpio(app.link.mmio()).level(Pin::X17P17) == Level::Low) {
+            app.core.netlink(Instant::now());
+        }
         app.core.tick(Instant::now());
         if last_second.elapsed() >= Duration::from_secs(1) && !app.core.reading() {
             last_second = Instant::now();
@@ -283,7 +289,7 @@ impl App {
                 }
                 Out::Bluetooth(line) => {
                     // denon-bt is its own process and may be absent or slow; this loop services the PIC's SPI in real time
-                    // and must not block on connect/write. A short-lived thread does the best-effort send (a rare button).
+                    // and must not block on connect/write. A short-lived thread does the best-effort send (a rare press).
                     std::thread::spawn(move || {
                         let r = UnixStream::connect(BLUETOOTH).and_then(|mut s| {
                             s.set_write_timeout(Some(Duration::from_secs(1)))?;

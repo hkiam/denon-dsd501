@@ -3,9 +3,10 @@
 //! zd1-linkd (the same socket, the same lines: module/os/README.md); to the PIC it speaks the stock registers.
 //!
 //! `stock` is the PIC's language, `panel` the part of it Denon's phone app spoke, `cne` the configuration it keeps with
-//! us, `core` the logic (all four without I/O, tested on the host against a model of the PIC); `imp` below is the SPI
+//! us, `core` the logic, `buttons` the keys the module reads (all without I/O, tested on the host against a model of the PIC); `imp` below is the SPI
 //! slave, the socket and the settings.
 
+pub mod buttons;
 pub mod cne;
 pub mod core;
 pub mod panel;

@@ -108,9 +108,9 @@ Bluetooth, `denon-bt` spielt und verbindet mit Lautstärke, Titel und Tasten.
 - **Koppeln:** Weboberfläche, Musikdienste, Bluetooth, „Neues Gerät koppeln", **oder die NetLink-Taste am Gerät kurz
   drücken** (wie der Pairing-Knopf einer Bluetooth-Box). Offen für 3 Minuten, ohne Code; solange noch kein Handy
   gekoppelt ist, immer. Kopplungen liegen in `/data/zd1/bluetooth`.
-  Die Taste wechselt zuerst auf die Quelle, auf der der Stick Strom hat; was gerade spielt, hört auf. Der PIC schickt
-  sie als `reg 0x48 = 0xDA` (kurzer Druck, solange kein Menü offen ist), `denon-linkd` macht daraus `pairing on` an
-  `/run/denon-bt`. Am Gerät noch nicht geprüft.
+  Die Taste wechselt zuerst auf die Quelle, auf der der Stick Strom hat; was gerade spielt, läuft weiter, bis das
+  Handy spielt. Das Display zeigt „Bluetooth Pairing". Sie hängt am Modul, nicht am PIC (GPIO 0, gedrückt = low; WPS:
+  GPIO 9): `denon-linkd` liest sie selbst, deshalb geht sie auch mit LAN-Kabel.
 - **Grenzen:** nicht erreichbar, solange AirPlay, Spotify oder Snapcast spielen und im Standby; nur SBC; Vor und Zurück
   der Fernbedienung sperrt der PIC auf dieser Quelle; auch Systemtöne des Handys schalten den Lautsprecher um.
 - **Lizenz:** BTstack ist nur für private, nicht kommerzielle Nutzung frei.

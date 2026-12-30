@@ -40,6 +40,9 @@ const REST: Duration = Duration::from_secs(60);
 const REST_PAUSED: Duration = Duration::from_secs(300);
 /// The Bluetooth receiver says again and again that it has an adapter.
 const ADAPTER: Duration = Duration::from_secs(30);
+/// How long the display speaks of pairing: as long as denon-bt keeps it open.
+const PAIRING: Duration = Duration::from_secs(180);
+const PAIRING_TITLE: &str = "Bluetooth Pairing"; // the PIC's own menus are English
 /// The clock again.
 const CLOCK: Duration = Duration::from_secs(3600);
 
@@ -63,8 +66,7 @@ pub enum Out {
     Restart,
     /// A factory reset asked for at the speaker: the settings, networks and pairings too.
     Reset,
-    /// A line for denon-bt's `/run/denon-bt` (e.g. `pairing on`): the NetLink button, where the page's Bluetooth
-    /// controls would send the same.
+    /// A line for denon-bt's `/run/denon-bt`, as the page sends them.
     Bluetooth(String),
 }
 
@@ -128,6 +130,7 @@ pub struct Core {
     way: Way,
     waking: Option<Instant>,  // asked for DLNA out of standby
     adapter: Option<Instant>, // the Bluetooth receiver has one, it said then
+    pairing: Option<Instant>, // asked for with the NetLink key; the display says so until then
     preset: Option<u8>,       // the PIC is on this one, 1-3, and awake
     wanted: Option<u8>,       // its station: asked for, and the radio hasn't said a word yet
     idle: Option<Instant>,    // nobody has played since, where the adapter has no power
@@ -165,6 +168,7 @@ impl Core {
             way: Way::AirPlay,
             waking: None,
             adapter: None,
+            pairing: None,
             preset: None,
             wanted: None,
             idle: None,
@@ -284,6 +288,10 @@ impl Core {
             }
         }
         self.rest(now);
+        if self.pairing.is_some_and(|t| now >= t) {
+            self.pairing = None;
+            self.show_track();
+        }
         if self.unsaved.is_some_and(|t| now >= t + SETTLED) {
             self.unsaved = None;
             self.out.push(Out::Save);
@@ -838,14 +846,31 @@ impl Core {
         }
     }
 
+    /// The NetLink key: what the page's "new device" does. The adapter needs the source with power first; denon-bt keeps
+    /// the wish until it is there. Whoever plays plays on, until a phone does.
+    pub fn netlink(&mut self, now: Instant) {
+        self.log("NetLink key: Bluetooth pairing");
+        self.out.push(Out::Bluetooth("pairing on".into()));
+        if self.has_adapter(now) && !self.starting {
+            self.pairing = Some(now + PAIRING);
+            self.want(now, Way::Dlna);
+            self.show_track();
+        }
+    }
+
     /// The title and artist of the receiver in front; its name while its sender hasn't said any (the stock module shows
     /// "AirPlay").
     fn show_track(&mut self) {
         let who = self.front.0;
-        if !self.input() || who == player::NONE {
+        let pairing =
+            self.pairing.is_some() && self.way == Way::Dlna && self.front != (player::BLUETOOTH, player::PLAYING);
+        let was_pairing = self.shown.as_ref().is_some_and(|s| s.0 == PAIRING_TITLE);
+        if !self.input() || (who == player::NONE && !pairing && !was_pairing) {
             return;
         }
         let (title, artist) = match self.tracks.iter().find(|t| t.0 == who) {
+            _ if pairing => (PAIRING_TITLE.to_string(), String::new()),
+            None if who == player::NONE => (stock::receiver(player::BLUETOOTH).to_string(), String::new()),
             Some((_, t, a)) => (t.clone(), a.clone()),
             None => (stock::receiver(who).to_string(), String::new()),
         };
@@ -884,15 +909,6 @@ impl Core {
             if code == stock::DRC_JBCONNECT {
                 self.reads = Reads::Idle; // its setup network instead of the configuration
                 return self.log("JBConnect (the stock setup network) isn't there: zd1 wifi, or the web page");
-            }
-            if code == stock::DRC_NETLINK {
-                // The front NetLink button (a short press at home): what the page's "new device" does. The adapter needs
-                // the source with power first; denon-bt keeps the wish until it is there. No adapter, nothing changes.
-                if self.has_adapter(now) {
-                    self.want(now, Way::Dlna);
-                }
-                self.out.push(Out::Bluetooth("pairing on".into()));
-                return self.log("NetLink button: Bluetooth pairing on");
             }
             return self.log(format!("PIC key 0x{code:02x}: not used"));
         };
@@ -949,6 +965,9 @@ impl Core {
                     self.tracks.retain(|t| t.0 != who);
                 }
                 self.settle();
+                if on == "on" && who == player::BLUETOOTH && self.pairing.take().is_some() {
+                    self.show_track(); // whom it was for
+                }
             }
             "state" => {
                 let (st, src) = arg.split_once(' ').unwrap_or((arg, "app"));
