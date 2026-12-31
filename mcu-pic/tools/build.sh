@@ -8,7 +8,7 @@
 #   tools/build.sh deep [-n LAEUFE] [name|modul ...]   bauen und Integrationstest
 #   tools/build.sh gezielt [-n LAEUFE] [--probe] [funktion ...]   Auswerter und Empfaenger mit aufgebauten Eingaben
 #   tools/build.sh suche [-m MINUTEN] [--neu]   Ablaeufe suchen, die neuen Code erreichen (tools/decomp/funde.json)
-#   tools/build.sh laufprobe [-n FEHLER]   Doppellauf mit eingebauten Fehlern messen
+#   tools/build.sh laufprobe [-n FEHLER] [--nach]   Doppellauf mit eingebauten Fehlern messen
 #   tools/build.sh lauf [-s SAATEN] [-v] [szenario ...]   bauen und Doppellauf im simulierten Geraet (tools/decomp/doppellauf.py)
 #
 # Ausgabe: build/dsd501_conv.bin (Updateformat, App-Basis 0x5000), dsd501.hex (ICSP, samt Config-Words), .elf, .map

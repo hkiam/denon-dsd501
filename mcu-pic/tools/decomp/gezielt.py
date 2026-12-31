@@ -462,7 +462,7 @@ def ende_von(d, a):
             return p
         if (
             w[1]
-            and w[1].strip().startswith(("return", "retlw"))
+            and w[1].strip().startswith(("return", "retlw", "retfie"))
             and not any(
                 target(d[q][1] or "") and target(d[q][1]) > p
                 for q in range(a, p, 2)

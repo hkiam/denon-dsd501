@@ -29,7 +29,7 @@ Dazu kommen Werkzeuge, die die Tests selbst verbessern oder prüfen:
 |---|---|
 | `tools/build.sh suche [-m MIN]` | neue Abläufe für den Doppellauf suchen |
 | `tools/decomp/luecken.py original/501app_conv_div0002.bin build/work/raw.dis config/symbols.csv` | nicht durchlaufenen Code auflisten, samt der Bedingung davor |
-| `tools/build.sh laufprobe -n 250` | absichtlich Fehler einbauen und zählen, wie viele der Doppellauf findet |
+| `tools/build.sh laufprobe -n 250 --nach` | absichtlich Fehler einbauen, zählen, wie viele der Doppellauf findet, und die übersehenen den anderen Tests vorlegen (40 Minuten) |
 
 ## Einzel-, Integrations- und gezielter Test
 
@@ -115,10 +115,21 @@ Gemessen mit absichtlich eingebauten Fehlern:
 |---|---|---|
 | Einzeltest | 95 % von 823 | `gegenprobe.py` |
 | Gezielter Test | 1553 von 1686; der Rest ändert nach Durchsicht nichts | `gezielt.py --probe` |
-| Doppellauf | 165 von 250; 11 liegen in nicht erreichtem Code | `laufprobe.py` |
+| Doppellauf | 171 von 250; 13 liegen in nicht erreichtem Code | `laufprobe.py` |
 
-Der Doppellauf übersieht vor allem Änderungen ohne Folgen und um wenige Takte andere Wartezeiten. Er ergänzt den Einzeltest, ersetzt
-ihn aber nicht.
+**Was ist mit den 66 Fehlern, die der Doppellauf übersieht?** Die meisten wirken nur bei bestimmten Texten, Werten oder Störungen, die
+in den vier Abläufen je Fehler nicht vorkamen. Alle 66 wurden nachgeprüft:
+
+| | Anzahl |
+|---|---|
+| findet der Einzeltest | 55 |
+| finden weitere Abläufe des Doppellaufs | 2 |
+| ändern nichts, zum Beispiel das Löschen eines Felds, das schon leer ist | 5 |
+| findet kein Test; die Stelle stimmt laut Codevergleich mit dem Original überein | 4 |
+
+Der Einzeltest lief dabei gründlicher als üblich (1500 statt 200 Läufe, dreifache Suchzeit); der unveränderte Nachbau bestand
+dieselben Einstellungen ohne Fehlalarm. Die letzten vier betreffen eine Wartegrenze bei gestörtem I2C-Bus, ein ungültiges Zeichen in
+der Uhrzeit und zwei Wörter beim Löschen von Textpuffern. Der Doppellauf ergänzt den Einzeltest also, ersetzt ihn aber nicht.
 
 > **Vorsicht beim Lockern der Vergleichsregeln.** Eine zu großzügige Regel ließ zeitweise fast alles durch, auch eine falsche
 > Registernummer, und meldete trotzdem „alles gleich“. Aufgefallen ist das nur durch `laufprobe`. Nach jeder Änderung an `job()` oder
