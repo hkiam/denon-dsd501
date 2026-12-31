@@ -139,6 +139,10 @@ der Uhrzeit und zwei Wörter beim Löschen von Textpuffern. Der Doppellauf ergä
 
 - **Das echte Gerät.** DSP, Verstärker, Touch und Uhr sind nach Datenblatt und PIC-Code nachgebildet. Was wir dort falsch verstanden
   haben, fällt nicht auf. Elektrische Eigenschaften fehlen ganz.
+- **Folgen des anderen Takts.** Der Nachbau braucht für manche Funktionen mehr oder weniger Takte als das Original. Im Simulator
+  erklärt das die [zwei ungleichen Läufe](#die-zwei-ungleichen-läufe); an echten Bausteinen und im Dauerbetrieb ist es nicht erprobt.
+- **Eine unabhängige Sicht.** Nachbau, Simulator und Tests sind gemeinsam entstanden. Ein Denkfehler kann deshalb in allen dreien
+  stecken. Unabhängig sind nur Denons PIC-Code und Denons Modul-Firmware in der Kopplung.
 - **Den Bootloader.** Sein Inhalt ist unbekannt; die Tests enden mit dem Sprung hinein.
 - **In der Kopplung:** Internet, WLAN, iPod, AirPlay und die Tasten NetLink und WPS, die am Modul hängen. Das Update schickt weiterhin
   unser eigener Server.

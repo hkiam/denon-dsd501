@@ -17,7 +17,8 @@ Als Nachbau weit, als Firmware für ein echtes Gerät ein Laborprototyp.
 | Bereich | Stand |
 |---|---|
 | Logik | 300 von 300 Funktionen im Test gleich dem Original |
-| Zusammenspiel, Zeitverhalten | im Simulator gleich, dabei 95 % des erreichbaren Codes durchlaufen |
+| Zusammenspiel | 846 von 848 Abläufen im Simulator gleich, die zwei übrigen hängen vom genauen Zeitpunkt ab und sind erklärt |
+| Zeitverhalten | nicht taktgleich; Folgen am echten Gerät offen |
 | Protokoll | Denons Modul-Firmware läuft im Emulator mit dem Nachbau genauso wie mit dem Original |
 | Firmware-Update | Übertragung und Störungen im Simulator gleich; der Bootloader danach ist unbekannt |
 | Echte Hardware | nie erprobt |
