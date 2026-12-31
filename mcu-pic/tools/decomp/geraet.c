@@ -57,8 +57,8 @@ typedef struct {
     u32 pc;
     u64 cyc, disi_until;
     u32 prog[WORDS];
-    Ins ins[WORDS];
-    int psv;
+    const Ins *ins;
+    int psv;    /* ins gehoert dem Aufrufer */
     u16 pin[7]; /* Pegel von aussen */
     u64 t_next[6];
     u32 t_per[6]; /* Timer 2..4 */
@@ -93,7 +93,7 @@ typedef struct {
     u32 fl_adr;
     int fl_n;
     u8 fl_wel;
-    u64 fl_busy;
+    u64 fl_busy, fl_loesch;
     u8 *flash;
     u32 dsh;
     int dn;
@@ -131,8 +131,10 @@ typedef struct {
     u16 sp_max;
     u64 bphits;
     u32 pcprof[WORDS];
+    u8 zweig[WORDS];
     u32 jit;
     int jitn;
+    int (*modul)(int tx); /* gesetzt: Gegenstelle ausserhalb (tools/kopplung) */
     int lat256, latacc;
 } Dev;
 
@@ -197,7 +199,9 @@ static u8 spi_dev_byte(Dev *d, u8 tx) {
     if (s == 1) { /* Modul */
         if (d->mrn < (int)sizeof d->mrx)
             d->mrx[d->mrn++] = tx;
-        if (d->mtp < d->mtn && !(d->mrn > 1 && d->mrx[1] != 0xff))
+        if (d->modul)
+            r = d->modul(tx);
+        else if (d->mtp < d->mtn && !(d->mrn > 1 && d->mrx[1] != 0xff))
             r = d->mtx[d->mtp++];
     } else if (s == 2) { /* DSP: 32 Bit, niederwertiges Bit zuerst */
         r = rev8(d->dout >> 8 * d->dn);
@@ -238,7 +242,7 @@ static u8 spi_dev_byte(Dev *d, u8 tx) {
                 d->fl_adr = d->fl_adr << 8 | tx;
                 if (n == 3 && d->fl_cmd == 0xd8 && d->fl_wel) {
                     memset(d->flash + (d->fl_adr & 0x3f0000), 0xff, 0x10000);
-                    d->fl_busy = d->cyc + 40000;
+                    d->fl_busy = d->cyc + d->fl_loesch;
                     d->fl_wel = 0;
                 }
             } else if (d->fl_cmd == 0x02) {
@@ -280,6 +284,8 @@ static void lat_edge(Dev *d, int p, u16 old, u16 neu) {
         return;
     lg(d, L_LAT, p, (u32)(old ^ neu) << 16 | neu);
     if (p == 3 && (old ^ neu) & 0x10) { /* CS Modul */
+        if (neu & 0x10 && d->modul)
+            d->modul(-1);
         if (neu & 0x10) {
             if (d->mrn >= 2 && d->mrx[0] == 0xff && d->mrx[1] != 0xff) {
                 memcpy(d->frame, d->mrx, d->mrn);
@@ -1175,6 +1181,7 @@ static u32 step(Dev *d, const Ins *I, u32 pc) {
     case REPEAT: {
         u32 k = (o[0].k == K_LIT ? (u32)o[0].v : W[o[0].r] & 0x3fff) + 1;
         const Ins *J = &d->ins[nx >> 1];
+        d->pcprof[nx >> 1]++;
         if (J->op >= DIVUW && J->op <= DIVSD) {
             step(d, J, nx);
             d->cyc += k - 1;
@@ -1356,7 +1363,7 @@ static int irq_pending(Dev *d) {
     }
     return best;
 }
-/* Laeuft bis Takt 'until', bis ein Modul-Frame fertig ist (Rueckgabe 1), bis PC = brk (2) oder Fehler (-1). */
+/* Laeuft bis Takt 'until', bis ein Modul-Frame fertig ist (Rueckgabe 1), bis PC = brk (2), Sprung in den Bootloader (3) oder Fehler (-1). */
 int dev_run(Dev *d, u64 until) {
     d->limit = until;
     d->frame_len = 0;
@@ -1387,6 +1394,11 @@ int dev_run(Dev *d, u64 until) {
                 d->irq_stack[d->depth++] = q;
             d->last_dst = -1;
         }
+        if (d->pc == 0x200) {
+            lg(d, L_RESET, 0x200, 0);
+            d->halted = 1;
+            return 3;
+        } /* Uebergabe an den Bootloader */
         if (d->pc >= 2 * WORDS || d->pc < 0x5000) {
             fail(d, "Sprung aus der Anwendung", d->pc);
             break;
@@ -1404,6 +1416,8 @@ int dev_run(Dev *d, u64 until) {
         else
             d->main_cyc += d->cyc - c0;
         d->pcprof[pc >> 1] += 1;
+        if (I->op == BRAC || (I->op >= BTSS && I->op <= CPSLT))
+            d->zweig[pc >> 1] |= d->pc == pc + I->len ? 1 : 2;
         if (d->frame_len && d->stop_on_frame)
             return 1;
         if (d->pc == d->brk) {
@@ -1417,12 +1431,13 @@ int dev_run(Dev *d, u64 until) {
 Dev *dev_new(const u32 *prog, const Ins *ins, u32 seed) {
     Dev *d = calloc(1, sizeof *d);
     memcpy(d->prog, prog, sizeof d->prog);
-    memcpy(d->ins, ins, sizeof d->ins);
+    d->ins = ins;
     d->flash = malloc(0x400000);
     memset(d->flash, 0xff, 0x400000);
     d->stop_on_frame = 1;
     d->brk = ~0u;
     d->contrast = 0x80;
+    d->fl_loesch = 40000;
     d->lat256 = IRQ_LAT * 256;
     for (int i = 0x800; i < 0x4800; i++) {
         seed = seed * 1103515245u + 12345u;
@@ -1430,6 +1445,27 @@ Dev *dev_new(const u32 *prog, const Ins *ins, u32 seed) {
     } /* RAM nach dem Einschalten: beliebig */
     sfr_reset(d);
     d->dbusy = 0;
+    return d;
+}
+/* Kopie des ganzen Zustands, ohne Protokoll */
+Dev *dev_clone(const Dev *q) {
+    Dev *d = malloc(sizeof *d);
+    *d = *q;
+    d->flash = malloc(0x400000);
+    memcpy(d->flash, q->flash, 0x400000);
+    d->log = 0;
+    d->ln = d->lcap = 0;
+    d->evn -= d->evp;
+    d->evp = 0;
+    d->evcap = d->evn + 64;
+    d->ev = malloc(d->evcap * sizeof(Ev));
+    memcpy(d->ev, q->ev + q->evp, d->evn * sizeof(Ev));
+    d->mtn -= d->mtp;
+    d->mtp = 0;
+    d->mcap = d->mtn + 256;
+    d->mtx = malloc(d->mcap);
+    if (d->mtn)
+        memcpy(d->mtx, q->mtx + q->mtp, d->mtn);
     return d;
 }
 void dev_free(Dev *d) {
@@ -1496,6 +1532,9 @@ void dev_set(Dev *d, int what, u32 v) {
         break;
     case 3:
         d->lat256 = v;
+        break;
+    case 4:
+        d->fl_loesch = (u64)v * 4000;
         break; /* Interrupt-Eintritt in 1/256 Takten: verstellt das Tempo des Hauptprogramms */
     }
 }
@@ -1511,3 +1550,49 @@ u64 dev_stat(Dev *d, int i) {
                       : d->nins;
 }
 u32 *dev_prof(Dev *d) { return d->pcprof; }
+u8 *dev_zweig(Dev *d) { return d->zweig; }
+void dev_nolog(Dev *d) { d->ln = 0; }
+/* Durchlaufene Befehle (Bit 0) und Zweige (Bit 1 gerade weiter, Bit 2 gesprungen), die in g noch fehlen; merke: dort eintragen */
+int dev_neu(Dev *d, u8 *g, int merke) {
+    int n = 0;
+    for (int i = 0x778c / 2; i < 0x28f9e / 2; i++) {
+        u8 b = d->pcprof[i] ? 1 | d->zweig[i] << 1 : 0, x = b & ~g[i];
+        if (x) {
+            n += __builtin_popcount(x);
+            if (merke)
+                g[i] |= x;
+        }
+    }
+    return n;
+}
+/* ---- Einzelne Funktion aufrufen (gezielt.py) ----------------------------------------------------------------------- */
+void dev_abbild(Dev *d, const u32 *prog, const Ins *ins) {
+    memcpy(d->prog, prog, sizeof d->prog);
+    d->ins = ins;
+    memset(d->pcprof, 0, sizeof d->pcprof);
+    memset(d->zweig, 0, sizeof d->zweig);
+}
+/* Funktion ab pc mit W0..W7 = w ohne Interrupts bis zur Rueckkehr ausfuehren; 2 = zurueck, 0 = Takte verbraucht, -1 = Fehler */
+int dev_ruf(Dev *d, u32 pc, const u16 *w, u64 takte) {
+    memcpy(d->W, w, 16);
+    d->W[14] = 0x4400;
+    d->W[15] = 0x4400;
+    d->ipl = 7;
+    d->pc = 0x5002;
+    push(d, 0x5002);
+    push(d, 0);
+    d->pc = pc;
+    d->brk = 0x5002;
+    d->stop_on_frame = 0;
+    d->depth = 0;
+    d->last_dst = -1;
+    int r = dev_run(d, d->cyc + takte);
+    d->brk = ~0u;
+    return r;
+}
+u16 dev_w(Dev *d, int i) { return d->W[i]; }
+void dev_modul(Dev *d, int (*f)(int)) {
+    d->modul = f;
+    d->stop_on_frame = 0;
+}
+u32 dev_prog(Dev *d, u32 pa) { return d->prog[pa >> 1]; }

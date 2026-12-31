@@ -742,6 +742,673 @@ def update_check(L):
     m1(L, 0x29, 0x21, 0x23, 2000)
 
 
+def _daten(n, saat=1):
+    return bytes(__import__("random").Random(saat).randbytes(n))
+
+
+def _voll(dsp=2560, pic=2560, modul="1.503", **kw):
+    return dict(
+        {
+            "teile": {
+                0x11: dict(version="9.09", daten=_daten(dsp)),
+                3: dict(version=modul),
+                1: dict(version="05.11", daten=_daten(pic, 2)),
+            }
+        },
+        **kw,
+    )
+
+
+NUR_PIC = dict(
+    teile={0x11: dict(version=" 0.01"), 3: dict(version="0.1"), 1: dict(version="05.11", daten=_daten(5000, 3))}
+)
+
+
+def update(L, sek=400):
+    """Pruefung abwarten, Angebot annehmen, bis zum Sprung in den Bootloader"""
+    an(L)
+    L.konsole("checkfirmware\r")
+    L.run(45000)
+    L.punkt("Angebot")
+    L.taste(2)
+    L.run(4000)
+    L.punkt("Hinweis")
+    L.taste(2)
+    L.run(3000)
+    L.punkt("angenommen")
+    for i in range(int(sek / 10)):
+        if L.boot or L.fail:
+            break
+        L.run(10000)
+    L.punkt("uebertragen")
+    if L.boot and not L.fail:  # der Bootloader muss das unveraenderte Abbild vorfinden
+        x = L.m.srv.teile[1]["daten"]
+        w = L.d.prog_wort(0x50FE)
+        if bytes(L.d.flash[0x300000 : 0x300000 + len(x)]) != x:
+            L.fail = "Abbild im externen Flash ist verfaelscht"
+        elif w != 0x456:
+            L.fail = f"Boot-Merker {w:#x} statt 0x456"
+
+
+@szenario(server=_voll(modul="2.000"))
+def update_alles(L):
+    update(L)
+
+
+@szenario(server=NUR_PIC)
+def update_pic(L):
+    update(L)
+
+
+@szenario(server=dict(teile={0x11: dict(version=" 0.01"), 3: dict(version="0.1"), 1: dict(version="05.10")}))
+def update_keins(L):
+    update(L, 20)
+
+
+@szenario(
+    server=dict(
+        NUR_PIC,
+        stoerung={
+            (1, 1): "summe",
+            (2, 1): "summe",
+            (2, 2): "summe",
+            (3, 1): "kurz",
+            (4, 1): "nummer0",
+            (5, 1): "laenge",
+            (6, 1): "doppelt",
+            (8, 1): "fehlt",
+        },
+    )
+)
+def update_pic_gestoert(L):
+    update(L)
+
+
+@szenario(server=dict(NUR_PIC, stoerung={(3, 0): "summe"}))
+def update_pic_summe_dauernd(L):
+    update(L)
+
+
+@szenario(server=dict(NUR_PIC, stoerung={(2, 0): "nummer0"}))
+def update_pic_ungueltig(L):
+    update(L)
+
+
+@szenario(server=dict(NUR_PIC, ab=4))
+def update_pic_abbruch(L):
+    update(L, 120)
+
+
+@szenario(server=dict(NUR_PIC, login=2))
+def update_anmeldung_abgelehnt(L):
+    update(L, 60)
+
+
+@szenario(server=dict(NUR_PIC, download=2))
+def update_download_fehlt(L):
+    update(L, 90)
+
+
+@szenario(server=dict(NUR_PIC, login=0))
+def update_server_stumm(L):
+    update(L, 150)
+
+
+def _halten(L, k, ms):
+    L.jitter()
+    L.m.block(0xF1, [k, 1])
+    L.run(ms)
+    L.m.block(0xF1, [k, 0])  # NetLink (0B) und WPS (0C) meldet das Modul
+
+
+@szenario()
+def wps_taste(L):
+    an(L)
+    _halten(L, 0x0C, 200)
+    L.run(5000)
+    L.punkt("WPS")
+    m1(L, 0x6A, 0, 0x30, 7000)
+    _halten(L, 0x0C, 200)
+    L.run(3000)
+    L.punkt("WPS 2")
+    m1(L, 0x6A, 0, 0x35, 7000)
+    _halten(L, 0x0C, 200)
+    L.run(4000)
+    L.taste(1)
+    L.run(3000)
+    L.punkt("abgebrochen")
+    _halten(L, 0x0C, 200)
+    L.run(3000)
+    m1(L, 0x32, 0x32, 0x31, 5000)
+    _halten(L, 0x0C, 200)
+    L.run(8000)
+    L.punkt("mit Kabel")
+
+
+@szenario()
+def netlink_lang(L):
+    an(L)
+    _halten(L, 0x0B, 4400)
+    L.run(3000)
+    L.punkt("NetLink")
+    m1(L, 0x6A, 0, 0x40, 4000)
+    m1(L, 0x6A, 0, 0x44, 4000)
+    m1(L, 0x6A, 0, 0x42, 9000)
+    _halten(L, 0x0B, 4400)
+    L.run(3000)
+    m1(L, 0x6A, 0, 0x41, 9000)
+    _halten(L, 0x0B, 4400)
+    L.run(5000)
+    m1(L, 0x11, 0x21, 0, 3000)
+    L.taste(1)
+    L.run(4000)
+    L.punkt("abgebrochen")
+    _halten(L, 0x0B, 4400)
+    L.run(140000)
+    L.punkt("Zeit abgelaufen")
+
+
+@szenario()
+def telnet_frei(L):
+    an(L)
+    L.jitter()
+    L.m.block(0xF1, [0x0B, 1])
+    L.m.block(0xF1, [0x0C, 1])
+    L.run(9000)
+    L.m.block(0xF1, [0x0B, 0])
+    L.m.block(0xF1, [0x0C, 0])
+    L.run(1500)
+    L.punkt("Shell")
+
+
+@szenario(server=NUR_PIC, loeschzeit=1000)
+def update_flash_langsam(L):
+    update(L)
+
+
+@szenario(server=NUR_PIC, loeschzeit=3600000)
+def update_flash_defekt(L):
+    update(L, 100)
+
+
+@szenario()
+def lange_texte_quellen(L):
+    an(L)
+    x = bytes(33 + i % 90 for i in range(90))
+    for q in (0, 3, 2, 1, 9, 0x0A):
+        f0(L, 3, q, ms=2500)
+        for c in (0x1E, 0x1F, 0x46):
+            f0(L, c, *x, ms=500)
+            f0(L, c, *x[:20], ms=500)
+    L.m.block(0x40, b"\x03\x01\x01\x03")
+    L.run(5000)
+    for c in (0x1E, 0x1F, 0x46):
+        f0(L, c, *x, ms=500)
+
+
+@szenario(server=NUR_PIC)
+def konsole_pruefen(L):
+    """Abbild ueber die Konsole laden und mit dem Zwischenspeicher vergleichen"""
+    an(L)
+    for t in ("2", "31", "4"):
+        L.konsole(t + "\r")
+        L.run(4000)
+        L.punkt("Konsole " + t)
+    x = NUR_PIC["teile"][1]["daten"]
+    __import__("ctypes").memmove(__import__("ctypes").addressof(L.d.flash) + 0x300000, x, len(x))
+    L.konsole("7\r")
+    L.run(15000)
+    L.punkt("gleich")
+    L.d.flash[0x300123] ^= 1
+    L.konsole("7\r")
+    L.run(15000)
+    L.punkt("verfaelscht")
+
+
+@szenario(server=_voll())
+def konsole_dsp_laden(L):
+    an(L)
+    for t in ("2", "32", "4", "6"):
+        L.konsole(t + "\r")
+        L.run(12000)
+        L.punkt("Konsole " + t)
+
+
+@szenario(tasten=2)
+def schutzcodes_loeschen(L):
+    L.run(400)
+    L.power()
+    L.run(110000)
+    L.punkt("lange gehalten")
+    L.d.touch[1] = 0
+    L.d.pin("D", 0, 1)
+    L.run(3)
+    L.d.pin("D", 0, 0)
+    L.run(3000)
+    L.taste(2, 9000)
+    L.run(3000)
+    L.punkt("erneut")
+    L.taste(1)
+    L.run(3000)
+    L.punkt("verlassen")
+
+
+def _sprache(n):
+    def g(L):
+        """Seiten mit langen Texten: Laufschrift haengt an der Sprache"""
+        an(L)
+        _halten(L, 0x0C, 200)
+        L.run(5000)
+        L.punkt("WPS")
+        m1(L, 0x6A, 0, 0x30, 9000)
+        _halten(L, 0x0C, 200)
+        L.run(5000)
+        m1(L, 0x6A, 0, 0x35, 30000)
+        L.taste(1)
+        L.run(3000)
+        _halten(L, 0x0B, 4400)
+        L.run(6000)
+        L.punkt("NetLink")
+        m1(L, 0x6A, 0, 0x40, 9000)
+        m1(L, 0x6A, 0, 0x42, 2000)
+        m1(L, 0x11, 0x21, 0, 2000)
+        m1(L, 0x32, 0x32, 0x32, 9000)
+        L.punkt("verbunden")
+        L.konsole("checkfirmware\r")
+        L.run(70000)
+        L.punkt("Update-Angebot")
+        L.taste(1)
+        L.run(3000)
+        m1(L, 0x6A, 0, 0x81, 9000)
+        m1(L, 0x6A, 0, 0x82, 15000)
+
+    g.__name__ = f"sprache_{n}"
+    return g
+
+
+for _n in range(10):
+    szenario(server=_voll(modul="2.000"), modul=dict(cne=dict(Language=str(_n))))(_sprache(_n))
+
+
+@szenario()
+def netlink_erfolglos(L):
+    an(L)
+    _halten(L, 0x0B, 4400)
+    L.run(3000)
+    m1(L, 0x6A, 0, 0x42, 2000)
+    m1(L, 0x11, 0x21, 0, 140000)
+    L.punkt("Zeit abgelaufen")
+
+
+@szenario(modul=dict(cne=dict(Language="4")))
+def netlink_erfolglos_lang(L):
+    netlink_erfolglos(L)
+
+
+def _schutz(a, b):
+    def g(L):
+        L.run(400)
+        L.power()
+        L.run(60000)
+        L.d.touch[1] = 0
+        L.d.pin("D", 0, 1)
+        L.run(3)
+        L.d.pin("D", 0, 0)
+        L.run(14000)
+        L.punkt("Anzeige")
+        L.taste(2, 9000)
+        L.run(9000)
+        L.punkt("geloescht")
+
+    g.__name__ = f"schutzcode_{a:02x}_{b:02x}"
+    return g
+
+
+for _a, _b in ((1, 255), (255, 1), (1, 1)):
+    szenario(tasten=2, flash=[(0x3E0000, _a), (0x3E0001, _b)])(_schutz(_a, _b))
+
+
+def _alle_punkte(L):
+    """alle Unterpunkte des Hauptmenues oeffnen und lange stehen lassen"""
+    an(L)
+    L.ohne = ("I2C1",)  # V25
+    for n in range(L.von, L.von + 3):
+        for k in range(5):
+            menue_auf(L)
+            for i in range(n):
+                L.taste(8)
+                L.run(250)
+            L.taste(2)
+            L.run(1200)
+            for i in range(k):
+                L.taste(8)
+                L.run(250)
+            L.taste(2)
+            L.run(16000)
+            L.punkt(f"{n}/{k}")
+            L.taste(2)
+            L.run(2500)
+            L.punkt(f"{n}/{k} Auswahl")
+            for i in range(4):
+                L.taste(1)
+                L.run(700)
+            L.run(2500)
+
+
+def _punkte(v, zeit):
+    def g(L):
+        L.von = v
+        _alle_punkte(L)
+
+    g.__name__ = f"unterpunkte_{v}{'' if zeit else '_ohne_zeit'}"
+    return g
+
+
+for _v in (0, 3, 6):
+    szenario(modul=dict(cne=dict(Country="7")))(_punkte(_v, 1))
+    szenario(modul=dict(zeit=False, cne=dict(Country="7", Language="4")))(_punkte(_v, 0))
+
+
+@szenario(modul=dict(cne=dict(Source="4")))
+def usb_leer(L):
+    an(L)
+    m1(L, 0x7A, 1, 0, 3000)
+    L.m.block(0x47, b'<view id="msg"><text id="line0">No Device</text></view>')
+    L.run(9000)
+    L.punkt("kein Geraet")
+    m1(L, 0x7A, 0, 0)
+    m1(L, 0x7A, 1, 0, 3000)
+    f0(L, 0x48, 0, 0, 0, 0, 0, ms=6000)
+    f0(L, 0x48, 0, 0, 5, 0, 1, ms=6000)
+    f0(L, 0x48, 1, 0, 0, 0, 0, ms=6000)
+
+
+@szenario(modul=dict(cne=dict(Source="4", Language="6")))
+def usb_leer_lang(L):
+    an(L)
+    m1(L, 0x7A, 1, 0, 3000)
+    L.m.block(0x47, b'<view id="msg"><text id="line0">No Device</text></view>')
+    L.run(15000)
+    L.punkt("kein Geraet")
+
+
+@szenario()
+def ipod_steuerung(L):
+    """Block 40: Uebernahme durch iPod, AirPlay, DLNA aus verschiedenen Zustaenden"""
+
+    def b(*x, ms=2500):
+        L.jitter()
+        L.m.block(0x40, bytes(x))
+        L.run(ms)
+        L.punkt("40 " + bytes(x).hex())
+
+    an(L)
+    m1(L, 0x7A, 3, 0, 3000)
+    b(4, 1, 1, 0)
+    b(4, 1, 1, 3)
+    b(4, 1, 1, 6, ms=4000)
+    f0(L, 3, 3, ms=3000)
+    b(4, 1, 1, 1)
+    b(4, 1, 1, 3)
+    L.ir(IR["power"])
+    L.run(12000)
+    b(4, 1, 1, 1, ms=9000)
+    b(4, 1, 1, 3)
+    b(3, 1, 1, 0)
+    b(3, 1, 1, 3, ms=5000)
+    b(4, 1, 1, 1)
+    b(4, 1, 1, 3)
+    b(1, 1, 1, 0)
+    b(1, 1, 1, 3, ms=5000)
+    L.ir(IR["power"])
+    L.run(12000)
+    b(3, 1, 1, 3, ms=9000)
+
+
+@szenario()
+def pruefmodus(L):
+    """Testmodus mit Tasten-, IR- und Schalterrueckmeldung, auch im Menue"""
+    an(L)
+    for x in ([0x0A, 1], [8, 1], [9, 1]):
+        L.m.block(0xF1, x)
+        L.run(400)
+    for v in (0, 1, 0):
+        L.d.pin("B", 12, v)
+        L.run(1500)
+    L.punkt("Schalter")
+    for t in (1, 2, 4, 8):
+        L.taste(t)
+        L.run(400)
+    _halten(L, 0x0B, 200)
+    L.run(900)
+    _halten(L, 0x0C, 200)
+    L.run(900)
+    L.power()
+    L.run(900)
+    L.punkt("Tasten")
+    for n in IR:
+        L.ir(IR[n])
+        L.run(400)
+    L.punkt("IR")
+    L.m.block(0xF1, [8, 0])
+    L.run(300)
+    menue_auf(L)
+    L.m.block(0xF1, [8, 1])
+    L.run(400)
+    for v in (1, 0, 1):
+        L.d.pin("B", 12, v)
+        L.run(1500)
+    L.punkt("Schalter im Menue")
+
+
+@szenario()
+def lange_texte(L):
+    an(L)
+    m1(L, 0x51, 0x2A, 0)
+    x = bytes(33 + i % 90 for i in range(90))
+    for c in (0x1E, 0x1F, 0x46):
+        f0(L, c, *x, ms=3000)
+    for n in (69, 70, 71, 39, 38, 37, 36):
+        f0(L, 0x1E, *x[:n])
+        f0(L, 0x1B, *x[: min(n, 60)])
+    f0(L, 0x0D, 2, 120)
+    f0(L, 0x0D, 1)
+    f0(L, 0x22, 1, 120)
+    f0(L, 0, 255)
+    f0(L, 0x42, *(b"http://" + x[:32]))
+    for c in (0x27, 0xFF):
+        L.m.send(1, c, c, c)
+        L.run(400)
+        L.m.block(c, bytes([c]) * 5)
+        L.run(400)
+    L.punkt("Ersatzzeichen")
+
+
+@szenario()
+def lauter_werden(L):
+    """jede Lautstaerke einmal, mit AirPlay, iPod und DLNA: die Werte fuer das Modul enthalten 27 und FF"""
+    an(L)
+    for typ, kenn in ((0x2A, 3), (0x2F, 1), (0, 4)):
+        L.m.send(1, 0x7A, 3, 0)
+        L.run(500)
+        L.m.send(1, 0x51, typ, 0)
+        L.run(500)
+        L.m.block(0x40, bytes([kenn, 1, 1, 3]))
+        L.run(4000)
+        for v in range(0, 100):
+            L.m.f0(0, v)
+            L.run(120)
+        for v in (0, 39, 40, 99, 100, 215, 216, 217, 239, 240, 255):
+            L.m.block(0x40, bytes([kenn, 3, 1, v]))
+            L.run(300)
+        L.punkt(f"Quelle {kenn}")
+
+
+@szenario()
+def ir_gestoert(L):
+    an(L)
+    for k in range(40):
+        d = L.d
+        t = d.t
+        lv = 0
+        for i in range(L.r.choice([1, 2, 3, 20, 60])):
+            d.pin("F", 6, lv, t)
+            t += int(4000 * L.r.choice([0.1, 0.43, 0.43, 1.3, 1.7, 2.6, 3.4, 5, 9]))
+            lv ^= 1
+        d.pin("F", 6, 1, t)
+        L.run(300)
+    L.punkt("Stoerungen")
+    L.ir(IR["lauter"])
+    L.run(900)
+    L.punkt("danach")
+    L.lose = ()
+
+
+@szenario(stumm=1)
+def modul_antwortet_leer(L):
+    L.run(400)
+    L.power()
+    L.run(3000, lambda: L.m.up)
+    L.m.q.append(b"\xff")
+    L.m.upd()
+    L.m.upd = lambda: L.m.line(1 if L.m.up else 0)
+    L.run(60000)
+    L.punkt("Request ohne Antwort")
+
+
+def _server_dsp(**k):
+    return dict(_voll(dsp=4096, **k))
+
+
+@szenario(server=_server_dsp(nummer=990))
+def update_dsp_ende(L):
+    update(L)
+
+
+@szenario(
+    server=dict(
+        teile={0x11: dict(version=" 0.01"), 3: dict(version="0.1"), 1: dict(version="05.11", daten=_daten(0xABD, 5))},
+        adressen="{0:08x}",
+    )
+)
+def update_adresse_klein(L):
+    update(L)
+
+
+@szenario(
+    server=dict(
+        teile={0x11: dict(version=" 0.01"), 3: dict(version="0.1"), 1: dict(version="05.11", daten=_daten(0xDEF, 5))},
+        adressen="{0:07X}g",
+    )
+)
+def update_adresse_unsinn(L):
+    update(L)
+
+
+@szenario(server=dict(NUR_PIC, stoerung={(i, v): "summe" for i, k in ((1, 39), (2, 30)) for v in range(1, k)}))
+def update_takt_am_anschlag(L):
+    update(L)
+
+
+@szenario(server=_voll())
+def konsole_bco_laden(L):
+    an(L)
+    for t in ("2", "33", "4", "6"):
+        L.konsole(t + "\r")
+        L.run(12000)
+        L.punkt("Konsole " + t)
+
+
+@szenario(flash=[(0, 0)])
+def interne_schrift(L):
+    an(L)
+    m1(L, 0x51, 0x2A, 0)
+    f0(L, 0x1E, *"Künstler 日本 mit langem Titel, der laufen muss".encode(), ms=9000)
+    f0(L, 0x1F, *"Ωmega".encode(), ms=6000)
+    menue_auf(L)
+    L.taste(8)
+    L.run(3000)
+    L.punkt("Menue")
+
+
+def _zone(v):
+    def g(L):
+        an(L)
+        for z in range(v, v + 9):
+            f0(L, 0x32, 26 + z % 25, ms=600)
+            L.m.f0(0x33, z & 1)
+            L.run(300)
+            L.konsole("version\r")
+        menue_auf(L)
+        L.taste(1)
+        L.run(2000)
+        for z in range(v, v + 9):
+            f0(L, 0x31, 1, 0, 0, ms=1200)
+            f0(L, 0x32, 26 + z % 25, ms=600)
+
+    g.__name__ = f"zeitzonen_{v}"
+    return g
+
+
+for _v in (0, 9, 18):
+    szenario(modul=dict(cne=dict(TimeZone=str(_v))))(_zone(_v))
+
+
+@szenario(modul=dict(cne=dict(Country="7", NetworkSetup="0")))
+def hinweis_netzstandby(L):
+    """EU-Geraet mit abgeschaltetem Netzwerk-Standby: Hinweisseite nach dem Start"""
+    an(L)
+    L.run(6000)
+    L.punkt("Hinweis")
+    for t in (4, 8, 4, 2):
+        L.taste(t)
+        L.run(1200)
+        L.punkt(f"Taste {t}")
+    for n in ("lauter", "leiser", "play", "power"):
+        L.ir(IR[n])
+        L.run(3000)
+        L.punkt("IR " + n)
+    L.run(20000)
+
+
+@szenario(modul=dict(cne=dict(Country="7", NetworkSetup="0")))
+def hinweis_netzstandby_ir(L):
+    an(L)
+    L.run(6000)
+    for n in ("lauter", "leiser", "lauter", "play"):
+        L.ir(IR[n])
+        L.run(3000)
+        L.punkt("IR " + n)
+    L.run(9000)
+
+
+@szenario(modul=dict(cne=dict(Country="7", NetworkSetup="0")))
+def hinweis_netzstandby_aus(L):
+    an(L)
+    L.run(6000)
+    f0(L, 0x62, 0, ms=3000)
+    L.power()
+    L.run(15000)
+    L.punkt("aus")
+
+
+@szenario(server=_voll(modul="2.000"))
+def update_angebot_neustart(L):
+    an(L)
+    L.konsole("checkfirmware\r")
+    L.run(20000)
+    L.punkt("Angebot")
+    L.taste(2)
+    L.run(3000)
+    L.taste(8)
+    L.run(900)
+    L.taste(2)
+    L.run(4000)
+    L.punkt("spaeter")
+    m1(L, 0x11, 0x25, 0, 70000)
+    L.punkt("Neustart")
+
+
 @szenario()
 def dauerlauf(L):
     """viele Eingaben dicht hintereinander, mitten in laufende Aufgaben; die Reihenfolge haengt dann am Takt"""
@@ -780,7 +1447,7 @@ def _zufall(schwer):
     def g(L):
         """zufaellige Bedienfolge je Saat, nach jeder Eingabe kurze Ruhe"""
         r = L.r
-        L.ohne = ("Konsole", "I2C1")
+        L.ohne = ("I2C1",)
         an(L)
         laenge = 28
         for i in range(laenge):
@@ -943,7 +1610,7 @@ def _zufall(schwer):
 def zufall_menue(L):
     """zufaelliger Weg durch die Menues; hoch, runter und Auswahl, dazwischen Meldungen des Moduls"""
     r = L.r
-    L.ohne = ("Konsole", "I2C1")
+    L.ohne = ("I2C1",)
     an(L)
     menue_auf(L)
     L.punkt("Menue")
@@ -991,3 +1658,309 @@ def zufall_menue(L):
 
 szenario()(_zufall(0))
 szenario()(_zufall(1))
+
+
+# ---- Mit Eingriff: Zustaende, die das Original selbst nie herstellt.  Beide Fassungen bekommen dieselben Werte an dieselben Adressen. ----
+def setze(L, *av):
+    """(Adresse, Wert) als Byte, (Adresse, Wert, 2) als Wort"""
+    for a, v, *n in av:
+        for i in range(n[0] if n else 1):
+            L.d.m[a + i] = v >> 8 * i & 255
+
+
+@szenario()
+def eingriff_h_pruefseite(L):
+    """g8_372b = 1 setzt nur menu_audyssey_test(), das niemand aufruft"""
+    an(L)
+    setze(L, (0x372B, 1))
+    L.run(500)
+    L.punkt("ein")
+    for t in (4, 4, 8, 1, 1, 1, 1, 1, 2, 16):
+        L.taste(t)
+        L.run(1500)
+        L.punkt(f"Taste {t}")
+    m1(L, 0x7A, 3, 0)
+    L.taste(1)
+    L.run(2000)
+    L.m.block(0x40, b"\x04\x01\x01\x01")
+    L.run(3000)
+    L.m.block(0x40, b"\x04\x01\x01\x03")
+    L.run(3000)
+    L.punkt("iPod")
+    for n in ("lauter", "leiser", "play", "power"):
+        L.ir(IR[n])
+        L.run(900)
+    L.taste(4, 3000)
+    L.taste(8, 60000)
+    L.punkt("gehalten")
+
+
+def _schlaf(quelle, wert, ipod):
+    def g(L):
+        """Schlafmodus: sein Zaehler laeuft nur, wenn er schon aktiv ist"""
+        an(L)
+        L.m.send(1, 0x7A, 3, 0) if ipod else None
+        L.run(1500)
+        f0(L, 3, quelle, ms=3000)
+        if quelle == 9:
+            L.m.send(1, 0x51, 0x2A, 0)
+            L.m.block(0x40, b"\x03\x01\x01\x03")
+            L.run(5000)
+        setze(L, (0x3CD8, 5, 2), (0x3CD6, 60000, 2), (0x3A68, wert, 2))
+        L.run(3000)
+        L.punkt("schlaeft")
+        setze(L, (0x3702, 1, 2))
+        L.m.block(0x40, b"\x03\x01\x01\x03")
+        L.run(6000)
+        L.punkt("wach")
+        menue_auf(L)
+        setze(L, (0x3CD8, 5, 2), (0x3CD6, 60000, 2))
+        L.run(3000)
+        L.punkt("aus dem Menue")
+        setze(L, (0x3A57, 2))
+        L.m.block(0x40, b"\x03\x01\x01\x03")
+        L.run(6000)
+
+    g.__name__ = f"eingriff_h_schlaf_{quelle}_{wert}"
+    return g
+
+
+for _q, _w, _i in ((0, 1, 1), (0, 2, 1), (3, 0, 0), (9, 0, 0)):
+    szenario()(_schlaf(_q, _w, _i))
+
+
+@szenario()
+def eingriff_h_jbconnect(L):
+    """button_ext_hold() liefert die Codes 9D und 6C, wird aber nicht aufgerufen"""
+    an(L)
+    for im_menue in (0, 1):
+        if im_menue:
+            menue_auf(L)
+        for k in (0x9D, 0x6C):
+            for i in range(6):
+                setze(L, (0x39C2, k, 2), (0x1A76, L.d.m[0x1A76] | 1), (0x36DA, i & 1, 2))
+                L.run(37)
+            L.run(900)
+            L.punkt(f"{im_menue} {k:02x}")
+        setze(L, (0x36C6, 1, 2), (0x36DA, 1, 2))
+        L.run(900)
+        setze(L, (0x36C6, 1, 2))
+        L.m.send(1, 0x11, 0x21, 0)
+        L.run(12000)
+        L.punkt(f"{im_menue} Neustart")
+
+
+@szenario()
+def eingriff_h_zaehler(L):
+    """Zaehler, die niemand aufzieht"""
+    an(L)
+    L.m.send(1, 0x7A, 1, 0)
+    f0(L, 3, 0x0A, ms=4000)
+    for im_menue in (0, 1):
+        if im_menue:
+            menue_auf(L)
+        for a in (0x382C, 0x3704, 0x3C76, 0x382E):
+            setze(L, (a, 0, 2))
+            L.run(1500)
+            L.punkt(f"{im_menue} {a:x}")
+        setze(L, (0x36B6, 1, 2), (0x36C2, 0, 2), (0x36B8, 1, 2), (0x36C4, 0, 2))
+        L.run(600)
+        L.punkt(f"{im_menue} Textpuffer")
+
+
+@szenario()
+def eingriff_h_dock(L):
+    an(L)
+    m1(L, 0x7A, 3, 0)
+    setze(L, (0x3702, 1, 2))
+    m1(L, 0xE3, 0, 0, 4000)
+    setze(L, (0x37F2, 1))
+    f0(L, 6, 0)
+    f0(L, 0x55, 1)
+    f0(L, 0x55, 0)
+
+
+@szenario()
+def eingriff_h_lautstaerkewerte(L):
+    """Lautstaerken ausserhalb des Bereichs und solche, die als Ersatzzeichen gehen"""
+    an(L)
+    L.m.send(1, 0x51, 0x2A, 0)
+    L.m.block(0x40, b"\x03\x01\x01\x03")
+    L.run(5000)
+    for v in (0x26, 0x27, 0xFE, 0xFF):
+        setze(L, (0x3A54, v), (0x3A55, v), (0x3A6A, v))
+        L.taste(4)
+        L.run(500)
+        L.m.block(0x40, bytes([1, 5, 0, 0]))
+        L.run(500)
+    for v, m in ((99, 99), (120, 60), (255, 255), (99, 120)):
+        setze(L, (0x36D5, v), (0x36D7, m))
+        L.taste(4)
+        L.run(500)
+        L.taste(8)
+        L.run(500)
+        L.m.block(0x40, bytes([3, 3, 1, 100]))
+        L.run(500)
+        f0(L, 0x0E)
+        L.punkt(f"{v}/{m}")
+
+
+@szenario(server=dict(NUR_PIC, stoerung={(2, 0): "fehlt"}))
+def eingriff_h_paket_verloren(L):
+    """V8: Die Zeitgrenze fuer Update-Pakete zaehlt niemand; hier laeuft sie ab"""
+    an(L)
+    L.konsole("checkfirmware\r")
+    L.run(45000)
+    L.taste(2)
+    L.run(4000)
+    L.taste(2)
+    L.run(60000)
+    L.punkt("haengt")
+    for i in range(3):
+        setze(L, (0x3C76, 0, 2))
+        L.run(4000)
+        L.punkt(f"abgelaufen {i}")
+    L.m.srv.stoerung = {}
+    setze(L, (0x3C76, 0, 2))
+    L.run(40000)
+    L.punkt("weiter")
+
+
+@szenario(server=dict(NUR_PIC, stoerung={(1, v): "summe" for v in range(1, 9)}))
+def eingriff_h_takt_am_anschlag(L):
+    an(L)
+    L.konsole("checkfirmware\r")
+    setze(L, (0x3C73, 38))
+    L.run(45000)
+    L.taste(2)
+    L.run(4000)
+    L.taste(2)
+    L.run(150000)
+    L.punkt("uebertragen")
+
+
+# ---- Ablaeufe als Daten: Funde von suche.py --------------------------------------------------------------------
+def schritt(L, o):
+    """einen Bedienschritt ausfuehren; o = [Art, Werte ..., Wartezeit danach in ms]"""
+    k, *a = o
+    w = a.pop()
+    d, m = L.d, L.m
+    if k == "an":
+        L.run(400)
+        L.power()
+        L.run(75000, lambda: 29 < d.m[0x960] < 128)
+        L.run(1500)
+        m.send(1, 0x32, 0x32, 0x32) if m.net and m.up else None  # einschalten
+    elif k == "t":
+        L.taste(*a)  # Tastenmaske, Dauer
+    elif k == "p":
+        L.power(*a)
+    elif k == "i":
+        L.ir(*a)  # IR-Code, Wiederholungen
+    elif k == "m":
+        L.jitter()
+        m.send(1, *a)  # Kurzantwort
+    elif k == "b":
+        L.jitter()
+        m.block(a[0], a[1].encode("latin1"))  # Block
+    elif k == "f0":
+        L.jitter()
+        m.f0(*bytes.fromhex(a[0]))
+    elif k == "f1":
+        L.jitter()
+        m.block(0xF1, bytes.fromhex(a[0]))
+    elif k == "roh":
+        L.jitter()
+        m.q.append(bytes.fromhex(a[0]))
+        m.upd()
+    elif k == "k":
+        L.konsole(a[0] + "\r")
+    elif k == "pin":
+        L.jitter()
+        d.pin(*a)
+    elif k == "nak":
+        d.set(1, a[0])  # stumme I2C-Bausteine
+    elif k == "dsp":
+        d.set(2, a[0])  # DSP antwortet nicht
+    elif k == "cne":
+        m.cne[a[0]] = a[1]
+    elif k == "srv":
+        m.srv = __import__("__main__" if hasattr(__import__("__main__"), "Server") else "doppellauf").Server(
+            **server(*a)
+        )
+    elif k == "ram":  # Zeitsprung: Zaehler (Adresse, Bytes) vorstellen
+        for i in range(a[1]):
+            d.m[a[0] + i] = a[2] >> 8 * i & 255
+    elif k != "w":
+        raise ValueError(o)
+    L.run(w)
+
+
+def server(art, stoer=0, n=5):
+    """Vorgaben fuer den Update-Server: was neuer ist (Bits 1 DSP, 2 Modul, 4 PIC) und welche Stoerung"""
+    t = {
+        0x11: dict(version="9.09" if art & 1 else " 0.01", daten=_daten(1024 * n - 500)),
+        3: dict(version="2.000" if art & 2 else "0.1"),
+        1: dict(version="05.11" if art & 4 else "05.10", daten=_daten(512 * n - 100, 2)),
+    }
+    z = [
+        {},
+        dict(login=2),
+        dict(login=3),
+        dict(login=4),
+        dict(login=0),
+        dict(download=2),
+        dict(download=3),
+        dict(download=4),
+        dict(download=0),
+        dict(ab=2),
+        dict(teile={}),
+        dict(nummer=989),
+        dict(nummer=601),
+        dict(stoerung={(1, 1): "summe", (2, 1): "summe", (2, 2): "summe", (3, 1): "nummer0"}),
+        dict(stoerung={(2, 0): "summe"}),
+        dict(stoerung={(2, 0): "nummer0"}),
+        dict(stoerung={(2, 1): "kurz"}),
+        dict(stoerung={(2, 1): "laenge"}),
+        dict(stoerung={(1, 1): "doppelt"}),
+        dict(block=60),
+    ]
+    return dict(dict(teile=t), **z[stoer % len(z)])
+
+
+def ablauf(start, schritte):
+    def g(L):
+        L.ohne = ("I2C1",)  # V25: eine Beruehrung kann Zugriffe auf den Verstaerker stoeren
+        for i, o in enumerate(schritte):
+            if L.boot or L.fail:
+                break
+            schritt(L, o)
+            L.punkt(f"{i} " + " ".join(str(x)[:24] for x in o))
+
+    return g, start
+
+
+FUNDE = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "funde.json")
+
+
+def _start(k):
+    k = dict(k)
+    if "server" in k:
+        k["server"] = server(*k["server"])
+    if "cne" in k:
+        k["modul"] = dict(cne=k.pop("cne"))
+    return k
+
+
+def funde_laden(datei=FUNDE, name="fund"):
+    if __import__("os").path.exists(datei):
+        for i, l in enumerate(x for x in open(datei) if x.strip()):
+            f = __import__("json").loads(l)
+            SZ[f"{name}_{i:03d}"] = ablauf(_start(f["start"]), f["schritte"])
+
+
+EINGRIFFE = FUNDE.replace(
+    "funde", "eingriffe"
+)  # Ablaeufe, die Variablen setzen, um sonst unerreichbaren Code zu durchlaufen
+funde_laden()
+funde_laden(EINGRIFFE, "eingriff")

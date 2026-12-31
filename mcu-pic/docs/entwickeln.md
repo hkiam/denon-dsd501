@@ -6,39 +6,17 @@
 ist, tritt der C-Code an ihre Stelle, alles andere läuft als Original weiter. 300 Funktionen sind in C, 46 bleiben Assembler,
 vor allem C-Laufzeit und Startcode. Die Firmware ist dadurch jederzeit vollständig.
 
-| Befehl | Zweck | Dauer |
-|---|---|---|
-| `tools/build.sh stock` | Original zerlegen und neu linken, muss byte-gleich sein | Sekunden |
-| `tools/build.sh` | bauen und Startcode prüfen | Sekunden |
-| `tools/build.sh test [-n N] [funktion …]` | jede Funktion einzeln gegen das Original | einige Minuten |
-| `tools/build.sh deep [-n N] [funktion …]` | Funktionen samt Unterfunktionen | einige Minuten |
-| `tools/build.sh lauf [-s N] [-v] [szenario …]` | ganze Firmware im simulierten Gerät | rund 1 Minute je Saat |
+| Befehl | Zweck |
+|---|---|
+| `tools/build.sh stock` | Original zerlegen und neu linken, muss byte-gleich sein |
+| `tools/build.sh` | bauen und Startcode prüfen |
+| `tools/build.sh test [funktion …]` | jede Funktion einzeln gegen das Original |
+| `tools/build.sh lauf [szenario …]` | ganze Firmware im simulierten Gerät |
 
 Ergebnis in `build/`: `dsd501.hex` für ICSP, `dsd501_conv.bin` im Update-Format, `dsd501.dis` zum Nachlesen.
 
-## Was die Tests zeigen
-
-| Test | Ergebnis | Findet |
-|---|---|---|
-| Einzeltest | 300 von 300 gleich, 94 % der Befehle erreicht | Logikfehler in einer Funktion |
-| Integrationstest | 290 von 290 gleich | falsche Übergaben zwischen Funktionen |
-| Doppellauf | 64 Szenarien × 3 Saaten gleich, 56 % der Befehle erreicht | Fehler bei Start, Zeitverhalten, Interrupts und Zusammenspiel |
-
-**Einzel- und Integrationstest** führen beide Fassungen in einem PIC24-Emulator (`emu.py`) mit gleichem Startzustand aus und
-vergleichen Registerzugriffe, Aufrufe, Speicher und Rückgabewert. Der Emulator selbst ist gegen Microchips `sim30` geprüft (`simtest.py`).
-
-**Der Doppellauf** startet beide Firmwares ab Reset in einem taktgenauen Modell des Geräts (`geraet.c`): Modul, DSP, Verstärker,
-Touch, Uhr, Flash, Anzeige, Fernbedienung, mit echten Interrupts. Verglichen wird alles, was nach außen geht, und nach jedem
-Schritt der gesamte Variablenspeicher. Die Abläufe stehen in `szenarien.py`; eine „Saat“ verschiebt die Eingaben zeitlich.
-Weicht etwas ab, läuft das Original mit leicht verändertem Tempo noch einmal. Zeigt es dann dasselbe Verhalten, zählt die
-Abweichung als reine Taktfrage und wird als solche ausgewiesen.
-
-**Wie gut sind die Tests?** `tools/decomp/gegenprobe.py` baut absichtlich Fehler ein. Von 823 wirksamen fand der Einzeltest 95 %.
-Übersehen wurden meist folgenlose Änderungen; schwächer geprüft sind `ui_refresh()`, `link_receive()` und `parse_wifi_list()`.
-Der Doppellauf allein findet deutlich weniger, weil viele Zweige in keinem Szenario vorkommen. Er ergänzt den Einzeltest, ersetzt ihn aber nicht.
-
-**Was sie nicht zeigen:** das Verhalten am echten Gerät. Das Gerätemodell beruht auf Datenblättern und dem PIC-Code. Im
-Doppellauf fehlt noch die Übertragung von Updates. Und „gleich“ heißt: samt den [Fehlern des Originals](fehler.md).
+Nach jeder Änderung `test` für die betroffenen Funktionen, vor dem Commit `test` und `lauf` ganz. Alle Tests und was sie wert sind:
+[testen.md](testen.md).
 
 ## Den Code lesen
 

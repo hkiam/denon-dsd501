@@ -117,6 +117,14 @@ def lib():
         ("set", None, [V, I, U]),
         ("stat", U64, [V, I]),
         ("prof", C.POINTER(C.c_uint32), [V]),
+        ("zweig", V, [V]),
+        ("clone", V, [V]),
+        ("nolog", None, [V]),
+        ("neu", I, [V, V, I]),
+        ("abbild", None, [V, V, V]),
+        ("ruf", I, [V, U, V, U64]),
+        ("w", C.c_uint16, [V, I]),
+        ("prog", U, [V, U]),
     ):
         f = getattr(L, "dev_" + n)
         f.restype = r
@@ -150,10 +158,10 @@ class Prog:
 
 
 class Dev:
-    def __init__(s, prog, seed=1):
+    def __init__(s, prog, seed=1, d=None):
         s.L = lib()
         s.p = prog
-        s.d = s.L.dev_new(C.cast(prog.w, C.c_void_p), prog.ins, seed)
+        s.d = d or s.L.dev_new(C.cast(prog.w, C.c_void_p), prog.ins, seed)
         n = lambda f, k, t=C.c_uint8: C.cast(getattr(s.L, "dev_" + f)(s.d), C.POINTER(t * k)).contents
         s.m = n("mem", 0x10000)
         s.flash = n("flash", 0x400000)
@@ -163,6 +171,19 @@ class Dev:
         s.amp = n("amp", 128)
         s.dsp = n("dsp", 0x2000, C.c_uint16)
         s.pins = n("pin", 7, C.c_uint16)
+
+    def prog_wort(s, pa):
+        return s.L.dev_prog(s.d, pa)
+
+    def kopie(s):
+        return Dev(s.p, d=s.L.dev_clone(s.d))
+
+    def abbild(s, prog):
+        s.L.dev_abbild(s.d, C.cast(prog.w, C.c_void_p), prog.ins)
+        s.p = prog
+
+    def ruf(s, pc, *w, takte=40000000):
+        return s.L.dev_ruf(s.d, pc, C.cast((C.c_uint16 * 8)(*w), C.c_void_p), takte)
 
     def close(s):
         if s.d:

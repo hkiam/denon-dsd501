@@ -677,6 +677,7 @@ class Tester:
                 for q in {x} if is_end(tx) else {x, p + 2}:
                     if q not in covd:
                         self.front.append((p, q))
+        self.erreicht = sorted(covd)
         return errs == 0, cov, len(covd), len(allpc), len(self.paths)
 
 
@@ -697,7 +698,7 @@ def _run(j):
     b = io.StringIO()
     with contextlib.redirect_stdout(b):
         r = _T.test(*j)
-    return j[0], r, b.getvalue()
+    return j[0], r, b.getvalue(), _T.erreicht
 
 
 def main():
@@ -706,6 +707,7 @@ def main():
         ap.add_argument(x)
     ap.add_argument("names", nargs="*")
     ap.add_argument("-n", type=int, default=200)
+    ap.add_argument("-d", help="erreichte Befehle des Originals in diese Datei schreiben (fuer luecken.py)")
     a = ap.parse_intermixed_args()
     S = load_symbols(a.symbols)
     bad = n = 0
@@ -721,7 +723,9 @@ def main():
     with mp.Pool(None, _init, ((a.image, a.sdis, a.ndis, S),)) as P:
         res = sorted(P.imap_unordered(_run, jobs), key=lambda x: x[0])
     tc = ta = tp = 0
-    for ad, (ok, c, k, m, np), txt in res:
+    if a.d:
+        open(a.d, "w").write("\n".join(f"{p:x}" for x in res for p in x[3]))
+    for ad, (ok, c, k, m, np), txt, _ in res:
         tc += k
         ta += m
         tp += np

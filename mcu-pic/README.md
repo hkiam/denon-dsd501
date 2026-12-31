@@ -3,7 +3,8 @@
 Im Denon DSD-501 steuert ein PIC24FJ256GA106 alles außer Netzwerk und Streaming: Versorgung, Verstärker, DSP, Anzeige, Tasten und
 Fernbedienung. Hier liegt seine Firmware als lesbarer C-Code, zurückgewonnen aus Denons Version **V510**.
 
-**Stand:** Der Nachbau verhält sich in allen Tests wie das Original, auch im Simulator des ganzen Geräts. **Auf einem echten
+**Stand:** Der Nachbau verhält sich in den Tests wie das Original, auch im Simulator des ganzen Geräts und zusammen mit Denons
+Modul-Firmware. **Auf einem echten
 Gerät ist er nie gelaufen.** Das Projekt braucht ihn derzeit nicht, der Original-PIC bleibt im Gerät. Nützlich ist er
 
 - als Nachschlagewerk: So spricht der PIC mit dem Netzwerkmodul,
@@ -16,13 +17,15 @@ Als Nachbau weit, als Firmware für ein echtes Gerät ein Laborprototyp.
 | Bereich | Stand |
 |---|---|
 | Logik | 300 von 300 Funktionen im Test gleich dem Original |
-| Zusammenspiel, Zeitverhalten | im Simulator gleich, dabei 56 % des Codes durchlaufen; Update-Übertragung fehlt |
+| Zusammenspiel, Zeitverhalten | im Simulator gleich, dabei 95 % des erreichbaren Codes durchlaufen |
+| Protokoll | Denons Modul-Firmware läuft im Emulator mit dem Nachbau genauso wie mit dem Original |
+| Firmware-Update | Übertragung und Störungen im Simulator gleich; der Bootloader danach ist unbekannt |
 | Echte Hardware | nie erprobt |
 | Flashen und Rückweg | Bootloader nicht gesichert, Ablauf unerprobt |
 | Robustheit | wie das Original, samt seinen [Fehlern](docs/fehler.md) |
 
-Der Simulator beruht auf unserem Verständnis der Bausteine; was wir falsch verstanden haben, deckt er nicht auf. 46 Funktionen und
-die Daten stammen weiterhin aus Denons Datei. Im Gerät brächte der Nachbau heute keinen Vorteil, nur Risiko.
+Wie das geprüft wurde und wo die Grenzen liegen, steht in [testen.md](docs/testen.md). 46 Funktionen und die Daten stammen weiterhin aus
+Denons Datei. Im Gerät brächte der Nachbau heute keinen Vorteil, nur Risiko.
 
 Vor einem Einsatz nötig: Bootloader und externes Flash sichern, Rückweg zum Original durchspielen, Ersttest auf einem Ersatzgerät mit
 abgeklemmten Lautsprechern, danach Dauerbetrieb mit Standby, Netzausfall und Schutzabschaltung.
@@ -35,7 +38,8 @@ abgeklemmten Lautsprechern, danach Dauerbetrieb mit Standby, Netzausfall und Sch
 | [register.md](docs/register.md) | alle Register und Kommandos |
 | [hardware.md](docs/hardware.md) | Bausteine, Pins, Speicher, Takt, Konsole |
 | [ablaeufe.md](docs/ablaeufe.md) | Start, Standby, Quellen, Menüs, Tastenkombinationen, Update, Schutz |
-| [entwickeln.md](docs/entwickeln.md) | bauen, testen, ändern |
+| [entwickeln.md](docs/entwickeln.md) | bauen, Code lesen, ändern |
+| [testen.md](docs/testen.md) | Vergleich mit dem Original: Tests, Ergebnisse, Grenzen |
 | [fehler.md](docs/fehler.md) | bekannte Fehler des Originals, offene Fragen |
 | [versionen.md](docs/versionen.md) | Unterschiede zwischen V508 und V510 |
 | [flashen.md](docs/flashen.md) | **vor jedem Flashen lesen:** Bootloader sichern |
@@ -65,6 +69,7 @@ tools/build.sh lauf     # beide Firmwares im simulierten Gerät
 | `config/symbols.csv` | Adresse, Name und Modul jeder Funktion |
 | `tools/build.sh` | Bau und alle Tests |
 | `tools/decomp/` | Zerlegung, Emulator, Gerätesimulator (`geraet.c`), Tests |
+| `tools/kopplung/` | der simulierte PIC an Denons Modul-Firmware |
 | `tools/check_dump.py`, `notfall_image.py` | ICSP-Auszug prüfen; Abbild ohne Bootloader |
 | `tools/check_docs.py` | prüft die Doku gegen den Quelltext |
 

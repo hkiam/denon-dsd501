@@ -4,8 +4,8 @@ Nachschlagewerk zu [protokoll.md](protokoll.md). Alle Werte hexadezimal, sofern 
 „Auslöser“ nennt die Funktion im Quelltext; empfangene Register wertet ohne weitere Angabe `ui_update.c: link_dispatch()`
 aus. *(wahrscheinlich)* ist aus Texten oder Zusammenhang geschlossen, *(offen)* unbekannt, alles andere steht so im Code.
 
-**Quellen (`g_source`):** 0 iPod · 1, 2, 3 Netzwerkquellen (Internetradio, Server, Favoriten; Reihenfolge *offen*) ·
-4 USB *(wahrscheinlich)* · 5 AUX · 6 AirPlay · 7 DLNA · 8 Radiosender mit vorgegebener URL · 80, 81 Testmodi · 255 keine
+**Quellen (`g_source`):** 0 iPod · 1, 2, 3 Preset 1 bis 3 · 4 USB · 5 AUX · 6 AirPlay ·
+7 DLNA („Music Server“) · 8 Internetradio mit vorgegebener URL · 80, 81 Testmodi · 255 keine
 
 | Abschnitt | Richtung |
 |---|---|
@@ -22,7 +22,7 @@ aus. *(wahrscheinlich)* ist aus Texten oder Zusammenhang geschlossen, *(offen)* 
 | 28 | 23 20 | Modul-Update starten („StartModuleUpdate“) | `fw_update_start()`, `menu_info()`, Konsole `5` |
 | 28 | 24 20 | Modul neu starten. `reg_write()` löscht dabei `g_module_ready` | Status 25, CnE-Zeitüberschreitung in `stock_main()`, Kommando 2E, `source.c: module_wifi_reset()` (ohne Aufrufer) |
 | 28 | 24 21 | Modul auf Werkseinstellungen | `ui_views.c: draw_factory_reset_item()`, `menu_update.c: menu_factory_reset_confirm()` |
-| 30 | 33 31 | Autoplay Internetradio *(wahrscheinlich)* | `system.c: radio_autoplay()` |
+| 30 | 33 31 | Autoplay der Netzwerkquellen | `system.c: radio_autoplay()` |
 | 30 | 34 31 | Autoplay iPod *(wahrscheinlich)* | `source.c: source_changed()` |
 | 30 | 35 31 | Autoplay USB *(wahrscheinlich)* | `nowplaying.c: usb_autoplay_start()` |
 | 48 | code 00 | DRC-Kommando, siehe DRC-Codes | viele |
@@ -465,6 +465,17 @@ CN intern 9, JP intern 8, NA und EU intern 0.
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Stunden | −1 | −2 | −3 | −4 | −5 | −6 | −7 | −8 | −9 | −10 | −11 | −12 |
 | Code | 0D | 0C | 0B | 09 | 08 | 07 | 06 | 05 | 04 | 03 | 02 | 01 |
+
+## Was die echte Modul-Software sendet
+
+Beobachtet mit Denons Modul-Firmware im Emulator (`tools/kopplung/`), Werkseinstellungen, ohne Internet.
+
+- **Vor der Bereitmeldung** `11 21` schickt sie von sich aus: 25, 37, 38, 39 (Netzmaske), 3A (Gateway), 3E, 3F, 3B, 3C, 3D (Proxy), 33, 5C, 5D,
+  5E, 65, 66, danach mit Netz noch einmal 38, 39, 3A, 3E und 32. Der PIC übergeht 39 bis 3D, 5C, 5D, 65, 66 und später 56.
+- **Quellennamen ab Werk** (SourceName1 bis 11): iPod, AUX, Internet Radio, Preset1 bis Preset6, Music Server, USB.
+- **Nach dem Neuschreiben des Ländercodes** (F1 `14`) überträgt sie alle Anzeigetexte mit F0 `71` und bittet mit `11 25` um einen Neustart.
+- **Statusseiten** (Block 47) kommen in Stücken zu höchstens 256 Bytes. Der PIC wertet jedes Stück für sich aus.
+- **Update-Prüfung ohne Internet:** `9B 04` nach rund 20 s.
 
 ## XML-Inhalte
 

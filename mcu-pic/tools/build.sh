@@ -6,6 +6,9 @@
 #   tools/build.sh test [-n LAEUFE] [name|modul ...]   bauen und Differenztest
 #
 #   tools/build.sh deep [-n LAEUFE] [name|modul ...]   bauen und Integrationstest
+#   tools/build.sh gezielt [-n LAEUFE] [--probe] [funktion ...]   Auswerter und Empfaenger mit aufgebauten Eingaben
+#   tools/build.sh suche [-m MINUTEN] [--neu]   Ablaeufe suchen, die neuen Code erreichen (tools/decomp/funde.json)
+#   tools/build.sh laufprobe [-n FEHLER]   Doppellauf mit eingebauten Fehlern messen
 #   tools/build.sh lauf [-s SAATEN] [-v] [szenario ...]   bauen und Doppellauf im simulierten Geraet (tools/decomp/doppellauf.py)
 #
 # Ausgabe: build/dsd501_conv.bin (Updateformat, App-Basis 0x5000), dsd501.hex (ICSP, samt Config-Words), .elf, .map
@@ -80,4 +83,7 @@ python3 "$D/starttest.py" "$BIN" "$W/raw.dis" "$O/dsd501.dis" "$ROOT/config/symb
 [ "$MODE" = test ] && exec python3 "$D/difftest.py" "$BIN" "$W/raw.dis" "$O/dsd501.dis" "$ROOT/config/symbols.csv" "$@"
 [ "$MODE" = deep ] && exec python3 "$D/deeptest.py" "$BIN" "$W/raw.dis" "$O/dsd501.dis" "$ROOT/config/symbols.csv" "$@"
 [ "$MODE" = lauf ] && exec python3 "$D/doppellauf.py" "$BIN" "$W/raw.dis" "$O/dsd501.dis" "$O/dsd501_conv.bin" "$@"
+[ "$MODE" = gezielt ] && exec python3 "$D/gezielt.py" "$BIN" "$W/raw.dis" "$O/dsd501.dis" "$O/dsd501_conv.bin" "$ROOT/config/symbols.csv" "$@"
+[ "$MODE" = laufprobe ] && exec python3 "$D/laufprobe.py" "$BIN" "$W/raw.dis" "$O/dsd501.dis" "$O/dsd501_conv.bin" "$ROOT/config/symbols.csv" "$@"
+[ "$MODE" = suche ] && exec python3 "$D/suche.py" "$BIN" "$W/raw.dis" "$@"
 exit 0

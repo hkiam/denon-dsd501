@@ -1,0 +1,7 @@
+using "../../../emu/renode/platforms/cr870.repl"
+
+core:
+    RequestFloatsHigh: true
+
+pic: CR870.PicLauf @ spis
+    spis: spis
