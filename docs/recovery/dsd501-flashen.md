@@ -7,6 +7,10 @@ System-Updates gehen danach **ohne** serielle Konsole über das Netz (siehe „D
 Der Weg führt über das **BL2-Menü** per **TFTP**. Der Web-Updater funktioniert für unsere Images **nicht** (warum, steht
 unten). BL1 und BL2 selbst werden dabei nicht angefasst.
 
+> **Dies ist der abgesicherte Weg und zugleich das Recovery-Netz.** In Erprobung ist ein Weg **ganz ohne Öffnen und
+> ohne UART** über das Netz: [`ohne-uart-flashen.md`](ohne-uart-flashen.md). Sobald er am echten Gerät belegt ist, wird
+> er der Hauptweg; die serielle Konsole bleibt dann für den Notfall.
+
 > Jeder Flash geht nur mit dem Einverständnis des Gerätebesitzers. Die App-Partition ist **kein** geschützter Bereich
 > (BL1/BL2/PIC-Bootloader bleiben unberührt) — ein Fehlschlag ist über das BL1-Menü reparierbar.
 
