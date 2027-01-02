@@ -12,12 +12,34 @@ unten). BL1 und BL2 selbst werden dabei nicht angefasst.
 
 ## Voraussetzungen
 - **UART-Adapter, 3,3 V TTL**, an der Modul-Konsole, Terminal **115200 8N1**. (Kein Löten an SPI/Ton nötig; nur die
-  Konsole.)
+  Konsole, siehe [UART-Konsole anschließen](#uart-konsole-anschließen).)
 - Das Modul am **LAN** (BL2 holt sich per DHCP eine Adresse, die auf der Konsole erscheint).
 - Gebautes **`denon_os.bcd`** (siehe `denon/BUILD.md`). **Nur diese Datei** flashen — nicht `os.bcd` / `os-debug.bcd` /
   `os-zd1l.bcd` (die tragen den Preloader und die Konfiguration des B&W Zeppelin).
 - **Rückweg gesichert:** eine Sicherung der Original-Firmware als `.bcd` (`denon-dsd501-stock.bcd`) sowie ein NAND-Backup
   mindestens der Partitionen App, BL2, CnE, PersParam. Ohne Rückweg **nicht** flashen.
+
+## UART-Konsole anschließen
+Die Konsole liegt auf der vielpoligen Stiftleiste der Hauptplatine. Sie ist der Weg für den Erstflash und der
+Notzugang, wenn das Gerät nicht mehr ins Netz kommt. `[HW]`
+
+![Hauptplatine von unten mit den drei Lötstellen und dem USB-TTL-Wandler](../../images/uart-konsole.jpg)
+
+| Kabel im Bild | Signal am Gerät | Richtung | an den USB-TTL-Wandler |
+|---|---|---|---|
+| Schwarz | GND | | GND |
+| Braun | TXD | kommt vom Board | RXD |
+| Weiß | RXD | geht ins Board | TXD |
+
+1. Gerät vom Strom trennen, Unterboden abnehmen. Man blickt auf die Lötseite der Hauptplatine.
+2. Die Aufdrucke `I2C_BCO_MCLK` und `NRESET_MOD` an der Stiftleiste suchen. Alle drei Lötstellen liegen in der Spalte
+   auf der Seite von `I2C_BCO_MCLK`: **GND** in der Reihe von `NRESET_MOD`, direkt neben dem Stift von `I2C_BCO_MCLK`;
+   dann, von `I2C_BCO_MCLK` weg, **TXD** und **RXD**.
+3. Kabel anlöten und auf Brücken zu den Nachbarstiften prüfen. Die Kabelfarben sind frei wählbar, es zählt die Position.
+4. Den Wandler auf **3,3 V** stellen (im Bild der gelbe Jumper zwischen `VCC` und `3V3`). Keine 5-V-Pegel, kein RS-232.
+5. GND an GND, TXD und RXD **gekreuzt** anschließen. `5V`, `VCC` und `3V3` nicht mit dem Gerät verbinden; es läuft am
+   eigenen Netzteil.
+6. Terminal mit 115200 8N1 öffnen, dann das Gerät einschalten. Bleibt die Anzeige leer, sind meist TXD und RXD vertauscht.
 
 ## Gefahren — diese Tasten NIE drücken
 - **BL1-Menü:** nicht `6` (Erase Flash, Bereich ungetraced).

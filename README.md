@@ -170,6 +170,20 @@ und spätere System-Updates **über das Netz**, ganz ohne Konsole.
 > **Der einmalige Erstflash braucht Zugang zur UART-Modul-Konsole** (3,3 V TTL, 115200) — dafür muss das Gerät geöffnet
 > werden. Das „ohne Öffnen, ohne Löten" weiter oben gilt für die **Benutzung** und die **Netz-Updates danach**.
 
+<p align="center">
+  <a href="images/uart-konsole.jpg"><img src="images/uart-konsole.jpg" width="760"
+    alt="Hauptplatine des DSD-501 von unten: Lötstellen für GND, TXD und RXD an der Stiftleiste und Anschluss am USB-Wandler"></a>
+</p>
+
+| Kabel im Bild | Signal am Gerät | an den USB-TTL-Wandler |
+|---|---|---|
+| Schwarz | GND | GND |
+| Braun | TXD (kommt vom Board) | RXD |
+| Weiß | RXD (geht ins Board) | TXD |
+
+Dieselbe Konsole ist auch der **Notzugang**, wenn das Gerät nicht mehr ins Netz kommt. Worauf beim Anschließen zu
+achten ist: [UART-Konsole anschließen](docs/recovery/dsd501-flashen.md#uart-konsole-anschließen).
+
 **Du brauchst:**
 - einen **UART-Adapter (3,3 V TTL)** an der Modul-Konsole, Terminal 115200 8N1; das Gerät am **LAN**;
 - das gebaute **`denon_os.bcd`** ([`denon/BUILD.md`](denon/BUILD.md)) — **nur diese Datei** flashen (nicht `os.bcd` /
